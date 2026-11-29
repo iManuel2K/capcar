@@ -12,7 +12,12 @@ import { getJournalArticles, journalArticlePath } from "./articles";
 import covers from "./cover-credits.json";
 import { locales } from "@/i18n/config";
 import { localizePublicPathname } from "@/features/seo/public-metadata";
-import { isBilingualJournalGuide, isEnglishOnlyJournalPost } from "./routes";
+import {
+  isBilingualJournalGuide,
+  isEnglishOnlyJournalPost,
+  isGermanOnlyJournalPost,
+  isJournalArticleAvailable,
+} from "./routes";
 import { journalLanguageAlternates } from "./metadata";
 
 afterEach(cleanup);
@@ -20,13 +25,14 @@ afterEach(cleanup);
 describe("the multilingual ownership journal", () => {
   it("publishes every translated article and in-app checklist with matching canonicals and language alternates", async () => {
     const entries = sitemap().filter((item) => item.url.includes("/journal"));
-    expect(entries).toHaveLength(95);
-    expect(generateStaticParams()).toHaveLength(90);
+    expect(entries).toHaveLength(96);
+    expect(generateStaticParams()).toHaveLength(91);
     for (const locale of locales) {
       const articles = getJournalArticles(locale).filter(
         (article) =>
           !isBilingualJournalGuide(article.slug) &&
-          !isEnglishOnlyJournalPost(article.slug),
+          !isEnglishOnlyJournalPost(article.slug) &&
+          !isGermanOnlyJournalPost(article.slug),
       );
       expect(articles).toHaveLength(7);
       for (const article of articles) {
@@ -75,16 +81,33 @@ describe("the multilingual ownership journal", () => {
               target,
             ),
           ).toBe(
-            (isBilingualJournalGuide(article.slug) &&
-              target !== "de" &&
-              target !== "en") ||
-              (isEnglishOnlyJournalPost(article.slug) && target !== "en")
-              ? `/${target}/journal`
-              : journalArticlePath(article.slug, target),
+            isJournalArticleAvailable(article.slug, target)
+              ? journalArticlePath(article.slug, target)
+              : `/${target}/journal`,
           );
         }
       }
     expect(localizePublicPathname("/journal/missing", "de")).toBeNull();
+  });
+
+  it("includes the German E90 comparison in the sitemap and links to Connected Parts", () => {
+    const slug = "bmw-e90-innenraumfilter-teilenummer-preisvergleich";
+    const url = `https://capcar.dev${journalArticlePath(slug)}`;
+    expect(
+      generateStaticParams().filter(({ articleSlug }) => articleSlug === slug),
+    ).toEqual([{ locale: "de", articleSlug: slug }]);
+    expect(journalLanguageAlternates(slug)).toEqual({ de: url });
+    expect(
+      sitemap()
+        .filter((entry) => entry.url.endsWith(`/${slug}`))
+        .map((entry) => entry.url),
+    ).toEqual([url]);
+    const article = getJournalArticles("de").find(
+      (entry) => entry.slug === slug,
+    );
+    expect(article?.body).toContain(
+      "[Connected Parts öffnen](/de/connected-parts)",
+    );
   });
 
   it("publishes the twenty bilingual guides without advertising untranslated pages", async () => {

@@ -19,10 +19,15 @@ export function isBilingualJournalGuide(slug: string) {
   return germanGuideSlugs.includes(slug);
 }
 
+export function isGermanOnlyJournalPost(slug: string) {
+  return slug === "bmw-e90-innenraumfilter-teilenummer-preisvergleich";
+}
+
 export function isJournalSlug(slug: string) {
   return (
     slugs.includes(slug) ||
     isBilingualJournalGuide(slug) ||
+    isGermanOnlyJournalPost(slug) ||
     isEnglishOnlyJournalPost(slug)
   );
 }
@@ -40,6 +45,7 @@ export function isEnglishOnlyJournalPost(slug: string) {
 
 export function isJournalArticleAvailable(slug: string, locale: AppLocale) {
   if (isEnglishOnlyJournalPost(slug)) return locale === "en";
+  if (isGermanOnlyJournalPost(slug)) return locale === "de";
   if (isBilingualJournalGuide(slug)) return locale === "en" || locale === "de";
   return slugs.includes(slug);
 }

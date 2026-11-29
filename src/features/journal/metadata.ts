@@ -4,6 +4,7 @@ import { PUBLIC_SITE_URL, pageMetadata } from "@/features/seo/public-metadata";
 import {
   isBilingualJournalGuide,
   isEnglishOnlyJournalPost,
+  isGermanOnlyJournalPost,
   journalArticlePath,
   journalPath,
 } from "./routes";
@@ -11,6 +12,9 @@ import {
 export function journalLanguageAlternates(slug?: string) {
   const path = (locale: AppLocale) =>
     slug ? journalArticlePath(slug, locale) : journalPath(locale);
+  if (slug && isGermanOnlyJournalPost(slug)) {
+    return { de: new URL(path("de"), PUBLIC_SITE_URL).toString() };
+  }
   if (slug && isEnglishOnlyJournalPost(slug)) {
     const english = new URL(path("en"), PUBLIC_SITE_URL).toString();
     return { en: english, "x-default": english };
