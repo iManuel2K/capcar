@@ -4,7 +4,9 @@ import { SiteFooter } from "@/components/marketing/site-footer";
 import Link from "@/components/i18n/public-link";
 import { BadgeCheck, Search, Store, Wrench } from "lucide-react";
 import { usePathname } from "next/navigation";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { resolveJournalLocale } from "@/features/journal/routes";
+import { publicHref } from "@/features/seo/public-metadata";
 import styles from "@/components/marketing/homepage.module.css";
 import editorial from "@/components/marketing/public-editorial.module.css";
 export const fieldClass =
@@ -21,6 +23,7 @@ export function CommunityShell({
   const t = useTranslations("Community");
   const expansion = useTranslations("Expansion");
   const pathname = usePathname();
+  const locale = resolveJournalLocale(useLocale());
   const links = [
     { href: "/marketplace", label: t("marketplace"), icon: Store },
     { href: "/connected-parts", label: t("retailSearch"), icon: Search },
@@ -34,7 +37,8 @@ export function CommunityShell({
       className="border-foreground/10 bg-card flex max-w-full gap-1 overflow-x-auto rounded-2xl border p-1.5 text-sm shadow-[0_14px_40px_rgba(184,199,217,.06)] backdrop-blur"
     >
       {links.map(({ href, label, icon: Icon }) => {
-        const selected = pathname === href || pathname.startsWith(`${href}/`);
+        const path = publicHref(href, locale);
+        const selected = pathname === path || pathname.startsWith(`${path}/`);
         return (
           <Link
             key={href}

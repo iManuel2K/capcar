@@ -47,6 +47,8 @@ describe("route metadata", () => {
       const isJournal = entry.url.includes("/journal");
       if (new URL(entry.url).pathname.endsWith("/pricing")) {
         expect(entry.lastModified).toBe("2026-10-26");
+      } else if (new URL(entry.url).pathname.endsWith("/connected-parts")) {
+        expect(entry.lastModified).toBe("2026-11-29");
       } else if (isJournal) {
         expect(entry.lastModified).toMatch(/^2026-(10|11)-\d{2}$/);
       } else {

@@ -23,9 +23,11 @@ export default function sitemap(): MetadataRoute.Sitemap {
       lastModified:
         route === "/pricing"
           ? "2026-10-26"
-          : route === "" || route === "/platform"
-            ? HOMEPAGE_LAST_MODIFIED
-            : PUBLIC_CONTENT_LAST_MODIFIED,
+          : route === "/connected-parts"
+            ? "2026-11-29"
+            : route === "" || route === "/platform"
+              ? HOMEPAGE_LAST_MODIFIED
+              : PUBLIC_CONTENT_LAST_MODIFIED,
       alternates,
     };
 

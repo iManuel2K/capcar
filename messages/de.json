@@ -187,7 +187,7 @@
     "retailSearch": "Teilesuche",
     "verifiedWork": "Verifizierte Arbeiten",
     "account": "Konto",
-    "connectedTitle": "Finde das Teil. Prüfe die Quelle.",
+    "connectedTitle": "Autoteile suchen & vergleichen",
     "marketplaceTitle": "Teile mit einem nächsten Kapitel.",
     "verifiedTitle": "Arbeiten mit benanntem Fachbetrieb."
   },
@@ -259,6 +259,7 @@
     "previous": "Vorherige Seite",
     "next": "Nächste Seite",
     "openComparison": "Gespeicherte Vergleiche ansehen",
+    "e90Guide": "BMW E90: Teilenummer prüfen und Filterpreise vergleichen",
     "itemPrice": "Artikelpreis",
     "total": "Preis mit Versand",
     "retailer": "Anbieter",

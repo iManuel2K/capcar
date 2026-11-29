@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
+import { Package } from "lucide-react";
 import { GarageAccountBoundary } from "@/components/account/garage-account-boundary";
 import { useLocale, useTranslations } from "next-intl";
 import Link from "@/components/i18n/public-link";
@@ -10,6 +12,7 @@ import {
   BoardObserver,
 } from "@/components/parts/parts-board";
 import { ResilientPartSearch } from "@/components/parts/resilient-part-search";
+import { journalArticlePath } from "@/features/journal/routes";
 import {
   type RetailItem,
   type RetailRequest,
@@ -66,6 +69,16 @@ export function RetailSearch({
                 >
                   {t("openComparison")} ↓
                 </a>
+                {locale === "de" && (
+                  <Link
+                    href={journalArticlePath(
+                      "bmw-e90-innenraumfilter-teilenummer-preisvergleich",
+                    )}
+                    className="inline-flex min-h-11 items-center text-sm underline underline-offset-4"
+                  >
+                    {t("e90Guide")}
+                  </Link>
+                )}
               </div>
             </div>
           }
@@ -81,22 +94,43 @@ export function RetailSearch({
                 {result.items.map((item) => (
                   <article
                     key={item.id}
-                    className="border-foreground/20 flex min-w-0 flex-col gap-4 rounded-2xl border p-5"
+                    className="border-foreground/20 bg-card/45 flex min-w-0 flex-col gap-4 rounded-2xl border p-4 sm:p-5"
                   >
-                    <div className="space-y-2">
-                      <p className="text-muted-foreground text-sm font-medium">
-                        {item.retailer ??
-                          (item.provider === "partner"
-                            ? t("retailer")
-                            : "eBay")}
-                      </p>
-                      <h2 className="text-xl font-medium break-words">
-                        {item.title}
-                      </h2>
-                      <p className="text-sm">
-                        {item.condition} · {t("seller")}{" "}
-                        {item.country ?? t("notSupplied")}
-                      </p>
+                    <div className="flex items-start gap-3">
+                      {item.imageUrl && (
+                        <div className="bg-muted relative grid size-20 shrink-0 place-items-center overflow-hidden rounded-xl sm:size-24">
+                          <Package
+                            className="text-muted-foreground size-6"
+                            aria-hidden="true"
+                          />
+                          <Image
+                            src={item.imageUrl}
+                            alt=""
+                            fill
+                            unoptimized
+                            referrerPolicy="no-referrer"
+                            className="bg-muted object-contain"
+                            onError={(event) => {
+                              event.currentTarget.style.visibility = "hidden";
+                            }}
+                          />
+                        </div>
+                      )}
+                      <div className="min-w-0 space-y-1">
+                        <p className="text-muted-foreground text-sm font-medium">
+                          {item.retailer ??
+                            (item.provider === "partner"
+                              ? t("retailer")
+                              : "eBay")}
+                        </p>
+                        <h2 className="text-base leading-snug font-semibold wrap-anywhere sm:text-lg">
+                          {item.title}
+                        </h2>
+                        <p className="text-sm">
+                          {item.condition} · {t("seller")}{" "}
+                          {item.country ?? t("notSupplied")}
+                        </p>
+                      </div>
                     </div>
                     <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
                       <dt>{t("itemPrice")}</dt>
@@ -111,8 +145,10 @@ export function RetailSearch({
                       </dd>
                       {item.shipping !== null && (
                         <>
-                          <dt>{t("total")}</dt>
-                          <dd className="font-semibold">
+                          <dt className="self-center font-medium">
+                            {t("total")}
+                          </dt>
+                          <dd className="text-lg leading-tight font-semibold tabular-nums">
                             {money(item.price + item.shipping, item.currency)}
                           </dd>
                         </>
