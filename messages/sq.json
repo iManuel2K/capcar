@@ -262,7 +262,20 @@
     "itemPrice": "Çmimi i artikullit",
     "total": "Çmimi me transport",
     "retailer": "Shitësi",
-    "searchKleinanzeigen": "Kërko në Kleinanzeigen"
+    "searchKleinanzeigen": "Kërko në Kleinanzeigen",
+    "kleinanzeigen": {
+      "manual": "Shtuar manualisht",
+      "add": "Shto një njoftim nga Kleinanzeigen për krahasim",
+      "instructions": "Hap një njoftim në Kleinanzeigen dhe fut lidhjen, titullin dhe çmimin. Çmimi nuk përditësohet automatikisht.",
+      "url": "Lidhja e njoftimit",
+      "title": "Titulli i njoftimit",
+      "price": "Çmimi i artikullit (€)",
+      "shipping": "Transporti (€, opsional)",
+      "saved": "Njoftimi u ruajt.",
+      "invalid": "Fut lidhjen e një njoftimi individual në Kleinanzeigen dhe çmime të vlefshme.",
+      "failed": "Njoftimi nuk u ruajt. Kontrollo nëse ka vend në listën e krahasimit.",
+      "view": "Shiko krahasimin"
+    }
   },
   "RetailSave": {
     "title": "Ruaje për një automjet",

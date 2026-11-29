@@ -262,7 +262,20 @@
     "itemPrice": "Item price",
     "total": "Price with shipping",
     "retailer": "Retailer",
-    "searchKleinanzeigen": "Search on Kleinanzeigen"
+    "searchKleinanzeigen": "Search on Kleinanzeigen",
+    "kleinanzeigen": {
+      "manual": "Added manually",
+      "add": "Add a Kleinanzeigen listing to compare",
+      "instructions": "Open a listing on Kleinanzeigen and enter its link, title and price. The price will not update automatically.",
+      "url": "Listing link",
+      "title": "Listing title",
+      "price": "Item price (€)",
+      "shipping": "Shipping (€, optional)",
+      "saved": "Listing saved.",
+      "invalid": "Enter a link to an individual Kleinanzeigen listing and valid prices.",
+      "failed": "Could not save the listing. Check that there is room in your shortlist.",
+      "view": "View comparison"
+    }
   },
   "RetailSave": {
     "title": "Save to a vehicle",
