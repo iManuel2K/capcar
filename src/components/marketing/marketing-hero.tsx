@@ -1,5 +1,5 @@
 import { BuildTransformation } from "./build-transformation";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Search } from "lucide-react";
 import { homepageCopy } from "@/features/marketing/homepage-copy";
 import type { AppLocale } from "@/i18n/config";
 import { HomepageLink } from "./homepage-link";
@@ -16,6 +16,15 @@ export function MarketingHero({ locale = "en" }: { locale?: AppLocale }) {
             {c.headline}
           </h1>
           <p className={styles.description}>{c.description}</p>
+          {locale === "de" && (
+            <HomepageLink
+              href="/connected-parts"
+              className={styles.partsHeroAction}
+            >
+              <Search size={16} aria-hidden="true" />
+              Teile fürs Auto vergleichen
+            </HomepageLink>
+          )}
         </div>
         <div className={styles.heroVisual}>
           <BuildTransformation eager autoPlay compact />

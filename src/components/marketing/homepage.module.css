@@ -1305,6 +1305,27 @@
   align-self: end;
   min-width: 0;
 }
+.partsHeroAction {
+  display: inline-flex;
+  min-height: 48px;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 1rem;
+  padding: 0.5rem 0.875rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--foreground);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.partsHeroAction:is(:hover, :focus-visible) {
+  border-color: var(--primary);
+  background: var(--card);
+}
+.partsHeroAction:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}
 .heroVisual {
   grid-area: visual;
   min-width: 0;

@@ -24,6 +24,8 @@ type Props = {
   initialQuery?: string;
   vehicle?: RetailRequest["vehicle"];
   marketplaceLinks?: boolean;
+  collapseFilters?: boolean;
+  afterForm?: ReactNode;
   children?: (
     result: RetailResponse,
     input: RetailRequest,
@@ -47,6 +49,8 @@ export function ResilientPartSearch({
   initialQuery = "",
   vehicle,
   marketplaceLinks = false,
+  collapseFilters = false,
+  afterForm,
 }: Props) {
   const t = useTranslations("PartsSearch");
   const retail = useTranslations("Retail");
@@ -187,6 +191,21 @@ export function ResilientPartSearch({
     setInFlight(`${requestKey}:${nextAttempt}`);
     setAttempt(nextAttempt);
   }
+  const filterClass = "grid gap-4 sm:grid-cols-2";
+  const FilterSection = collapseFilters ? "details" : "div";
+  const submitButton = (
+    <button
+      className={`${appearance === "light" ? marketing.primary : action} sm:col-span-2`}
+      disabled={
+        pending ||
+        refreshing ||
+        composing ||
+        (!current?.data && current?.error?.retryable === false)
+      }
+    >
+      {pending || refreshing ? t("searching") : t("search")}
+    </button>
+  );
   return (
     <div
       className={`space-y-5 text-[color:var(--parts-text,var(--foreground))] ${appearance === "garage" ? styles.garage : ""}`}
@@ -205,7 +224,7 @@ export function ResilientPartSearch({
           )
             retry();
         }}
-        className="grid gap-4 rounded-2xl border border-[color:var(--parts-border,rgba(184,199,217,0.20))] bg-[var(--parts-surface,rgba(255,255,255,0.25))] p-5 sm:grid-cols-2"
+        className={`grid rounded-2xl border border-[color:var(--parts-border,rgba(184,199,217,0.20))] bg-[var(--parts-surface,rgba(255,255,255,0.25))] sm:grid-cols-2 ${collapseFilters ? "gap-3 p-3 sm:gap-4 sm:p-5" : "gap-4 p-5"}`}
       >
         <div className="sm:col-span-2">
           <label htmlFor={id}>{t("query")}</label>
@@ -231,178 +250,183 @@ export function ResilientPartSearch({
         <p id={`${id}-hint`} className="text-sm sm:col-span-2">
           {submitted && !valid ? t("invalidQuery") : t("queryHint")}
         </p>
-        <label>
-          {t("market")}
-          <select
-            value={input.market}
-            onChange={(event) =>
-              change({
-                ...input,
-                market: event.target.value as RetailRequest["market"],
-                page: 0,
-              })
-            }
-            className={field}
-          >
-            {["DE", "GB", "FR", "IT", "ES", "US"].map((code) => (
-              <option key={code} value={code}>
-                {regions.of(code) ?? code}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          {t("destination")}
-          <select
-            value={input.destination}
-            onChange={(event) =>
-              change({
-                ...input,
-                destination: event.target.value as RetailRequest["destination"],
-                page: 0,
-              })
-            }
-            className={field}
-          >
-            {["DE", "AT", "FR", "IT", "ES", "NL", "BE", "GB", "US"].map(
-              (code) => (
-                <option key={code} value={code}>
-                  {regions.of(code) ?? code}
-                </option>
-              ),
-            )}
-          </select>
-        </label>
-        <fieldset className="grid gap-4 border-t border-[color:var(--parts-border,rgba(184,199,217,0.15))] pt-4 sm:col-span-2 sm:grid-cols-2 lg:grid-cols-4">
-          <legend className="px-1 text-sm font-medium tracking-[0.08em] uppercase">
-            {t("refine")}
-          </legend>
-          <label>
-            {t("condition")}
-            <select
-              value={input.condition}
-              onChange={(event) =>
-                change({
-                  ...input,
-                  condition: event.target.value as RetailRequest["condition"],
-                  page: 0,
-                })
-              }
-              className={field}
-            >
-              <option value="all">{t("anyCondition")}</option>
-              <option value="new">{t("new")}</option>
-              <option value="used">{t("used")}</option>
-              <option value="parts">{t("forParts")}</option>
-            </select>
-          </label>
-          <label>
-            {t("order")}
-            <select
-              value={input.sort}
-              onChange={(event) =>
-                change({
-                  ...input,
-                  sort: event.target.value as RetailRequest["sort"],
-                  page: 0,
-                })
-              }
-              className={field}
-            >
-              <option value="bestMatch">{t("bestMatch")}</option>
-              <option value="priceAsc">{t("lowestPrice")}</option>
-              <option value="priceDesc">{t("highestPrice")}</option>
-              <option value="newest">{t("newest")}</option>
-            </select>
-          </label>
-          <label>
-            {t("minimum")}
-            <input
-              type="number"
-              inputMode="decimal"
-              min="0"
-              max="1000000"
-              step="0.01"
-              value={input.minPrice ?? ""}
-              aria-invalid={priceRangeInvalid}
-              aria-describedby={
-                priceRangeInvalid ? `${id}-price-error` : undefined
-              }
-              onChange={(event) =>
-                change({
-                  ...input,
-                  minPrice: optionalPrice(event.target.value),
-                  page: 0,
-                })
-              }
-              className={field}
-              placeholder={t("noMinimum")}
-            />
-          </label>
-          <label>
-            {t("maximum")}
-            <input
-              type="number"
-              inputMode="decimal"
-              min="0"
-              max="1000000"
-              step="0.01"
-              value={input.maxPrice ?? ""}
-              aria-invalid={priceRangeInvalid}
-              aria-describedby={
-                priceRangeInvalid ? `${id}-price-error` : undefined
-              }
-              onChange={(event) =>
-                change({
-                  ...input,
-                  maxPrice: optionalPrice(event.target.value),
-                  page: 0,
-                })
-              }
-              className={field}
-              placeholder={t("noMaximum")}
-            />
-          </label>
-          {priceRangeInvalid && (
-            <p
-              role="alert"
-              id={`${id}-price-error`}
-              className="text-sm text-[color:var(--parts-error,var(--destructive))] sm:col-span-2 lg:col-span-3"
-            >
-              {t("invalidRange")}
-            </p>
-          )}
-          {filtersActive && (
-            <button
-              type="button"
-              className={`${action} justify-self-start`}
-              onClick={() =>
-                change({
-                  ...input,
-                  condition: "all",
-                  sort: "bestMatch",
-                  minPrice: undefined,
-                  maxPrice: undefined,
-                  page: 0,
-                })
-              }
-            >
-              {t("clear")}
-            </button>
-          )}
-        </fieldset>
-        <button
-          className={`${appearance === "light" ? marketing.primary : action} sm:col-span-2`}
-          disabled={
-            pending ||
-            refreshing ||
-            composing ||
-            (!current?.data && current?.error?.retryable === false)
-          }
+        {collapseFilters && submitButton}
+        <FilterSection
+          className={collapseFilters ? "sm:col-span-2" : "contents"}
         >
-          {pending || refreshing ? t("searching") : t("search")}
-        </button>
+          {collapseFilters && (
+            <summary className="min-h-11 cursor-pointer rounded-xl px-3 py-3 text-sm font-medium">
+              {t("moreFilters")}
+            </summary>
+          )}
+          <div className={collapseFilters ? filterClass : "contents"}>
+            <label>
+              {t("market")}
+              <select
+                value={input.market}
+                onChange={(event) =>
+                  change({
+                    ...input,
+                    market: event.target.value as RetailRequest["market"],
+                    page: 0,
+                  })
+                }
+                className={field}
+              >
+                {["DE", "GB", "FR", "IT", "ES", "US"].map((code) => (
+                  <option key={code} value={code}>
+                    {regions.of(code) ?? code}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              {t("destination")}
+              <select
+                value={input.destination}
+                onChange={(event) =>
+                  change({
+                    ...input,
+                    destination: event.target
+                      .value as RetailRequest["destination"],
+                    page: 0,
+                  })
+                }
+                className={field}
+              >
+                {["DE", "AT", "FR", "IT", "ES", "NL", "BE", "GB", "US"].map(
+                  (code) => (
+                    <option key={code} value={code}>
+                      {regions.of(code) ?? code}
+                    </option>
+                  ),
+                )}
+              </select>
+            </label>
+            <fieldset className="grid gap-4 border-t border-[color:var(--parts-border,rgba(184,199,217,0.15))] pt-4 sm:col-span-2 sm:grid-cols-2 lg:grid-cols-4">
+              <legend className="px-1 text-sm font-medium tracking-[0.08em] uppercase">
+                {t("refine")}
+              </legend>
+              <label>
+                {t("condition")}
+                <select
+                  value={input.condition}
+                  onChange={(event) =>
+                    change({
+                      ...input,
+                      condition: event.target
+                        .value as RetailRequest["condition"],
+                      page: 0,
+                    })
+                  }
+                  className={field}
+                >
+                  <option value="all">{t("anyCondition")}</option>
+                  <option value="new">{t("new")}</option>
+                  <option value="used">{t("used")}</option>
+                  <option value="parts">{t("forParts")}</option>
+                </select>
+              </label>
+              <label>
+                {t("order")}
+                <select
+                  value={input.sort}
+                  onChange={(event) =>
+                    change({
+                      ...input,
+                      sort: event.target.value as RetailRequest["sort"],
+                      page: 0,
+                    })
+                  }
+                  className={field}
+                >
+                  <option value="bestMatch">{t("bestMatch")}</option>
+                  <option value="priceAsc">{t("lowestPrice")}</option>
+                  <option value="priceDesc">{t("highestPrice")}</option>
+                  <option value="newest">{t("newest")}</option>
+                </select>
+              </label>
+              <label>
+                {t("minimum")}
+                <input
+                  type="number"
+                  inputMode="decimal"
+                  min="0"
+                  max="1000000"
+                  step="0.01"
+                  value={input.minPrice ?? ""}
+                  aria-invalid={priceRangeInvalid}
+                  aria-describedby={
+                    priceRangeInvalid ? `${id}-price-error` : undefined
+                  }
+                  onChange={(event) =>
+                    change({
+                      ...input,
+                      minPrice: optionalPrice(event.target.value),
+                      page: 0,
+                    })
+                  }
+                  className={field}
+                  placeholder={t("noMinimum")}
+                />
+              </label>
+              <label>
+                {t("maximum")}
+                <input
+                  type="number"
+                  inputMode="decimal"
+                  min="0"
+                  max="1000000"
+                  step="0.01"
+                  value={input.maxPrice ?? ""}
+                  aria-invalid={priceRangeInvalid}
+                  aria-describedby={
+                    priceRangeInvalid ? `${id}-price-error` : undefined
+                  }
+                  onChange={(event) =>
+                    change({
+                      ...input,
+                      maxPrice: optionalPrice(event.target.value),
+                      page: 0,
+                    })
+                  }
+                  className={field}
+                  placeholder={t("noMaximum")}
+                />
+              </label>
+              {priceRangeInvalid && (
+                <p
+                  role="alert"
+                  id={`${id}-price-error`}
+                  className="text-sm text-[color:var(--parts-error,var(--destructive))] sm:col-span-2 lg:col-span-3"
+                >
+                  {t("invalidRange")}
+                </p>
+              )}
+              {filtersActive && (
+                <button
+                  type="button"
+                  className={`${action} justify-self-start`}
+                  onClick={() =>
+                    change({
+                      ...input,
+                      condition: "all",
+                      sort: "bestMatch",
+                      minPrice: undefined,
+                      maxPrice: undefined,
+                      page: 0,
+                    })
+                  }
+                >
+                  {t("clear")}
+                </button>
+              )}
+            </fieldset>
+          </div>
+        </FilterSection>
+        {!collapseFilters && submitButton}
       </form>
+      {afterForm}
       {marketplaceLinks && valid && (
         <div className="flex flex-wrap gap-3">
           <a

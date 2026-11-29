@@ -106,7 +106,7 @@ describe("the multilingual ownership journal", () => {
       (entry) => entry.slug === slug,
     );
     expect(article?.body).toContain(
-      "[Connected Parts öffnen](/de/connected-parts)",
+      "[Connected Parts öffnen](/de/connected-parts?q=64319313519)",
     );
   });
 

@@ -198,6 +198,7 @@
     "market": "出品市場",
     "destination": "配送先",
     "refine": "検索結果を絞り込む",
+    "moreFilters": "その他の絞り込み",
     "condition": "状態",
     "anyCondition": "すべての状態",
     "new": "新品",
