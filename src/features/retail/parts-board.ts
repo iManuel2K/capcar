@@ -7,6 +7,79 @@ import {
   type RetailItem,
   type RetailRequest,
 } from "./retail-contracts";
+export type BoardOffer = Omit<RetailItem, "provider"> & {
+  provider?: RetailItem["provider"] | "kleinanzeigen";
+};
+
+function parseKleinanzeigenUrl(value: string) {
+  if (value.length > 2048) return null;
+  try {
+    const url = new URL(value);
+    const id = /^\/s-anzeige\/[^/]+\/(\d+)-\d+-\d+\/?$/.exec(url.pathname)?.[1];
+    if (
+      url.protocol !== "https:" ||
+      !["www.kleinanzeigen.de", "kleinanzeigen.de"].includes(url.hostname) ||
+      url.port ||
+      url.username ||
+      url.password ||
+      !id
+    )
+      return null;
+    return {
+      id,
+      href: "https://www.kleinanzeigen.de" + url.pathname.replace(/\/$/, ""),
+    };
+  } catch {
+    return null;
+  }
+}
+
+const manualAmount = z
+  .string()
+  .trim()
+  .regex(/^\d{1,7}([.,]\d{1,2})?$/)
+  .transform((value) => Number(value.replace(",", ".")))
+  .pipe(z.number().nonnegative().max(1_000_000));
+
+const kleinanzeigenFields = z.object({
+  url: z
+    .string()
+    .trim()
+    .transform((value, context) => {
+      const listing = parseKleinanzeigenUrl(value);
+      if (listing) return listing;
+      context.addIssue({
+        code: "custom",
+        message: "Invalid Kleinanzeigen listing link.",
+      });
+      return z.NEVER;
+    }),
+  title: z.string().trim().min(1).max(200),
+  price: manualAmount,
+  shipping: z.union([z.literal("").transform(() => null), manualAmount]),
+});
+
+export function parseKleinanzeigenOffer(
+  values: z.input<typeof kleinanzeigenFields>,
+) {
+  const result = kleinanzeigenFields.safeParse(values);
+  if (!result.success) return null;
+  const { url, title, price, shipping } = result.data;
+  return {
+    id: "kleinanzeigen:" + url.id,
+    title,
+    price,
+    shipping,
+    currency: "EUR",
+    country: "DE",
+    condition: "",
+    url: url.href,
+    affiliate: false,
+    retailer: "Kleinanzeigen",
+    provider: "kleinanzeigen",
+  } satisfies BoardOffer;
+}
+
 export const boardEntry = z
   .object({
     id: z.string().min(1).max(200),
@@ -18,7 +91,7 @@ export const boardEntry = z
     condition: z.string(),
     url: z.string(),
     retailer: z.string().max(80).optional(),
-    provider: z.enum(["ebay", "partner"]).optional(),
+    provider: z.enum(["ebay", "partner", "kleinanzeigen"]).optional(),
     providerItemId: z.string().max(220).optional(),
     imageUrl: z.string().max(2048).refine(safeRetailImageUrl).optional(),
     affiliate: z.boolean(),
@@ -36,9 +109,13 @@ export const boardEntry = z
   })
   .superRefine((entry, context) => {
     const valid =
-      entry.provider === "partner"
-        ? safeRetailUrl(entry.url)
-        : safeEbayUrl(entry.url);
+      entry.provider === "kleinanzeigen"
+        ? Boolean(parseKleinanzeigenUrl(entry.url)) &&
+          entry.currency === "EUR" &&
+          entry.input.market === "DE"
+        : entry.provider === "partner"
+          ? safeRetailUrl(entry.url)
+          : safeEbayUrl(entry.url);
     if (!valid)
       context.addIssue({ code: "custom", message: "Invalid merchant link." });
   });
@@ -49,7 +126,7 @@ export function boardKey(item: Pick<BoardEntry, "id" | "currency" | "input">) {
 }
 export function observePrice(
   saved: BoardEntry,
-  item: RetailItem,
+  item: BoardOffer,
   at: string,
 ): BoardEntry {
   if (
@@ -70,7 +147,7 @@ export function observePrice(
 }
 export function addToBoard(
   entries: BoardEntry[],
-  item: RetailItem,
+  item: BoardOffer,
   input: RetailRequest,
   at: string,
 ) {

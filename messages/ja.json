@@ -262,7 +262,20 @@
     "itemPrice": "商品価格",
     "total": "送料込みの価格",
     "retailer": "販売元",
-    "searchKleinanzeigen": "Kleinanzeigenで検索"
+    "searchKleinanzeigen": "Kleinanzeigenで検索",
+    "kleinanzeigen": {
+      "manual": "手動で追加",
+      "add": "Kleinanzeigenの出品を比較に追加",
+      "instructions": "Kleinanzeigenで出品を開き、リンク、タイトル、価格を入力してください。価格は自動更新されません。",
+      "url": "出品ページのリンク",
+      "title": "出品タイトル",
+      "price": "商品価格（€）",
+      "shipping": "送料（€、任意）",
+      "saved": "出品を保存しました。",
+      "invalid": "個別のKleinanzeigen出品ページへのリンクと有効な価格を入力してください。",
+      "failed": "保存できませんでした。比較リストに空きがあるか確認してください。",
+      "view": "比較を見る"
+    }
   },
   "RetailSave": {
     "title": "車両に保存",

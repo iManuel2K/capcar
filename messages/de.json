@@ -262,7 +262,20 @@
     "itemPrice": "Artikelpreis",
     "total": "Preis mit Versand",
     "retailer": "Anbieter",
-    "searchKleinanzeigen": "Auf Kleinanzeigen suchen"
+    "searchKleinanzeigen": "Auf Kleinanzeigen suchen",
+    "kleinanzeigen": {
+      "manual": "Manuell hinzugefügt",
+      "add": "Kleinanzeigen-Angebot zum Vergleich hinzufügen",
+      "instructions": "Öffne ein Angebot auf Kleinanzeigen und übertrage den Link, den Titel und den Preis. Der Preis wird nicht automatisch aktualisiert.",
+      "url": "Link zur Anzeige",
+      "title": "Titel der Anzeige",
+      "price": "Artikelpreis (€)",
+      "shipping": "Versand (€, optional)",
+      "saved": "Angebot gespeichert.",
+      "invalid": "Gib den Link zu einer einzelnen Kleinanzeigen-Anzeige und gültige Preise ein.",
+      "failed": "Das Angebot konnte nicht gespeichert werden. Prüfe, ob in deiner Teileauswahl noch Platz ist.",
+      "view": "Vergleich ansehen"
+    }
   },
   "RetailSave": {
     "title": "Für ein Fahrzeug speichern",

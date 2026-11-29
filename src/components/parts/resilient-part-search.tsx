@@ -11,6 +11,8 @@ import { ebaySearchUrl } from "@/features/retail/retail-contracts";
 
 import { FaviconSearch } from "@/components/unlumen-ui/favicon-search";
 
+import { KleinanzeigenComparisonForm } from "./parts-board";
+
 import styles from "./part-search-theme.module.css";
 import marketing from "@/components/marketing/homepage.module.css";
 
@@ -448,6 +450,9 @@ export function ResilientPartSearch({
             </a>
           )}
         </div>
+      )}
+      {marketplaceLinks && valid && input.market === "DE" && (
+        <KleinanzeigenComparisonForm input={input} />
       )}
       <p role="status" aria-live="polite" className="text-sm">
         {pending || refreshing
