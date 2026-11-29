@@ -21,6 +21,7 @@ import { isAppLocale, locales } from "@/i18n/config";
 import {
   isBilingualJournalGuide,
   isEnglishOnlyJournalPost,
+  isGermanOnlyJournalPost,
 } from "@/features/journal/routes";
 import { journalMetadata } from "@/features/journal/metadata";
 import { journalUI, journalReadingTime } from "@/features/journal/ui";
@@ -136,7 +137,8 @@ export default async function JournalArticlePage({ params }: Props) {
               <E90LaunchTools locale={locale} />
             )}
             {!isBilingualJournalGuide(article.slug) &&
-              !isEnglishOnlyJournalPost(article.slug) && (
+              !isEnglishOnlyJournalPost(article.slug) &&
+              !isGermanOnlyJournalPost(article.slug) && (
                 <JournalChecklist slug={article.slug} locale={locale} />
               )}
           </div>
