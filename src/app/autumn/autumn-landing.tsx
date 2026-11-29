@@ -35,7 +35,10 @@ export default function AutumnLanding() {
             <h1 id="autumn-title">
               From plan to <em>road.</em>
             </h1>
-            <p>Plan the build. Keep the history. Find a road worth driving.</p>
+            <p>
+              CapCar is your digital garage for car builds, parts and
+              maintenance.
+            </p>
             <div className={styles.actions}>
               <a href="#product" className={styles.primary}>
                 Explore CapCar <ArrowDown size={17} aria-hidden />
