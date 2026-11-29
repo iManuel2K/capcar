@@ -109,7 +109,8 @@ export const homepageCopy: Record<AppLocale, HomepageCopy> = {
   de: {
     eyebrow: "CapCar — Digitale Garage",
     headline: "Sieh den Umbau. Mach ihn möglich.",
-    description: "Visualisiere Ideen. Plane Teile, Budget und Arbeiten.",
+    description:
+      "CapCar ist deine digitale Garage für Umbauten, Teile und Wartung.",
     create: "Garage erstellen",
     openGarage: "Garage öffnen",
     undo: "Abschluss rückgängig machen",
