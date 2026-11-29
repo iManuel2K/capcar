@@ -44,24 +44,32 @@ export function RetailSearch({
   const [saveOpened, setSaveOpened] = useState(false);
 
   return (
-    <div className="space-y-6">
-      <p className="max-w-3xl leading-7">{t("intro")}</p>
-      <div className="flex flex-wrap gap-x-5">
-        <Link
-          href="/parts-search"
-          className="inline-flex min-h-11 items-center text-sm underline underline-offset-4"
-        >
-          {parts("examples")} →
-        </Link>
-        <a
-          href="#parts-board"
-          className="inline-flex min-h-11 items-center text-sm underline underline-offset-4"
-        >
-          {t("openComparison")} ↓
-        </a>
-      </div>
+    <div className="space-y-4 sm:space-y-6">
       <PartsBoardProvider>
-        <ResilientPartSearch initialQuery={initialQuery} marketplaceLinks>
+        <ResilientPartSearch
+          initialQuery={initialQuery}
+          marketplaceLinks
+          collapseFilters
+          afterForm={
+            <div className="space-y-2">
+              <p className="max-w-3xl leading-7">{t("intro")}</p>
+              <div className="flex flex-wrap gap-x-5">
+                <Link
+                  href="/parts-search"
+                  className="inline-flex min-h-11 items-center text-sm underline underline-offset-4"
+                >
+                  {parts("examples")} →
+                </Link>
+                <a
+                  href="#parts-board"
+                  className="inline-flex min-h-11 items-center text-sm underline underline-offset-4"
+                >
+                  {t("openComparison")} ↓
+                </a>
+              </div>
+            </div>
+          }
+        >
           {(result, input, navigate, pending) => (
             <>
               {!pending && result.freshness !== "stale" && (
