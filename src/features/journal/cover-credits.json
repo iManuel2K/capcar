@@ -51,6 +51,10 @@
     "photographer": "Valdemars Magone",
     "source": "https://unsplash.com/photos/vehicle-headlight-Rqh-hjFxGgA"
   },
+  "/journal/covers/herbststrasse-keith-jonson.webp": {
+    "photographer": "Keith Jonson",
+    "source": "https://unsplash.com/photos/gray-concrete-road-in-between-trees-aVD0YC8FmV4"
+  },
   "/journal/covers/mechanic-engine.webp": {
     "photographer": "Chris Kursikowski",
     "source": "https://unsplash.com/photos/mechanic-works-on-a-cars-engine-components-tjNRkdeUrp4"
@@ -75,6 +79,10 @@
     "photographer": "Florin Gorgan",
     "source": "https://unsplash.com/photos/a-view-of-a-rain-covered-windshield-from-inside-a-car-9GE5AHutk_w"
   },
+  "/journal/covers/regenstrasse-artur-uber.webp": {
+    "photographer": "Artur Uber",
+    "source": "https://unsplash.com/photos/raindrops-on-car-windshield-misty-road-9U1uthU5Y9w"
+  },
   "/journal/covers/repair-garage.webp": {
     "photographer": "CONNOR BOTTS",
     "source": "https://unsplash.com/photos/a-car-is-being-worked-on-in-a-garage-wacb2ChxA4k"
@@ -90,6 +98,10 @@
   "/journal/covers/rolling-hills.webp": {
     "photographer": "Foad Roshan",
     "source": "https://unsplash.com/photos/winding-road-through-rolling-hills-rZLtP-QuwU4"
+  },
+  "/journal/covers/scheinwerfer-caroline-badran.webp": {
+    "photographer": "Caroline Badran",
+    "source": "https://unsplash.com/photos/close-up-view-of-the-cars-headlight-and-hood-3bTSc9kNhQ4"
   },
   "/journal/covers/shop-tools.webp": {
     "photographer": "Richard Bell",

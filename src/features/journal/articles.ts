@@ -3,6 +3,7 @@ import englishOriginals from "./en-originals.json";
 import { isEnglishOnlyJournalPost } from "./routes";
 import englishGuides from "./en-guides.json";
 import germanGuides from "./de-guides.json";
+import germanOriginals from "./de-originals.json";
 import en from "./translations/en.json";
 import el from "./translations/el.json";
 import sq from "./translations/sq.json";
@@ -12,9 +13,9 @@ import type { AppLocale } from "@/i18n/config";
 export { journalArticlePath, journalPath } from "./routes";
 
 export const journalArticles = articles;
-export type JournalArticle = (typeof articles)[number];
+export type JournalArticle = (typeof articles)[number] & { imageAlt?: string };
 const translations: Record<AppLocale, JournalArticle[]> = {
-  de: [...articles, ...germanGuides],
+  de: [...articles, ...germanGuides, ...germanOriginals],
   en: [...en, ...englishGuides, ...englishOriginals],
   el,
   sq,

@@ -71,7 +71,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       }[locale],
       publishedTime: article.published,
       modifiedTime: article.updated ?? article.published,
-      images: [{ url: image, alt: article.title }],
+      images: [{ url: image, alt: article.imageAlt ?? article.title }],
     },
     twitter: { ...base.twitter, images: [image] },
   };
@@ -122,7 +122,7 @@ export default async function JournalArticlePage({ params }: Props) {
             <div className="bg-card relative aspect-video overflow-hidden rounded-3xl">
               <Image
                 src={article.image}
-                alt=""
+                alt={article.imageAlt ?? ""}
                 fill
                 sizes="(max-width: 1152px) 100vw, 1152px"
                 className="object-cover"
