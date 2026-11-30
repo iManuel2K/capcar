@@ -25,8 +25,8 @@ afterEach(cleanup);
 describe("the multilingual ownership journal", () => {
   it("publishes every translated article and in-app checklist with matching canonicals and language alternates", async () => {
     const entries = sitemap().filter((item) => item.url.includes("/journal"));
-    expect(entries).toHaveLength(96);
-    expect(generateStaticParams()).toHaveLength(91);
+    expect(entries).toHaveLength(111);
+    expect(generateStaticParams()).toHaveLength(106);
     for (const locale of locales) {
       const articles = getJournalArticles(locale).filter(
         (article) =>
@@ -108,6 +108,34 @@ describe("the multilingual ownership journal", () => {
     expect(article?.body).toContain(
       "[Connected Parts öffnen](/de/connected-parts?q=64319313519)",
     );
+  });
+
+  it("publishes all fifteen German originals only at their German sitemap URLs", () => {
+    const originals = getJournalArticles("de").filter(
+      (article) => isGermanOnlyJournalPost(article.slug) && article.imageAlt,
+    );
+    expect(originals).toHaveLength(15);
+    expect(new Set(originals.map(({ image }) => image)).size).toBe(15);
+
+    const entries = sitemap();
+    const params = generateStaticParams();
+    for (const { slug, image, published } of originals) {
+      const url = "https://capcar.dev" + journalArticlePath(slug, "de");
+      expect(params.filter(({ articleSlug }) => articleSlug === slug)).toEqual([
+        { locale: "de", articleSlug: slug },
+      ]);
+      expect(entries.filter((entry) => entry.url.endsWith("/" + slug))).toEqual(
+        [
+          {
+            url,
+            lastModified: published,
+            alternates: { languages: { de: url } },
+          },
+        ],
+      );
+      expect(existsSync("public" + image)).toBe(true);
+      expect(covers[image as keyof typeof covers]?.photographer).toBeTruthy();
+    }
   });
 
   it("publishes the twenty bilingual guides without advertising untranslated pages", async () => {

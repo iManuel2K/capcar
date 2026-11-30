@@ -1,6 +1,7 @@
 import englishOriginalSlugs from "./en-original-slugs.json";
 import slugs from "./article-slugs.json";
 import germanGuideSlugs from "./de-guide-slugs.json";
+import germanOnlySlugs from "./de-only-slugs.json";
 import { isAppLocale, type AppLocale } from "@/i18n/config";
 
 export function resolveJournalLocale(locale: string): AppLocale {
@@ -20,7 +21,7 @@ export function isBilingualJournalGuide(slug: string) {
 }
 
 export function isGermanOnlyJournalPost(slug: string) {
-  return slug === "bmw-e90-innenraumfilter-teilenummer-preisvergleich";
+  return germanOnlySlugs.includes(slug);
 }
 
 export function isJournalSlug(slug: string) {
