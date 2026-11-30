@@ -25,8 +25,8 @@ afterEach(cleanup);
 describe("the multilingual ownership journal", () => {
   it("publishes every translated article and in-app checklist with matching canonicals and language alternates", async () => {
     const entries = sitemap().filter((item) => item.url.includes("/journal"));
-    expect(entries).toHaveLength(96);
-    expect(generateStaticParams()).toHaveLength(91);
+    expect(entries).toHaveLength(111);
+    expect(generateStaticParams()).toHaveLength(106);
     for (const locale of locales) {
       const articles = getJournalArticles(locale).filter(
         (article) =>
