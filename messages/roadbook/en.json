@@ -195,7 +195,8 @@
       "save": "Save to build plan",
       "saved": "Saved to plan",
       "booking": "Open booking",
-      "checkSource": "Check official source"
+      "checkSource": "Check official source",
+      "planTrip": "Plan a trip to this stop"
     },
     "visit": {
       "title": "Record a visit",

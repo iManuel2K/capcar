@@ -5,14 +5,27 @@ const mocks = vi.hoisted(() => ({
   user: vi.fn(),
   connection: vi.fn(),
   admin: vi.fn(),
+  roadbookPlace: vi.fn(),
 }));
 vi.mock("@/lib/supabase/current-user", () => ({ currentUser: mocks.user }));
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: mocks.admin }));
 vi.mock("@/features/connections/ai-connection", () => ({
   getAiConnection: mocks.connection,
 }));
+vi.mock("@/features/roadbook/roadbook-trip-catalog", () => ({
+  getRoadbookTripPlace: mocks.roadbookPlace,
+}));
 vi.mock("@/components/trips/trip-planner", () => ({
-  TripPlanner: () => <div>Private trip planner</div>,
+  TripPlanner: ({
+    initialRoadbookPlace,
+  }: {
+    initialRoadbookPlace?: string;
+  }) => (
+    <div>
+      Private trip planner
+      {initialRoadbookPlace && <p>{initialRoadbookPlace}</p>}
+    </div>
+  ),
 }));
 vi.mock("next/navigation", () => ({
   redirect: (path: string) => {
@@ -73,6 +86,32 @@ describe("public AI discovery and private planning", () => {
       "href",
       "/login?next=%2Fai%3Fjournal%3Druesselsheim-rheingau-tagesausflug%26vehicle%3Dmy-car",
     );
+  });
+
+  it("carries a Roadbook stop through sign-in without querying the catalog for guests", async () => {
+    render(
+      await AIPlannerPage({
+        searchParams: Promise.resolve({ roadbook: "day-stop-neroberg" }),
+      }),
+    );
+    expect(screen.getByRole("link", { name: "Sign in" })).toHaveAttribute(
+      "href",
+      "/login?next=%2Fai%3Froadbook%3Dday-stop-neroberg",
+    );
+    expect(mocks.roadbookPlace).not.toHaveBeenCalled();
+  });
+
+  it("resolves a published stop for the connected owner", async () => {
+    mocks.user.mockResolvedValue({ id: "owner" });
+    mocks.connection.mockResolvedValue({ provider: "gemini" });
+    mocks.roadbookPlace.mockResolvedValue("Neroberg, Wiesbaden, DE");
+    render(
+      await AIPlannerPage({
+        searchParams: Promise.resolve({ roadbook: "day-stop-neroberg" }),
+      }),
+    );
+    expect(mocks.roadbookPlace).toHaveBeenCalledWith("day-stop-neroberg");
+    expect(screen.getByText("Neroberg, Wiesbaden, DE")).toBeVisible();
   });
 
   it("keeps connected owners in the working trip planner", async () => {

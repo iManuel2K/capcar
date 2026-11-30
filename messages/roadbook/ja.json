@@ -197,7 +197,8 @@
       "save": "ビルド計画に保存",
       "saved": "計画に保存済み",
       "booking": "予約ページを開く",
-      "checkSource": "公式情報源を確認"
+      "checkSource": "公式情報源を確認",
+      "planTrip": "この場所へのドライブを計画"
     },
     "visit": {
       "title": "訪問を記録",

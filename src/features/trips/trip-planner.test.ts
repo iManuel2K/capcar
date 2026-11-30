@@ -131,6 +131,106 @@ describe("trip planner", () => {
     expect(plan.researchSources).toEqual([]);
   });
 
+  it("uses nearby Roadbook evidence when Geoapify places is unavailable and cites selected stops only", async () => {
+    const oneDay = tripPlannerRequestSchema.parse({
+      ...request,
+      region: "Rheingau",
+      inputMode: "prompt",
+      prompt: "A photo drive toward the Rhine",
+      duration: 1,
+      hoursPerDay: 4,
+      origin: "Rüsselsheim",
+    });
+    const { provider, source, researchSources, mapLinks, ...generated } =
+      await planScenicTrip({ ...oneDay, inputMode: "places" }, undefined, {});
+    expect([provider, source, researchSources, mapLinks]).toHaveLength(4);
+    const stop = {
+      ...generated.stops[1],
+      name: "Neroberg",
+      area: "Wiesbaden",
+      mapQuery: "Neroberg, Wiesbaden, Germany",
+    };
+    generated.stops[1] = stop;
+    const venue = {
+      id: "74a75d09-0947-44b3-b01c-019dc60f9946",
+      name: stop.name,
+      slug: "day-stop-neroberg",
+      city: "Wiesbaden",
+      country_code: "DE",
+      category: "scenic_route",
+      description: "Hillside viewpoint",
+      access_status: "public_context",
+      latitude: 50.099,
+      longitude: 8.231,
+      route_geojson: null,
+      surface: null,
+      length_m: null,
+      noise_limit_db: null,
+      opening_hours: {},
+      booking_url: null,
+      entry_price_cents: null,
+      price_currency: "EUR",
+      requirements: { trip_stop: { interests: ["photography"] } },
+      source_label: "Official visitor information",
+      source_url: "https://wiesbaden.example/neroberg",
+      verification_status: "official_source",
+      verified_at: null,
+      distance_m: 18000,
+    };
+    const fetchMock = vi.fn(
+      async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = new URL(String(input));
+        if (url.pathname === "/v1/geocode/search")
+          return Response.json({
+            features: [{ geometry: { coordinates: [8.4, 50] } }],
+          });
+        if (url.pathname === "/v2/places")
+          return new Response(null, { status: 503 });
+        if (url.pathname === "/rest/v1/rpc/roadbook_venues_nearby") {
+          expect(new Headers(init?.headers).get("apikey")).toBe(
+            "catalog-anon-key",
+          );
+          return Response.json([
+            venue,
+            {
+              ...venue,
+              name: "Unselected stop",
+              source_url: "https://wiesbaden.example/other",
+            },
+            { ...venue, name: "Private stop", access_status: "private" },
+            { ...venue, name: "Too far", distance_m: 41000 },
+          ]);
+        }
+        const payload = JSON.parse(String(init?.body));
+        const providerInput = JSON.parse(payload.contents[0].parts[0].text);
+        expect(
+          providerInput.connectedContext.placeDiscovery.candidates.map(
+            (candidate: { name: string }) => candidate.name,
+          ),
+        ).toEqual(["Neroberg", "Unselected stop"]);
+        return Response.json({
+          candidates: [
+            { content: { parts: [{ text: JSON.stringify(generated) }] } },
+          ],
+        });
+      },
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const plan = await planScenicTrip(oneDay, undefined, {
+      CAPCAR_TRIP_PLANNER_MODE: "gemini",
+      GEMINI_API_KEY: "test-gemini-key",
+      GEOAPIFY_API_KEY: "test-geoapify-key",
+      NEXT_PUBLIC_SUPABASE_URL: "https://capcar-catalog.example",
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "catalog-anon-key",
+    });
+    expect(plan.researchSources).toEqual([
+      { label: "Roadbook · Neroberg", url: venue.source_url },
+    ]);
+    expect(plan.contextNotes.join(" ")).toContain(
+      "2 nearby Roadbook suggestions",
+    );
+  });
+
   it("repairs a truncated Gemini itinerary in scenic prompt mode", async () => {
     const fixture = await planScenicTrip(request, undefined, {});
     const { provider, source, researchSources, mapLinks, ...generated } =

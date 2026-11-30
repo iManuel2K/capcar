@@ -692,6 +692,8 @@
     },
     "simple": {
       "choosePlaces": "Choose places",
+      "roadbookPrompt": "Plan a scenic day trip stopping at {place}.",
+      "roadbookUnavailable": "This Roadbook stop is unavailable. You can still enter a destination.",
       "settings": "Settings",
       "retryRoute": "Retry route calculation",
       "planning": "Your AI is planning the route. Keep this page open; the result will appear here."

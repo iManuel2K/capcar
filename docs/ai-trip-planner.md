@@ -11,12 +11,22 @@ town before any AI request. Text-only planning needs an explicit starting town;
 selected routes use their first place as departure. Common day-trip and relative
 date wording suggests editable dates. One-day trips are supported.
 
-For one-day trips with an origin and `GEOAPIFY_API_KEY`, CapCar retrieves up to
-30 nearby places within a bounded 10–100 km radius, rejects malformed,
-duplicate and out-of-radius records, and supplies up to 12 interest-ranked
-candidates to the AI. Discovery failure is disclosed without preventing a draft.
-The brief and shortlist are sent to native OpenAI, Gemini and Anthropic
-providers; custom external providers receive the request and planning context.
+For one-day AI trips with a departure and `GEOAPIFY_API_KEY`, CapCar geocodes
+the origin once and searches within a 10–100 km radius based on the time
+budget. It queries Geoapify and the public Roadbook catalog in parallel.
+The shortlist contains up to 12 candidates, including up to five eligible
+Roadbook stops ranked by interest and distance. Roadbook discovery uses
+the existing published-venue spatial query and public Supabase key. Either
+source can fail while planning continues. Selected Roadbook stops receive
+their official visitor links in the plan's research sources.
+
+Eligible Roadbook detail drawers link to the planner with an editable day-trip
+prompt. The link survives sign-in and AI setup. The traveller supplies their own
+departure. The migration `20261130191606_roadbook_rhein_main_day_stops.sql`
+adds 12 researched destinations around the Rheingau, Taunus, Odenwald and
+Spessart. It stores a reference pin and coordinate source per place, along with
+official visitor information. Hours, pricing and parking availability require
+a current check.
 
 Generated dates must match the brief. CapCar ensures the requested origin is
 included in routing and adds the return when requested. Once route calculation
