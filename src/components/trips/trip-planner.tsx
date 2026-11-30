@@ -265,16 +265,24 @@ export function TripPlanner({
   initialAiConnection,
   initialJournalTrip = false,
   initialVehicleId,
+  initialRoadbookPlace,
+  roadbookPlaceUnavailable = false,
 }: {
   ownerId?: string;
   initialAiConnection?: AiPlannerConnectionStatus;
   initialJournalTrip?: boolean;
   initialVehicleId?: string;
+  initialRoadbookPlace?: string;
+  roadbookPlaceUnavailable?: boolean;
 }) {
   const t = useTranslations("AIPlanner");
   const { vehicles } = useVehicles();
   const selectedVehicle = vehicles.find((item) => item.id === initialVehicleId);
-  const [prompt, setPrompt] = useState("");
+  const [prompt, setPrompt] = useState(
+    initialRoadbookPlace
+      ? t("simple.roadbookPrompt", { place: initialRoadbookPlace })
+      : "",
+  );
   const promptDetails = extractTripDetails(prompt);
   const [vehicleInput, setVehicle] = useState("");
   const vehicle =
@@ -297,7 +305,9 @@ export function TripPlanner({
   );
   const inputMode =
     places.filter((place) => place.trim()).length >= 2 ? "places" : "prompt";
-  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(
+    Boolean(initialRoadbookPlace),
+  );
   const [placeModalOpen, setPlaceModalOpen] = useState(false);
   const hydrated = useSyncExternalStore(
     () => () => undefined,
@@ -321,7 +331,9 @@ export function TripPlanner({
     useState<ReturnType<typeof assessTripSchedule>>();
   const [durationInput, setDuration] = useState<number>();
   const duration =
-    durationInput ?? promptBrief.duration ?? (initialJournalTrip ? 1 : 3);
+    durationInput ??
+    promptBrief.duration ??
+    (initialJournalTrip || initialRoadbookPlace ? 1 : 3);
   const [pace, setPace] = useState<"scenic" | "balanced" | "driving">("scenic");
   const [interests, setInterests] = useState<
     Array<(typeof interestOptions)[number]>
@@ -707,6 +719,11 @@ export function TripPlanner({
               <Sparkles className="text-primary size-6" />
             </div>
 
+            {roadbookPlaceUnavailable && (
+              <p role="status" className="text-muted-foreground mt-3 text-sm">
+                {t("simple.roadbookUnavailable")}
+              </p>
+            )}
             <div className="mt-4">
               <AIInput
                 allowEmpty={inputMode === "places"}

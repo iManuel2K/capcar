@@ -200,7 +200,8 @@
       "save": "Ruaje në planin e build-it",
       "saved": "U ruajt në plan",
       "booking": "Hap rezervimin",
-      "checkSource": "Kontrollo burimin zyrtar"
+      "checkSource": "Kontrollo burimin zyrtar",
+      "planTrip": "Planifiko një udhëtim drejt këtij vendi"
     },
     "visit": {
       "title": "Regjistro një vizitë",

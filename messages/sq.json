@@ -692,6 +692,8 @@
     },
     "simple": {
       "choosePlaces": "Zgjidh vendet",
+      "roadbookPrompt": "Planifiko një udhëtim ditor me ndalesë te {place}.",
+      "roadbookUnavailable": "Kjo ndalesë e Roadbook nuk është e disponueshme. Mund të shkruash një destinacion tjetër.",
       "settings": "Cilësimet",
       "retryRoute": "Llogarit përsëri itinerarin",
       "planning": "AI-ja jote po planifikon rrugën. Mbaje faqen hapur; rezultati do të shfaqet këtu."

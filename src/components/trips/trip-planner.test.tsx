@@ -114,6 +114,45 @@ describe("Trip planner composer", () => {
     });
     expect(field).toHaveValue("Plan a quiet Black Forest weekend");
   });
+  it("prefills a day trip for a Roadbook stop and asks for departure before sending", async () => {
+    const fetch = vi
+      .fn()
+      .mockResolvedValue(
+        Response.json({ error: "Test provider unavailable" }, { status: 503 }),
+      );
+    vi.stubGlobal("fetch", fetch);
+    render(
+      <TripPlanner
+        initialRoadbookPlace="Neroberg, Wiesbaden, DE"
+        initialAiConnection={{
+          configured: true,
+          connected: true,
+          provider: "gemini",
+        }}
+      />,
+    );
+    const departure = screen.getByLabelText("Where are you starting?");
+    expect(departure).toBeVisible();
+    expect(departure).toHaveValue("");
+    expect(screen.getByRole("textbox", { name: "Ask CapCar" })).toHaveValue(
+      "Plan a scenic day trip stopping at Neroberg, Wiesbaden, DE.",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Send message" }));
+    expect(fetch.mock.calls.some(([url]) => url === "/api/ai/trips")).toBe(
+      false,
+    );
+    fireEvent.change(departure, { target: { value: "Rüsselsheim" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send message" }));
+    await screen.findByText("Test provider unavailable");
+    const [, options] = fetch.mock.calls.find(
+      ([url]) => url === "/api/ai/trips",
+    )!;
+    expect(JSON.parse(options.body)).toMatchObject({
+      origin: "Rüsselsheim",
+      duration: 1,
+      prompt: expect.stringContaining("Neroberg"),
+    });
+  });
   it("keeps text and places together, with optional settings", async () => {
     const fetch = vi.fn().mockResolvedValue({
       ok: false,

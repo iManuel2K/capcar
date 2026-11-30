@@ -195,7 +195,8 @@
       "save": "Im Bauplan speichern",
       "saved": "Im Plan gespeichert",
       "booking": "Buchung öffnen",
-      "checkSource": "Offizielle Quelle prüfen"
+      "checkSource": "Offizielle Quelle prüfen",
+      "planTrip": "Tour zu diesem Ort planen"
     },
     "visit": {
       "title": "Besuch eintragen",

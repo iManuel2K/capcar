@@ -692,6 +692,8 @@
     },
     "simple": {
       "choosePlaces": "場所を選ぶ",
+      "roadbookPrompt": "{place}に立ち寄る日帰りドライブを計画してください。",
+      "roadbookUnavailable": "このRoadbookの立ち寄り先は利用できません。目的地を直接入力できます。",
       "settings": "設定",
       "retryRoute": "ルート計算を再試行",
       "planning": "接続したAIがルートを作成しています。このページを開いたままお待ちください。結果はここに表示されます。"

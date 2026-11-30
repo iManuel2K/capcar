@@ -13,14 +13,19 @@ import {
   Gauge,
   MapPin,
   Ruler,
+  Route,
   Save,
   ShieldCheck,
   Volume2,
   X,
 } from "lucide-react";
+import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { useId, useMemo, useState } from "react";
 
+import { resolveJournalLocale } from "@/features/journal/routes";
+import { isRoadbookTripPlace } from "@/features/roadbook/roadbook-trip-places";
+import { localizedPublicPath } from "@/features/seo/public-metadata";
 import { evaluateRoadbookReadiness } from "@/features/roadbook/roadbook-readiness";
 import {
   photoSpotDetails,
@@ -378,6 +383,16 @@ export function RoadbookVenueDrawer({
             {venue.sourceLabel} <ExternalLink className="size-3.5" />
           </a>
         </div>
+
+        {isRoadbookTripPlace(venue) && (
+          <Link
+            href={`${localizedPublicPath("/ai", resolveJournalLocale(locale))}?roadbook=${encodeURIComponent(venue.slug)}`}
+            className="border-primary/40 text-primary hover:bg-primary/10 focus-visible:outline-primary inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border px-4 py-2 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2"
+          >
+            <Route aria-hidden="true" className="size-4 shrink-0" />
+            {t("actions.planTrip")}
+          </Link>
+        )}
 
         <div className="rounded-2xl border border-white/9 bg-white/[0.035] p-4">
           <label
