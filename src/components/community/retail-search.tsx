@@ -20,6 +20,12 @@ import {
 import { actionClass } from "./community-shell";
 import { RetailSaveDialog } from "./retail-save-dialog";
 
+const germanJournalGuides = [
+  ["teilenummern-angebot-und-altteil", "partNumberGuide"],
+  ["teileangebote-preisstand-festhalten", "priceComparisonGuide"],
+  ["bmw-e90-innenraumfilter-teilenummer-preisvergleich", "e90Guide"],
+] as const;
+
 type SaveSelection = {
   item: RetailItem;
   checkedAt: string;
@@ -69,16 +75,16 @@ export function RetailSearch({
                 >
                   {t("openComparison")} ↓
                 </a>
-                {locale === "de" && (
-                  <Link
-                    href={journalArticlePath(
-                      "bmw-e90-innenraumfilter-teilenummer-preisvergleich",
-                    )}
-                    className="inline-flex min-h-11 items-center text-sm underline underline-offset-4"
-                  >
-                    {t("e90Guide")}
-                  </Link>
-                )}
+                {locale === "de" &&
+                  germanJournalGuides.map(([slug, label]) => (
+                    <Link
+                      key={slug}
+                      href={journalArticlePath(slug, "de")}
+                      className="inline-flex min-h-11 items-center text-sm underline underline-offset-4"
+                    >
+                      {t(label)}
+                    </Link>
+                  ))}
               </div>
             </div>
           }
