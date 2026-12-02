@@ -12,6 +12,8 @@ import {
   Search,
   Wrench,
 } from "lucide-react";
+import { useTranslations } from "next-intl";
+import PublicLink from "@/components/i18n/public-link";
 import { useMemo, useState, useSyncExternalStore } from "react";
 
 import {
@@ -38,6 +40,7 @@ const categories: Array<"All" | GuideCategory> = [
 ];
 
 export function GuideLibrary({ vehicleId }: { vehicleId: string }) {
+  const t = useTranslations("MechanicsLab");
   const hydrated = useSyncExternalStore(
     () => () => undefined,
     () => true,
@@ -137,6 +140,14 @@ export function GuideLibrary({ vehicleId }: { vehicleId: string }) {
           </div>
         </div>
       </header>
+
+      <PublicLink
+        href="/mechanics-lab"
+        className="text-primary hover:text-foreground my-3 inline-flex min-h-11 items-center gap-2 text-sm font-medium underline underline-offset-4"
+      >
+        {t("guideLink")}
+        <ArrowRight className="size-4" aria-hidden="true" />
+      </PublicLink>
 
       <section className="bg-card mt-5 rounded-[2rem] border border-white/10 p-5 sm:p-6">
         <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">

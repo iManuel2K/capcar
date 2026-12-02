@@ -281,6 +281,18 @@
       "events": {
         "title": "Events, für die sich die Fahrt lohnt",
         "description": "Sieh kommende Trackdays, Trainings, Motorsport-Wochenenden und Autotreffen mit verlinkter Quelle direkt im Roadbook."
+      },
+      "mechanicsLab": {
+        "title": "Mechanik-Labor",
+        "description": "Erkunde den Viertaktzyklus mit einem bewegten Schnittmodell, Takt für Takt."
+      },
+      "drivingReview": {
+        "title": "Fahranalyse (Beta)",
+        "description": "Sieh dir Einzelbilder aus einem hochgeladenen Video mit Zeitmarken an und speichere deine Auswertung in der Garage."
+      },
+      "drivetrain": {
+        "title": "Lektion zum Antriebsstrang des BMW 318i",
+        "description": "Verfolge die Kraft vom Motor über Kupplung, Schaltgetriebe, Kardanwelle und Hinterachsdifferenzial bis zu den Rädern."
       }
     },
     "beyond": {
@@ -328,7 +340,13 @@
     "feedbackTitle": "Gestalte den nächsten Schritt mit.",
     "feedbackDescription": "Nutze die Garage mit deinem eigenen Auto und sag uns, wo sich die Arbeit noch unklar anfühlt.",
     "openGarage": "Garage öffnen",
-    "footerNote": "Die Roadmap kann sich durch Beta-Feedback ändern."
+    "footerNote": "Die Roadmap kann sich durch Beta-Feedback ändern.",
+    "status": {
+      "available": "Verfügbar",
+      "inProgress": "In Arbeit",
+      "planned": "Geplant"
+    },
+    "openMilestone": "{title} öffnen"
   },
   "PartsPage": {
     "eyebrow": "BEISPIELKATALOG",
@@ -1062,6 +1080,50 @@
       "toyota-ae86": "Von Initial D inspirierter AE86 Trueno mit Schrägheck. Levin mit festen Scheinwerfern und zweitürige Coupés sind nicht abgebildet.",
       "toyota-supra-mk": "Mk IV / A80 Supra von 1994. Markt- und Facelift-Details können abweichen; A70 und A90 sind nicht abgebildet.",
       "volkswagen-beetle": "Texturprojekt eines Type 1 von 1963. Andere klassische Käfer-Jahrgänge, New Beetle und A5 Beetle haben andere Karosserien."
+    }
+  },
+  "MechanicsLab": {
+    "name": "Mechanik-Labor",
+    "title": "So funktioniert ein Viertaktmotor",
+    "intro": "Verfolge den Kolben durch einen vollständigen Zyklus. Spiele die Animation ab, wähle einen Takt oder bewege den Regler für den Kurbelwinkel.",
+    "roadmap": "Produkt-Roadmap",
+    "guideLink": "Viertaktmotor im Mechanik-Labor erkunden",
+    "simulator": "Interaktives Motor-Schnittmodell",
+    "strokes": "Arbeitstakte",
+    "play": "Zyklus abspielen",
+    "pause": "Pause",
+    "replay": "Zyklus wiederholen",
+    "previous": "Vorheriger Takt",
+    "next": "Nächster Takt",
+    "crankAngle": "Kurbelwinkel",
+    "angleAt": "{angle} Grad, {stroke}",
+    "strokeCount": "Takt {current} von {total}",
+    "piston": "Kolben",
+    "intakeValve": "Einlassventil",
+    "exhaustValve": "Auslassventil",
+    "down": "Bewegt sich abwärts",
+    "up": "Bewegt sich aufwärts",
+    "open": "Offen",
+    "closed": "Geschlossen",
+    "cycleNote": "Ein Zyklus dauert zwei Kurbelwellenumdrehungen (720°).",
+    "modelNote": "Das Schnittmodell zeigt einen Zylinder eines vereinfachten Ottomotors. Ventilsteuer- und Zündzeiten hängen vom Motor und vom Betriebszustand ab.",
+    "stroke": {
+      "intake": {
+        "title": "Ansaugen",
+        "body": "Das Einlassventil öffnet sich. Der abwärts bewegte Kolben saugt frische Ladung an."
+      },
+      "compression": {
+        "title": "Verdichten",
+        "body": "Beide Ventile sind geschlossen. Der aufwärts bewegte Kolben verdichtet die Ladung."
+      },
+      "power": {
+        "title": "Arbeiten",
+        "body": "Nahe dem oberen Totpunkt zündet ein Funke das verdichtete Gemisch. Die expandierenden Gase drücken den Kolben nach unten."
+      },
+      "exhaust": {
+        "title": "Ausstoßen",
+        "body": "Das Auslassventil öffnet sich. Der aufwärts bewegte Kolben drückt die Abgase aus dem Zylinder."
+      }
     }
   }
 }

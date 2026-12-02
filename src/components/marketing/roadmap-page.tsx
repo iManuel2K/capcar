@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/i18n/public-link";
 import {
   ArrowLeft,
   ArrowRight,
@@ -6,6 +6,7 @@ import {
   Layers3,
   ShieldCheck,
   Sparkles,
+  type LucideIcon,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import editorial from "./public-editorial.module.css";
@@ -14,7 +15,28 @@ import { CapcarWordmark } from "@/components/brand/capcar-wordmark";
 import { soundCatalog } from "@/features/visualizer/sound-catalog";
 import { carModels } from "@/features/visualizer/car-model-catalog";
 
-const stages = [
+type RoadmapStatus = "available" | "inProgress" | "planned";
+
+type RoadmapItem = {
+  key: string;
+  status: RoadmapStatus;
+  href?: string;
+};
+
+const statusStyles: Record<RoadmapStatus, string> = {
+  available: "bg-primary/15 text-primary",
+  inProgress: "bg-foreground/10 text-foreground",
+  planned: "bg-foreground/5 text-muted-foreground",
+};
+
+const stages: readonly {
+  key: string;
+  number: string;
+  tone: string;
+  surface: string;
+  icon: LucideIcon;
+  items: readonly RoadmapItem[];
+}[] = [
   {
     key: "foundation",
     number: "01",
@@ -22,15 +44,19 @@ const stages = [
     surface: "bg-background",
     icon: Layers3,
     items: [
-      "garage",
-      "maintenance",
-      "planning",
-      "guidance",
-      "passport",
-      "wishlist",
-      "costs",
-      "diagnostics",
-      "specialists",
+      { key: "garage", status: "available", href: "/garage" },
+      {
+        key: "maintenance",
+        status: "available",
+        href: "/car-maintenance-tracker",
+      },
+      { key: "planning", status: "available", href: "/project-car-planner" },
+      { key: "guidance", status: "available", href: "/garage" },
+      { key: "passport", status: "available", href: "/garage" },
+      { key: "wishlist", status: "available", href: "/garage" },
+      { key: "costs", status: "available", href: "/garage" },
+      { key: "diagnostics", status: "available", href: "/garage" },
+      { key: "specialists", status: "available", href: "/specialists" },
     ],
   },
   {
@@ -40,12 +66,12 @@ const stages = [
     surface: "bg-background",
     icon: ShieldCheck,
     items: [
-      "reliability",
-      "publicPassport",
-      "marketplaceTrust",
-      "specialistOnboarding",
-      "accessibility",
-      "localization",
+      { key: "reliability", status: "available", href: "/connected-parts" },
+      { key: "publicPassport", status: "available", href: "/garage" },
+      { key: "marketplaceTrust", status: "inProgress" },
+      { key: "specialistOnboarding", status: "inProgress" },
+      { key: "accessibility", status: "inProgress" },
+      { key: "localization", status: "available" },
     ],
   },
   {
@@ -55,17 +81,21 @@ const stages = [
     surface: "bg-background",
     icon: Gauge,
     items: [
-      "models",
-      "movie",
-      "sound",
-      "obd",
-      "verified",
-      "connected",
-      "marketplace",
-      "checkout",
-      "roadbook",
-      "photoSpots",
-      "events",
+      { key: "mechanicsLab", status: "available", href: "/mechanics-lab" },
+      { key: "drivetrain", status: "planned" },
+      { key: "models", status: "available", href: "/studio" },
+      { key: "movie", status: "available", href: "/movie-cars" },
+      { key: "sound", status: "available", href: "/sound-studio" },
+      { key: "obd", status: "inProgress" },
+      { key: "verified", status: "available", href: "/verified-work" },
+      { key: "connected", status: "available", href: "/connected-parts" },
+      { key: "marketplace", status: "available", href: "/marketplace" },
+      { key: "checkout", status: "inProgress" },
+      { key: "roadbook", status: "available", href: "/roadbook" },
+      { key: "photoSpots", status: "available", href: "/roadbook" },
+      { key: "events", status: "available", href: "/roadbook" },
+      { key: "tripPlanning", status: "available", href: "/ai" },
+      { key: "drivingReview", status: "available", href: "/driving-review" },
     ],
   },
   {
@@ -75,21 +105,20 @@ const stages = [
     surface: "bg-background",
     icon: Sparkles,
     items: [
-      "ai",
-      "tripPlanning",
-      "dashcam",
-      "drivingStyle",
-      "carFlipping",
-      "calendarMail",
-      "twowheels",
-      "more",
+      { key: "ai", status: "planned" },
+      { key: "tripPlanning", status: "planned" },
+      { key: "dashcam", status: "planned" },
+      { key: "drivingStyle", status: "planned" },
+      { key: "carFlipping", status: "planned" },
+      { key: "calendarMail", status: "planned" },
+      { key: "twowheels", status: "planned" },
+      { key: "more", status: "planned" },
     ],
   },
-] as const;
+];
 
 export function RoadmapPage() {
   const t = useTranslations("Roadmap");
-  const driving = useTranslations("DrivingReview");
   const totalMilestones = stages.reduce(
     (total, stage) => total + stage.items.length,
     0,
@@ -243,19 +272,17 @@ export function RoadmapPage() {
                         {t(`${stage.key}.description`)}
                       </p>
                     </div>
-                    <p className="text-muted-foreground mt-10 text-xs font-medium">
-                      {t(`${stage.key}.itemStatus`)}
-                    </p>
                   </header>
                   <div className="p-2">
                     <p className="border-foreground/15 flex min-h-12 items-center border-b px-5 text-sm font-semibold">
                       {t("milestoneCount", { count: stage.items.length })}
                     </p>
                     <ol className="grid sm:grid-cols-2">
-                      {stage.items.map((item, itemIndex) => {
+                      {stage.items.map(({ key, status, href }, itemIndex) => {
+                        const title = t(`${stage.key}.${key}.title`);
                         return (
                           <li
-                            key={item}
+                            key={key}
                             className="border-foreground/10 border-b p-6 last:border-b-0 sm:p-7"
                           >
                             <div className="flex items-center justify-between gap-4">
@@ -267,22 +294,27 @@ export function RoadmapPage() {
                                   milestoneOffset + itemIndex + 1,
                                 ).padStart(2, "0")}
                               </span>
+                              <span
+                                className={`rounded-full px-3 py-1 text-xs font-medium ${statusStyles[status]}`}
+                              >
+                                {t(`status.${status}`)}
+                              </span>
                             </div>
-                            <h4 className="mt-7 text-lg font-medium tracking-[-0.025em]">
-                              {t(`${stage.key}.${item}.title`)}
+                            <h4 className="mt-5 text-lg font-medium tracking-[-0.025em]">
+                              {title}
                             </h4>
                             <p className="text-muted-foreground mt-3 text-sm leading-6">
-                              {t(`${stage.key}.${item}.description`, {
+                              {t(`${stage.key}.${key}.description`, {
                                 count: soundCatalog.length,
                                 modelCount: carModels.length,
                               })}
                             </p>
-                            {item === "drivingStyle" && (
+                            {status === "available" && href && (
                               <Link
-                                href="/driving-review"
+                                href={href}
                                 className="text-primary mt-4 inline-flex min-h-11 items-center gap-2 text-sm underline underline-offset-4"
                               >
-                                {driving("open")}{" "}
+                                {t("openMilestone", { title })}{" "}
                                 <ArrowRight
                                   className="size-4"
                                   aria-hidden="true"

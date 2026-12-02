@@ -3,7 +3,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import { VideoModal } from "@/components/ui/video-modal";
-import { useLocale } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import PublicLink from "@/components/i18n/public-link";
 import {
   Activity,
   AlertTriangle,
@@ -55,6 +56,7 @@ export function InstallGuide({
   vehicleId: string;
   guideSlug: string;
 }) {
+  const tMechanics = useTranslations("MechanicsLab");
   const locale = useLocale();
   const hydrated = useSyncExternalStore(
     () => () => undefined,
@@ -207,6 +209,15 @@ export function InstallGuide({
         <p className="text-muted-foreground mt-4 max-w-2xl leading-7">
           {guide.summary}
         </p>
+        {guide.category === "Engine" && guide.purpose !== "inspection" && (
+          <PublicLink
+            href="/mechanics-lab"
+            className="text-primary hover:text-foreground mt-2 inline-flex min-h-11 items-center gap-2 text-sm font-medium underline underline-offset-4"
+          >
+            {tMechanics("guideLink")}
+            <ArrowRight className="size-4" aria-hidden="true" />
+          </PublicLink>
+        )}
         <div className="mt-5 flex flex-wrap gap-2" aria-label="Guide scope">
           {guide.applicability.map((item) => (
             <span

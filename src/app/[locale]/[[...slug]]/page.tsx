@@ -10,6 +10,9 @@ import ConnectedPartsPage, {
 import ImprintPage, {
   generateMetadata as imprintMetadata,
 } from "@/app/imprint/page";
+import MechanicsLabPage, {
+  generateMetadata as mechanicsLabMetadata,
+} from "@/app/mechanics-lab/page";
 import MovieCarsPage, {
   generateMetadata as movieCarsMetadata,
 } from "@/app/movie-cars/page";
@@ -90,6 +93,8 @@ async function routeMetadata(route: PublicIndexableRoute): Promise<Metadata> {
       return connectedPartsMetadata();
     case "/imprint":
       return imprintMetadata();
+    case "/mechanics-lab":
+      return mechanicsLabMetadata();
     case "/movie-cars":
       return movieCarsMetadata();
     case "/parts-search":
@@ -152,6 +157,8 @@ export default async function LocalizedPublicPage({
       return <ConnectedPartsPage searchParams={query} />;
     case "/imprint":
       return <ImprintPage />;
+    case "/mechanics-lab":
+      return <MechanicsLabPage />;
     case "/movie-cars":
       return <MovieCarsPage />;
     case "/parts-search":
