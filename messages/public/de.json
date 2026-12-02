@@ -284,7 +284,7 @@
       },
       "mechanicsLab": {
         "title": "Mechanik-Labor",
-        "description": "Erkunde den Viertaktzyklus mit einem bewegten Schnittmodell, Takt für Takt."
+        "description": "Erkunde Motor, Bremsen, Kupplung, Kühlung, Bordnetz und Differenzial in interaktiven Lektionen."
       },
       "drivingReview": {
         "title": "Fahranalyse (Beta)",
@@ -1123,6 +1123,187 @@
       "exhaust": {
         "title": "Ausstoßen",
         "body": "Das Auslassventil öffnet sich. Der aufwärts bewegte Kolben drückt die Abgase aus dem Zylinder."
+      }
+    },
+    "engineName": "Viertaktmotor",
+    "tutorialList": "Lektionen zur Fahrzeugtechnik",
+    "libraryIntro": "Entdecke in interaktiven Lektionen, wie die Bauteile eines Autos zusammenarbeiten.",
+    "systemDiagram": "Funktionsschema",
+    "lessonSteps": "Lektionsschritte",
+    "previousStep": "Vorheriger Schritt",
+    "nextStep": "Nächster Schritt",
+    "playLesson": "Schritte abspielen",
+    "replayLesson": "Schritte wiederholen",
+    "stepCount": "Schritt {current} von {total}",
+    "reference": "Technische Quelle (Englisch)",
+    "tutorials": {
+      "brakes": {
+        "short": "Scheibenbremsen",
+        "title": "Wie Scheibenbremsen ein Rad abbremsen",
+        "intro": "Verfolge die Kraft vom Bremspedal bis zu den Belägen und der drehenden Bremsscheibe.",
+        "parts": {
+          "first": "Bremspedal",
+          "second": "Bremsflüssigkeit",
+          "third": "Bremsscheibe"
+        },
+        "steps": {
+          "first": {
+            "title": "Pedal gelöst",
+            "body": "Bei gelöstem Pedal pressen die Beläge nicht mehr gegen die Scheibe. Das Rad kann sich frei drehen.",
+            "first": "Gelöst",
+            "second": "Niedriger Druck",
+            "third": "Dreht frei"
+          },
+          "second": {
+            "title": "Pedal drücken",
+            "body": "Das Pedal bewegt einen Kolben im Hauptbremszylinder. Die Bremsflüssigkeit überträgt den Druck zum Bremssattel.",
+            "first": "Gedrückt",
+            "second": "Druck steigt",
+            "third": "Beläge rücken an"
+          },
+          "third": {
+            "title": "Beläge greifen",
+            "body": "Der Bremssattel drückt die Beläge auf beide Seiten der Scheibe. Die Reibung bremst das Rad und wandelt Bewegungsenergie in Wärme um.",
+            "first": "Gedrückt gehalten",
+            "second": "Unter Druck",
+            "third": "Wird langsamer"
+          }
+        }
+      },
+      "clutch": {
+        "short": "Schaltkupplung",
+        "title": "Wie die Kupplung Motor und Getriebe verbindet",
+        "intro": "Sieh, was sich zwischen Motor und Getriebe ändert, wenn du das Kupplungspedal bewegst.",
+        "parts": {
+          "first": "Schwungrad",
+          "second": "Kupplungsscheibe",
+          "third": "Getriebeeingang"
+        },
+        "steps": {
+          "first": {
+            "title": "Pedal oben",
+            "body": "Die Druckplatte klemmt die Kupplungsscheibe gegen das Schwungrad. Der Motor kann die Getriebeeingangswelle antreiben.",
+            "first": "Dreht sich",
+            "second": "Eingeklemmt",
+            "third": "Motor treibt an"
+          },
+          "second": {
+            "title": "Pedal unten",
+            "body": "Der Ausrückmechanismus entlastet die Scheibe. Der Motor kann weiterdrehen, während er vom Getriebeeingang getrennt ist.",
+            "first": "Dreht weiter",
+            "second": "Freigegeben",
+            "third": "Getrennt"
+          },
+          "third": {
+            "title": "Wieder einkuppeln",
+            "body": "Beim Loslassen des Pedals kann die Scheibe kurz schleifen, bis sich die Drehzahlen annähern. Voll eingekuppelt überträgt sie wieder Drehmoment.",
+            "first": "Dreht sich",
+            "second": "Kuppelt ein",
+            "third": "Übernimmt den Antrieb"
+          }
+        }
+      },
+      "cooling": {
+        "short": "Motorkühlung",
+        "title": "Wie Kühlmittel Wärme abführt",
+        "intro": "Verfolge den Kühlmittelweg beim Warmlaufen des Motors und bei der Wärmeabgabe am Kühler.",
+        "parts": {
+          "first": "Motor",
+          "second": "Thermostat",
+          "third": "Kühler"
+        },
+        "steps": {
+          "first": {
+            "title": "Motor wird warm",
+            "body": "Die Pumpe lässt das Kühlmittel durch den kleinen Kühlkreislauf zirkulieren. Der Thermostat hält den Weg zum Kühler geschlossen, damit der Motor schneller warm wird.",
+            "first": "Wird warm",
+            "second": "Kühlerweg zu",
+            "third": "Wird umgangen",
+            "returnPath": "Die Pumpe fördert im kleinen Kreislauf"
+          },
+          "second": {
+            "title": "Thermostat öffnet",
+            "body": "Mit steigender Kühlmitteltemperatur öffnet der Thermostat allmählich. Ein Teil des Kühlmittels gelangt zum Kühler.",
+            "first": "Gibt warmes Kühlmittel ab",
+            "second": "Öffnet",
+            "third": "Kühlmittel strömt ein",
+            "returnPath": "Die Pumpe fördert abgekühltes Kühlmittel zum Motor"
+          },
+          "third": {
+            "title": "Kühler gibt Wärme ab",
+            "body": "Luft nimmt am Kühler Wärme vom Kühlmittel auf. Bei wenig Luftstrom hilft der Lüfter. Die Pumpe lässt das Kühlmittel weiter zirkulieren.",
+            "first": "Erhält kühleres Kühlmittel",
+            "second": "Regelt den Durchfluss",
+            "third": "Gibt Wärme ab",
+            "returnPath": "Die Pumpe fördert abgekühltes Kühlmittel zum Motor"
+          }
+        }
+      },
+      "charging": {
+        "short": "Batterie und Lichtmaschine",
+        "title": "Was Batterie und Lichtmaschine tun",
+        "intro": "Sieh, wie Batterie und Lichtmaschine das Bordnetz mit Strom versorgen.",
+        "parts": {
+          "first": "Bordnetz",
+          "second": "Batterie",
+          "third": "Lichtmaschine"
+        },
+        "steps": {
+          "first": {
+            "title": "Motorstart",
+            "body": "Bevor der Motor läuft, liefert die Batterie den hohen Strom für den Anlasser. Die Lichtmaschine erzeugt noch keinen Strom.",
+            "first": "Anlasser zieht Strom",
+            "second": "Liefert Strom",
+            "third": "Liefert keinen Strom"
+          },
+          "second": {
+            "title": "Motor läuft",
+            "body": "Der Motor treibt die Lichtmaschine an. Sie versorgt die Verbraucher und kann bei ausreichender Leistung die Batterie laden.",
+            "first": "Verbraucher versorgt",
+            "second": "Kann geladen werden",
+            "third": "Erzeugt Strom"
+          },
+          "third": {
+            "title": "Batterie unterstützt",
+            "body": "Brauchen die Verbraucher mehr Strom als die Lichtmaschine liefert, kann die Batterie den Unterschied vorübergehend ausgleichen.",
+            "first": "Hoher Bedarf",
+            "second": "Liefert zusätzlich Strom",
+            "third": "Erzeugt Strom"
+          }
+        }
+      },
+      "differential": {
+        "short": "Offenes Differenzial",
+        "title": "Warum Räder unterschiedlich schnell drehen",
+        "intro": "Vergleiche die beiden angetriebenen Räder auf einer Geraden und in Links- und Rechtskurven.",
+        "parts": {
+          "first": "Offenes Differenzial",
+          "second": "Linkes Rad",
+          "third": "Rechtes Rad"
+        },
+        "steps": {
+          "first": {
+            "title": "Geradeaus",
+            "body": "Bei gleich großen Reifen ohne Schlupf legen beide Räder geradeaus dieselbe Strecke zurück und drehen gleich schnell.",
+            "first": "Verteilt den Antrieb",
+            "second": "Gleich schnell",
+            "third": "Gleich schnell"
+          },
+          "second": {
+            "title": "Linkskurve",
+            "body": "Das linke Rad fährt innen und legt weniger Strecke zurück. Das rechte Rad fährt außen und muss sich schneller drehen.",
+            "first": "Erlaubt unterschiedliche Drehzahlen",
+            "second": "Innen · langsamer",
+            "third": "Außen · schneller"
+          },
+          "third": {
+            "title": "Rechtskurve",
+            "body": "Jetzt fährt das rechte Rad innen. Das Differenzial überträgt weiterhin Antriebskraft und lässt das linke Rad schneller drehen.",
+            "first": "Erlaubt unterschiedliche Drehzahlen",
+            "second": "Außen · schneller",
+            "third": "Innen · langsamer"
+          }
+        }
       }
     }
   }

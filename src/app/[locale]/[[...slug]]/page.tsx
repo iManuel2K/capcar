@@ -158,7 +158,7 @@ export default async function LocalizedPublicPage({
     case "/imprint":
       return <ImprintPage />;
     case "/mechanics-lab":
-      return <MechanicsLabPage />;
+      return <MechanicsLabPage searchParams={searchParams} />;
     case "/movie-cars":
       return <MovieCarsPage />;
     case "/parts-search":
