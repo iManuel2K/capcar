@@ -19,6 +19,7 @@ export const PUBLIC_INDEXABLE_ROUTES = [
   "/car-maintenance-tracker",
   "/connected-parts",
   "/imprint",
+  "/mechanics-lab",
   "/movie-cars",
   "/parts-search",
   "/platform",

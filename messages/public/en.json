@@ -281,6 +281,18 @@
       "events": {
         "title": "Events worth driving to",
         "description": "See upcoming source-linked track days, training, motorsport weekends and automotive gatherings directly inside Roadbook."
+      },
+      "mechanicsLab": {
+        "title": "Mechanics Lab",
+        "description": "Learn the four-stroke cycle with a moving cutaway, one stroke at a time."
+      },
+      "drivingReview": {
+        "title": "Driving Review beta",
+        "description": "Review timestamped frames from an uploaded clip and save a coaching reflection in your garage."
+      },
+      "drivetrain": {
+        "title": "BMW 318i drivetrain lesson",
+        "description": "Follow power from the engine through the clutch, manual gearbox, driveshaft and rear differential to the wheels."
       }
     },
     "beyond": {
@@ -328,7 +340,13 @@
     "feedbackTitle": "Help shape what comes next.",
     "feedbackDescription": "Use the garage with your own car and tell us where the work still feels unclear.",
     "openGarage": "Open your garage",
-    "footerNote": "Roadmap direction may change with Beta feedback."
+    "footerNote": "Roadmap direction may change with Beta feedback.",
+    "status": {
+      "available": "Available",
+      "inProgress": "In progress",
+      "planned": "Planned"
+    },
+    "openMilestone": "Open {title}"
   },
   "PartsPage": {
     "eyebrow": "EXAMPLE CATALOGUE",
@@ -1062,6 +1080,50 @@
       "toyota-ae86": "Initial D-inspired AE86 Trueno liftback. Levin fixed-headlight and two-door coupe bodies are not represented.",
       "toyota-supra-mk": "1994 Mk IV / A80 Supra reference. Market and facelift details may differ; A70 and A90 generations are not represented.",
       "volkswagen-beetle": "Artist's 1963 Type 1 texturing project. Other classic Beetle years, New Beetle and A5 Beetle bodies differ."
+    }
+  },
+  "MechanicsLab": {
+    "name": "Mechanics Lab",
+    "title": "How a four-stroke engine works",
+    "intro": "Follow a piston through one complete cycle. Play the animation, choose a stroke or drag the crank-angle slider to see what the valves do.",
+    "roadmap": "Product roadmap",
+    "guideLink": "Explore the four-stroke engine in Mechanics Lab",
+    "simulator": "Interactive engine cutaway",
+    "strokes": "Engine strokes",
+    "play": "Play cycle",
+    "pause": "Pause",
+    "replay": "Replay cycle",
+    "previous": "Previous stroke",
+    "next": "Next stroke",
+    "crankAngle": "Crank angle",
+    "angleAt": "{angle} degrees, {stroke}",
+    "strokeCount": "Stroke {current} of {total}",
+    "piston": "Piston",
+    "intakeValve": "Intake valve",
+    "exhaustValve": "Exhaust valve",
+    "down": "Moving down",
+    "up": "Moving up",
+    "open": "Open",
+    "closed": "Closed",
+    "cycleNote": "One cycle takes two turns of the crankshaft (720°).",
+    "modelNote": "This cutaway shows one cylinder of a simplified gasoline engine. Real valve and spark timing vary by engine and operating conditions.",
+    "stroke": {
+      "intake": {
+        "title": "Intake",
+        "body": "The intake valve opens and the descending piston draws in a fresh charge."
+      },
+      "compression": {
+        "title": "Compression",
+        "body": "Both valves close and the rising piston compresses the charge."
+      },
+      "power": {
+        "title": "Power",
+        "body": "A spark ignites the compressed mixture near the top of the stroke. Expanding gases push the piston down."
+      },
+      "exhaust": {
+        "title": "Exhaust",
+        "body": "The exhaust valve opens and the rising piston pushes the exhaust gases out."
+      }
     }
   }
 }
