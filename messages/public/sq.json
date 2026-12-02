@@ -284,7 +284,7 @@
       },
       "mechanicsLab": {
         "title": "Laboratori i mekanikës",
-        "description": "Mëso si funksionon cikli me katër kohë me një prerje të animuar, një kohë pas tjetrës."
+        "description": "Eksploro mësime interaktive për motorin, frenat, friksionin, ftohjen, karikimin dhe diferencialin."
       },
       "drivingReview": {
         "title": "Analiza e drejtimit (beta)",
@@ -1123,6 +1123,187 @@
       "exhaust": {
         "title": "Shkarkimi",
         "body": "Valvula e shkarkimit hapet dhe pistoni që ngjitet nxjerr gazrat jashtë cilindrit."
+      }
+    },
+    "engineName": "Motor me katër kohë",
+    "tutorialList": "Mësime për sistemet e makinës",
+    "libraryIntro": "Eksploro mësime interaktive për mënyrën si punojnë së bashku pjesët e makinës.",
+    "systemDiagram": "Skema e sistemit",
+    "lessonSteps": "Hapat e mësimit",
+    "previousStep": "Hapi i mëparshëm",
+    "nextStep": "Hapi tjetër",
+    "playLesson": "Luaj hapat",
+    "replayLesson": "Përsërit hapat",
+    "stepCount": "Hapi {current} nga {total}",
+    "reference": "Burim teknik (anglisht)",
+    "tutorials": {
+      "brakes": {
+        "short": "Frena me disk",
+        "title": "Si e ngadalësojnë rrotën frenat me disk",
+        "intro": "Ndiq forcën nga pedali i frenave deri te ferrotat dhe disku që rrotullohet.",
+        "parts": {
+          "first": "Pedali i frenave",
+          "second": "Lëngu i frenave",
+          "third": "Disku i frenave"
+        },
+        "steps": {
+          "first": {
+            "title": "Pedali i lëshuar",
+            "body": "Kur pedali është i lëshuar, ferrotat nuk e shtrëngojnë diskun. Rrota mund të rrotullohet lirshëm.",
+            "first": "I lëshuar",
+            "second": "Presion i ulët",
+            "third": "Rrotullohet lirshëm"
+          },
+          "second": {
+            "title": "Shtypja e pedalit",
+            "body": "Pedali lëviz një piston në cilindrin kryesor. Presioni kalon përmes lëngut të frenave deri te kaliperi.",
+            "first": "I shtypur",
+            "second": "Presioni rritet",
+            "third": "Ferrotat afrohen"
+          },
+          "third": {
+            "title": "Ferrotat shtrëngojnë diskun",
+            "body": "Kaliperi shtyp ferrotat në të dy anët e diskut. Fërkimi ngadalëson rrotën dhe e shndërron energjinë e lëvizjes në nxehtësi.",
+            "first": "Mbahet i shtypur",
+            "second": "Nën presion",
+            "third": "Ngadalësohet"
+          }
+        }
+      },
+      "clutch": {
+        "short": "Friksioni",
+        "title": "Si e lidh friksioni motorin me kutinë e shpejtësive",
+        "intro": "Shih çfarë ndryshon mes motorit dhe kutisë së shpejtësive kur lëviz pedali i friksionit.",
+        "parts": {
+          "first": "Volanti i motorit",
+          "second": "Disku i friksionit",
+          "third": "Hyrja e kutisë"
+        },
+        "steps": {
+          "first": {
+            "title": "Pedali lart",
+            "body": "Pllaka shtypëse shtrëngon diskun kundër volantit. Motori mund të vërë në lëvizje boshtin hyrës të kutisë.",
+            "first": "Rrotullohet",
+            "second": "I shtrënguar",
+            "third": "Vihet në lëvizje nga motori"
+          },
+          "second": {
+            "title": "Pedali poshtë",
+            "body": "Mekanizmi heq forcën që mban diskun të shtrënguar. Motori vazhdon të rrotullohet edhe kur është shkëputur nga hyrja e kutisë.",
+            "first": "Vazhdon të rrotullohet",
+            "second": "I liruar",
+            "third": "E shkëputur"
+          },
+          "third": {
+            "title": "Rilidhja",
+            "body": "Kur pedali ngrihet, disku mund të rrëshqasë pak derisa të afrohen shpejtësitë e motorit dhe të kutisë. Pas shtrëngimit transmeton sërish çift rrotullues.",
+            "first": "Rrotullohet",
+            "second": "Po shtrëngohet",
+            "third": "Merr lëvizjen"
+          }
+        }
+      },
+      "cooling": {
+        "short": "Ftohja e motorit",
+        "title": "Si e largon nxehtësinë lëngu ftohës",
+        "intro": "Ndiq lëngun ftohës ndërsa motori ngrohet dhe radiatori fillon të largojë nxehtësinë.",
+        "parts": {
+          "first": "Motori",
+          "second": "Termostati",
+          "third": "Radiatori"
+        },
+        "steps": {
+          "first": {
+            "title": "Motori po ngrohet",
+            "body": "Pompa qarkullon lëngun nëpër një rrugë anashkaluese. Termostati mban të mbyllur rrugën për në radiator që motori të ngrohet më shpejt.",
+            "first": "Po ngrohet",
+            "second": "Rruga kryesore e mbyllur",
+            "third": "Anashkalohet",
+            "returnPath": "Pompa e kthen lëngun nëpër anashkalim"
+          },
+          "second": {
+            "title": "Termostati hapet",
+            "body": "Me ngrohjen e lëngut, termostati hapet gradualisht dhe lejon që një pjesë e lëngut të shkojë në radiator.",
+            "first": "Dërgon lëng të ngrohtë",
+            "second": "Po hapet",
+            "third": "Lëngu hyn",
+            "returnPath": "Pompa e kthen lëngun e ftohur në motor"
+          },
+          "third": {
+            "title": "Radiatori largon nxehtësinë",
+            "body": "Ajri merr nxehtësi nga lëngu në radiator. Ventilatori ndihmon kur qarkullimi i ajrit është i ulët dhe pompa vazhdon qarkullimin e lëngut.",
+            "first": "Merr lëng më të ftohtë",
+            "second": "Rregullon rrjedhën",
+            "third": "Largon nxehtësi",
+            "returnPath": "Pompa e kthen lëngun e ftohur në motor"
+          }
+        }
+      },
+      "charging": {
+        "short": "Bateria dhe alternatori",
+        "title": "Çfarë bëjnë bateria dhe alternatori",
+        "intro": "Shih si furnizojnë bateria dhe alternatori sistemin elektrik të makinës.",
+        "parts": {
+          "first": "Sistemi elektrik",
+          "second": "Bateria",
+          "third": "Alternatori"
+        },
+        "steps": {
+          "first": {
+            "title": "Ndezja e motorit",
+            "body": "Para se motori të punojë, bateria furnizon motorinon me rrymën e nevojshme. Alternatori ende nuk prodhon rrymë.",
+            "first": "Motorinoja kërkon rrymë",
+            "second": "Furnizon me rrymë",
+            "third": "Nuk furnizon me rrymë"
+          },
+          "second": {
+            "title": "Motori punon",
+            "body": "Motori e vë në lëvizje alternatorin. Ai furnizon pajisjet elektrike dhe mund të karikojë baterinë kur prodhon energji të mjaftueshme.",
+            "first": "Pajisjet furnizohen",
+            "second": "Mund të karikohet",
+            "third": "Prodhon rrymë"
+          },
+          "third": {
+            "title": "Bateria ndihmon",
+            "body": "Kur pajisjet kërkojnë më shumë energji nga sa prodhon alternatori, bateria mund të plotësojë përkohësisht diferencën.",
+            "first": "Kërkesë e lartë",
+            "second": "Furnizon rrymë shtesë",
+            "third": "Prodhon rrymë"
+          }
+        }
+      },
+      "differential": {
+        "short": "Diferenciali i hapur",
+        "title": "Pse rrotat mund të rrotullohen me shpejtësi të ndryshme",
+        "intro": "Krahaso dy rrotat lëvizëse në rrugë të drejtë dhe në kthesa majtas ose djathtas.",
+        "parts": {
+          "first": "Diferenciali i hapur",
+          "second": "Rrota e majtë",
+          "third": "Rrota e djathtë"
+        },
+        "steps": {
+          "first": {
+            "title": "Drejt",
+            "body": "Me goma të së njëjtës madhësi dhe pa rrëshqitje, të dyja rrotat përshkojnë të njëjtën distancë dhe rrotullohen me të njëjtën shpejtësi.",
+            "first": "Transmeton lëvizjen",
+            "second": "E njëjta shpejtësi",
+            "third": "E njëjta shpejtësi"
+          },
+          "second": {
+            "title": "Kthesë majtas",
+            "body": "Rrota e majtë është brenda kthesës dhe përshkon më pak distancë. Rrota e djathtë është jashtë dhe rrotullohet më shpejt.",
+            "first": "Lejon shpejtësi të ndryshme",
+            "second": "Brenda · më ngadalë",
+            "third": "Jashtë · më shpejt"
+          },
+          "third": {
+            "title": "Kthesë djathtas",
+            "body": "Tani rrota e djathtë është brenda kthesës. Diferenciali vazhdon të transmetojë lëvizjen duke lejuar rrotën e majtë të rrotullohet më shpejt.",
+            "first": "Lejon shpejtësi të ndryshme",
+            "second": "Jashtë · më shpejt",
+            "third": "Brenda · më ngadalë"
+          }
+        }
       }
     }
   }

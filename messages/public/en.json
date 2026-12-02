@@ -284,7 +284,7 @@
       },
       "mechanicsLab": {
         "title": "Mechanics Lab",
-        "description": "Learn the four-stroke cycle with a moving cutaway, one stroke at a time."
+        "description": "Explore interactive lessons on engines, brakes, clutches, cooling, charging and differentials."
       },
       "drivingReview": {
         "title": "Driving Review beta",
@@ -1123,6 +1123,187 @@
       "exhaust": {
         "title": "Exhaust",
         "body": "The exhaust valve opens and the rising piston pushes the exhaust gases out."
+      }
+    },
+    "engineName": "Four-stroke engine",
+    "tutorialList": "Car systems lessons",
+    "libraryIntro": "Explore interactive lessons on how the parts of a car work together.",
+    "systemDiagram": "System diagram",
+    "lessonSteps": "Lesson steps",
+    "previousStep": "Previous step",
+    "nextStep": "Next step",
+    "playLesson": "Play steps",
+    "replayLesson": "Replay steps",
+    "stepCount": "Step {current} of {total}",
+    "reference": "Technical reference (English)",
+    "tutorials": {
+      "brakes": {
+        "short": "Disc brakes",
+        "title": "How disc brakes slow a wheel",
+        "intro": "Follow your foot’s force from the brake pedal to the pads and the spinning disc.",
+        "parts": {
+          "first": "Brake pedal",
+          "second": "Brake fluid",
+          "third": "Brake disc"
+        },
+        "steps": {
+          "first": {
+            "title": "Pedal released",
+            "body": "With the pedal released, the pads are no longer clamping the disc. The wheel is free to turn.",
+            "first": "Released",
+            "second": "Low pressure",
+            "third": "Free to turn"
+          },
+          "second": {
+            "title": "Press the pedal",
+            "body": "Pressing the pedal moves a piston in the master cylinder. Pressure travels through the brake fluid to the caliper.",
+            "first": "Pressed",
+            "second": "Pressure rises",
+            "third": "Pads move in"
+          },
+          "third": {
+            "title": "Pads clamp",
+            "body": "The caliper squeezes the pads against both sides of the disc. Friction slows the wheel and turns motion energy into heat.",
+            "first": "Held down",
+            "second": "Pressure applied",
+            "third": "Slows down"
+          }
+        }
+      },
+      "clutch": {
+        "short": "Manual clutch",
+        "title": "How a manual clutch connects the engine",
+        "intro": "See what changes between the engine and gearbox as the clutch pedal moves.",
+        "parts": {
+          "first": "Engine flywheel",
+          "second": "Clutch disc",
+          "third": "Gearbox input"
+        },
+        "steps": {
+          "first": {
+            "title": "Pedal up",
+            "body": "The pressure plate clamps the clutch disc against the flywheel. The engine can drive the gearbox input shaft.",
+            "first": "Turning",
+            "second": "Clamped",
+            "third": "Driven by engine"
+          },
+          "second": {
+            "title": "Pedal down",
+            "body": "The release mechanism takes the clamping force off the disc. The engine can keep turning while it is disconnected from the gearbox input.",
+            "first": "Still turning",
+            "second": "Released",
+            "third": "Disconnected"
+          },
+          "third": {
+            "title": "Re-engaging",
+            "body": "As the pedal comes back up, the disc can slip briefly while engine and gearbox speeds come together. Once clamped, it transfers torque again.",
+            "first": "Turning",
+            "second": "Clamping again",
+            "third": "Taking up drive"
+          }
+        }
+      },
+      "cooling": {
+        "short": "Engine cooling",
+        "title": "How coolant carries heat away",
+        "intro": "Follow the coolant as the engine warms up and the radiator starts shedding heat.",
+        "parts": {
+          "first": "Engine",
+          "second": "Thermostat",
+          "third": "Radiator"
+        },
+        "steps": {
+          "first": {
+            "title": "Engine warming up",
+            "body": "The pump circulates coolant through a bypass circuit while the thermostat keeps the main radiator path closed. That helps the engine warm up.",
+            "first": "Warming up",
+            "second": "Main path closed",
+            "third": "Bypassed",
+            "returnPath": "Pump returns coolant through the bypass"
+          },
+          "second": {
+            "title": "Thermostat opens",
+            "body": "As coolant warms, the thermostat opens progressively and lets some coolant travel from the engine to the radiator.",
+            "first": "Sending warm coolant",
+            "second": "Opening",
+            "third": "Coolant enters",
+            "returnPath": "Pump returns cooled coolant to the engine"
+          },
+          "third": {
+            "title": "Heat leaves the radiator",
+            "body": "Outside air takes heat from the coolant in the radiator. A fan can help when airflow is low, and the pump sends coolant through the engine again.",
+            "first": "Receives cooler coolant",
+            "second": "Regulating flow",
+            "third": "Releasing heat",
+            "returnPath": "Pump returns cooled coolant to the engine"
+          }
+        }
+      },
+      "charging": {
+        "short": "Battery and alternator",
+        "title": "What the battery and alternator do",
+        "intro": "See how the battery and alternator share the work of supplying a car’s electrical system.",
+        "parts": {
+          "first": "Electrical system",
+          "second": "Battery",
+          "third": "Alternator"
+        },
+        "steps": {
+          "first": {
+            "title": "Starting the engine",
+            "body": "Before the engine is running, the battery supplies the large burst of current the starter needs. The alternator is not producing power yet.",
+            "first": "Starter draws current",
+            "second": "Supplying current",
+            "third": "Not supplying power"
+          },
+          "second": {
+            "title": "Engine running",
+            "body": "The engine drives the alternator. It supplies electrical loads and can recharge the battery when there is enough output.",
+            "first": "Loads powered",
+            "second": "Can recharge",
+            "third": "Generating power"
+          },
+          "third": {
+            "title": "Battery assists",
+            "body": "If the electrical loads need more than the alternator is producing, the battery can make up the difference for a while.",
+            "first": "Demand is high",
+            "second": "Helps supply power",
+            "third": "Generating power"
+          }
+        }
+      },
+      "differential": {
+        "short": "Open differential",
+        "title": "Why wheels turn at different speeds",
+        "intro": "Compare the two driven wheels on a straight road and through left and right turns.",
+        "parts": {
+          "first": "Open differential",
+          "second": "Left wheel",
+          "third": "Right wheel"
+        },
+        "steps": {
+          "first": {
+            "title": "Going straight",
+            "body": "With equal-size tyres going straight without slip, both wheels cover the same distance and rotate at the same speed.",
+            "first": "Shares drive",
+            "second": "Same speed",
+            "third": "Same speed"
+          },
+          "second": {
+            "title": "Turning left",
+            "body": "The left wheel is on the inside of the turn and covers less distance. The right wheel is on the outside and needs to rotate faster.",
+            "first": "Allows a speed difference",
+            "second": "Inside · slower",
+            "third": "Outside · faster"
+          },
+          "third": {
+            "title": "Turning right",
+            "body": "Now the right wheel is on the inside. The differential still transmits drive while allowing the left wheel to rotate faster.",
+            "first": "Allows a speed difference",
+            "second": "Outside · faster",
+            "third": "Inside · slower"
+          }
+        }
       }
     }
   }
