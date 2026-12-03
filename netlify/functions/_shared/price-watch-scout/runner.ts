@@ -1,8 +1,14 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
-import { RetailUnavailable } from "../../../../src/features/retail/ebay-provider";
+import {
+  getExactEbayOffer,
+  RetailUnavailable,
+} from "../../../../src/features/retail/ebay-provider";
 import { searchRetailers } from "../../../../src/features/retail/multi-retailer-provider";
-import { retailRequestSchema } from "../../../../src/features/retail/retail-contracts";
+import {
+  exactOfferRequestSchema,
+  retailRequestSchema,
+} from "../../../../src/features/retail/retail-contracts";
 import { getPriceWatchEnvironment } from "./environment";
 import type { PriceWatchRunSummary } from "./monitoring";
 
@@ -93,17 +99,35 @@ async function checkOne(
     page: 0,
   });
   try {
-    const response = await searchRetailers(input, environment);
-    if (response.freshness === "stale")
-      throw new RetailUnavailable(
-        "Retailers returned only a previous observation.",
-        "unavailable",
+    const exact = exactOfferRequestSchema.safeParse({
+      itemId: watch.provider_item_id,
+      market: watch.market,
+      destination: watch.destination,
+    });
+    let item;
+    let checkedAt;
+    if (watch.provider === "ebay" && exact.success) {
+      const result = await getExactEbayOffer(
+        exact.data,
+        AbortSignal.timeout(12_000),
+        environment,
       );
-    const item = response.items.find(
-      (candidate) =>
-        candidate.provider === watch.provider &&
-        (candidate.providerItemId ?? candidate.id) === watch.provider_item_id,
-    );
+      item = result.status === "available" ? result.item : undefined;
+      checkedAt = result.at;
+    } else {
+      const response = await searchRetailers(input, environment);
+      if (response.freshness === "stale")
+        throw new RetailUnavailable(
+          "Retailers returned only a previous observation.",
+          "unavailable",
+        );
+      item = response.items.find(
+        (candidate) =>
+          candidate.provider === watch.provider &&
+          (candidate.providerItemId ?? candidate.id) === watch.provider_item_id,
+      );
+      checkedAt = response.checkedAt;
+    }
     const nextCheckAt = addHours(now, watch.interval_hours).toISOString();
     await updateSubscription(client, watch, {
       last_checked_at: now.toISOString(),
@@ -111,19 +135,17 @@ async function checkOne(
       consecutive_failures: item
         ? 0
         : Math.min(20, watch.consecutive_failures + 1),
-      last_error: item
-        ? null
-        : "The exact offer was not returned in the current result window.",
+      last_error: item ? null : "The retailer did not return this exact offer.",
     });
     await upsertResult(client, watch, {
       status: item ? "available" : "missing",
       result: item ?? null,
-      checked_at: response.checkedAt,
+      checked_at: checkedAt,
       next_check_at: nextCheckAt,
       error_code: item ? null : "missing",
       error_message: item
         ? null
-        : "The exact offer was not returned in the current result window.",
+        : "The retailer did not return this exact offer.",
     });
   } catch (error) {
     const failures = Math.min(20, watch.consecutive_failures + 1);

@@ -14,10 +14,11 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { trackAnalytics } from "@/features/analytics/client";
-import type {
-  RetailItem,
-  RetailRequest,
-} from "@/features/retail/retail-contracts";
+import type { RetailRequest } from "@/features/retail/retail-contracts";
+import { announceBuildChange } from "@/features/builds/build-storage";
+import { useBuildState } from "@/features/builds/use-builds";
+import { saveBoardBuildQuote } from "@/features/retail/save-board-build-quote";
+import type { BoardEntry, BoardOffer } from "@/features/retail/parts-board";
 import { saveRetailItem } from "@/features/retail/save-retail-item";
 import { useVehicles } from "@/features/vehicles/use-vehicles";
 import {
@@ -61,14 +62,21 @@ export function RetailSaveDialog({
   item,
   checkedAt,
   searchVehicle,
+  trackedOffer,
   onClose,
 }: {
-  item: RetailItem;
+  item: BoardOffer;
   checkedAt: string;
   searchVehicle?: SearchVehicle;
+  trackedOffer?: BoardEntry;
   onClose: () => void;
 }) {
   const t = useTranslations("RetailSave");
+  const marketplace = useTranslations("MarketplaceTools");
+  const { builds, items } = useBuildState();
+  const [buildItemId, setBuildItemId] = useState("");
+  const [enableWatch, setEnableWatch] = useState(false);
+  const [savedBuildHref, setSavedBuildHref] = useState("");
   const locale = useLocale();
   const selectId = useId();
   const confirmationRef = useRef<HTMLParagraphElement>(null);
@@ -82,6 +90,18 @@ export function RetailSaveDialog({
   const [savedVehicle, setSavedVehicle] = useState<Vehicle>();
   const [saveError, setSaveError] = useState(false);
   const selected = vehicles.find((vehicle) => vehicle.id === vehicleId);
+  const availableBuilds = builds.filter(
+    (build) => build.vehicleId === selected?.id,
+  );
+  const destinations = items.flatMap((item) => {
+    const build = availableBuilds.find((build) => build.id === item.buildId);
+    return build && item.status === "planned" && !item.workbench?.purchase
+      ? [{ item, build }]
+      : [];
+  });
+  const selectedDestination = destinations.find(
+    ({ item }) => item.id === buildItemId,
+  );
   const match =
     selected && sameSearchVehicle(selected, searchVehicle)
       ? item.vehicleMatch
@@ -99,6 +119,28 @@ export function RetailSaveDialog({
   useEffect(() => {
     if (savedVehicle) confirmationRef.current?.focus();
   }, [savedVehicle]);
+
+  function saveBuild() {
+    if (!selected || !selectedDestination || !trackedOffer) return;
+    try {
+      saveBoardBuildQuote(
+        trackedOffer,
+        selected.id,
+        selectedDestination.build.id,
+        selectedDestination.item.id,
+        enableWatch,
+        window.localStorage,
+      );
+      announceBuildChange();
+      setSavedBuildHref(
+        `/garage/${selected.id}/builds/${selectedDestination.build.id}/parts`,
+      );
+      setSavedVehicle(selected);
+      setSaveError(false);
+    } catch {
+      setSaveError(true);
+    }
+  }
 
   function save() {
     if (!selected) return;
@@ -123,12 +165,18 @@ export function RetailSaveDialog({
       >
         <DialogHeader>
           <DialogTitle className="text-xl">
-            {savedVehicle ? t("savedTitle") : t("title")}
+            {savedBuildHref
+              ? marketplace("buildSaved")
+              : savedVehicle
+                ? t("savedTitle")
+                : t("title")}
           </DialogTitle>
           <DialogDescription>
-            {savedVehicle
-              ? t("savedDescription", { vehicle: vehicleName(savedVehicle) })
-              : t("description")}
+            {savedBuildHref
+              ? marketplace("buildSavedHelp")
+              : savedVehicle
+                ? t("savedDescription", { vehicle: vehicleName(savedVehicle) })
+                : t("description")}
           </DialogDescription>
         </DialogHeader>
 
@@ -148,15 +196,15 @@ export function RetailSaveDialog({
               className="flex items-center gap-2"
             >
               <CheckCircle2 className="size-4 shrink-0" aria-hidden="true" />
-              {t("savedStatus")}
+              {savedBuildHref ? marketplace("buildSaved") : t("savedStatus")}
             </p>
             <div className="flex flex-wrap justify-end gap-2">
               <DialogClose className={actionClass}>{t("done")}</DialogClose>
               <Link
                 className={primaryClass}
-                href={`/garage/${savedVehicle.id}/wishlist`}
+                href={savedBuildHref || `/garage/${savedVehicle.id}/wishlist`}
               >
-                {t("viewWishlist")}
+                {savedBuildHref ? marketplace("openBuild") : t("viewWishlist")}
               </Link>
             </div>
           </>
@@ -182,6 +230,7 @@ export function RetailSaveDialog({
                   value={selected ? selected.id : ""}
                   onChange={(event) => {
                     setVehicleId(event.target.value);
+                    setBuildItemId("");
                     setSaveError(false);
                   }}
                 >
@@ -221,6 +270,51 @@ export function RetailSaveDialog({
                   <p className="text-muted-foreground mt-1 leading-relaxed">
                     {t("mismatchDetails", { fields: mismatchList })}
                   </p>
+                )}
+              </div>
+            )}
+
+            {trackedOffer && selected && destinations.length > 0 && (
+              <div className="border-foreground/15 space-y-3 rounded-xl border p-3 text-sm">
+                <label className="block">
+                  {marketplace("buildItem")}
+                  <select
+                    value={selectedDestination ? buildItemId : ""}
+                    onChange={(event) => setBuildItemId(event.target.value)}
+                    className={fieldClass}
+                  >
+                    <option value="">{marketplace("chooseBuildItem")}</option>
+                    {destinations.map(({ item, build }) => (
+                      <option key={item.id} value={item.id}>
+                        {build.name} · {item.title}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                {selectedDestination && (
+                  <>
+                    {["ebay", "partner"].includes(
+                      trackedOffer.provider ?? "ebay",
+                    ) && (
+                      <label className="flex min-h-11 items-center gap-2">
+                        <input
+                          type="checkbox"
+                          checked={enableWatch}
+                          onChange={(event) =>
+                            setEnableWatch(event.target.checked)
+                          }
+                        />
+                        {marketplace("enableBuildWatch")}
+                      </label>
+                    )}
+                    <button
+                      type="button"
+                      className={actionClass}
+                      onClick={saveBuild}
+                    >
+                      {marketplace("saveBuildQuote")}
+                    </button>
+                  </>
                 )}
               </div>
             )}

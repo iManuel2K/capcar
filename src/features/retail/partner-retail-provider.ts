@@ -46,35 +46,83 @@ export function getPartnerRetailConnection(
   return { name: name.slice(0, 80), endpoint, apiKey };
 }
 
+const partnerFeedsSchema = z
+  .array(
+    z.object({
+      id: z.string().regex(/^[a-z0-9-]{1,24}$/),
+      name: z.string().trim().min(2).max(80),
+      endpoint: z.string().refine(safeRetailUrl),
+      apiKey: z.string().trim().min(1),
+    }),
+  )
+  .max(3)
+  .refine((feeds) => new Set(feeds.map(({ id }) => id)).size === feeds.length);
+
 export async function searchPartnerRetailer(
   input: RetailRequest,
   environment: Record<string, string | undefined> = process.env,
 ): Promise<RetailResponse | undefined> {
-  const connection = getPartnerRetailConnection(environment);
-  if (!connection) return undefined;
-  const payload = responseSchema.parse(
-    await requestExternalProvider<RetailRequest, unknown>(connection, input),
+  const legacy = getPartnerRetailConnection(environment);
+  const configured = environment.CAPCAR_RETAIL_PARTNER_FEEDS;
+  const feeds = configured
+    ? partnerFeedsSchema.parse(JSON.parse(configured))
+    : [];
+  const connections = [...(legacy ? [{ ...legacy, id: "" }] : []), ...feeds];
+  if (!connections.length) return undefined;
+  const attempts = await Promise.allSettled(
+    connections.map(async (connection) => {
+      const payload = responseSchema.parse(
+        await requestExternalProvider<RetailRequest, unknown>(
+          connection,
+          input,
+        ),
+      );
+      return {
+        ...payload,
+        items: payload.items.flatMap((item) => {
+          const id = connection.id ? `${connection.id}:${item.id}` : item.id;
+          // Leave room for the partner prefix in existing quote storage.
+          if (connection.id && id.length > 200) return [];
+          return [
+            {
+              id,
+              title: item.title,
+              price: item.price,
+              currency: item.currency,
+              shipping: item.shipping,
+              country: item.country,
+              condition: item.condition,
+              url: item.url,
+              affiliate: false as const,
+              retailer: connection.name,
+              provider: "partner" as const,
+              providerItemId: id,
+              vehicleMatch: evaluateRetailVehicleMatch(
+                input.vehicle,
+                item.fitment,
+              ),
+            },
+          ];
+        }),
+      };
+    }),
   );
+  const results = attempts.flatMap((attempt) =>
+    attempt.status === "fulfilled" ? [attempt.value] : [],
+  );
+  if (!results.length)
+    throw new Error("Connected partner feeds are unavailable.");
+  const name =
+    connections.length === 1 ? connections[0].name : "Retail partners";
   return {
     source: "partner",
-    checkedAt: payload.checkedAt ?? new Date().toISOString(),
-    hasMore: payload.hasMore,
-    warning: payload.warning,
-    providers: [{ id: "partner", label: connection.name, status: "available" }],
-    items: payload.items.map((item) => ({
-      id: item.id,
-      title: item.title,
-      price: item.price,
-      currency: item.currency,
-      shipping: item.shipping,
-      country: item.country,
-      condition: item.condition,
-      url: item.url,
-      affiliate: false,
-      retailer: connection.name,
-      provider: "partner",
-      providerItemId: item.id,
-      vehicleMatch: evaluateRetailVehicleMatch(input.vehicle, item.fitment),
-    })),
+    checkedAt:
+      results.length === 1 && results[0].checkedAt
+        ? results[0].checkedAt
+        : new Date().toISOString(),
+    hasMore: results.some((result) => result.hasMore),
+    warning: results[0].warning,
+    providers: [{ id: "partner", label: name, status: "available" }],
+    items: results.flatMap((result) => result.items).slice(0, 60),
   };
 }

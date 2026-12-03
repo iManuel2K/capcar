@@ -1,0 +1,24 @@
+:root {
+  color-scheme: dark;
+  color: #f0f1f3;
+  background: #151d28;
+  font: 14px/1.5 system-ui, sans-serif;
+}
+body { width: 290px; margin: 0; }
+main { padding: 18px; }
+h1 { margin: 0; font-size: 19px; }
+p { color: #becbda; }
+button {
+  background: #a7ceff;
+  color: #151d28;
+  border: 0;
+  border-radius: 9px;
+  min-height: 44px;
+  padding: 0 14px;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 650;
+}
+button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+button:disabled { opacity: .6; }
+#status:empty { display: none; }
