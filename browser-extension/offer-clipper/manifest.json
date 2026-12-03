@@ -2,10 +2,23 @@
   "manifest_version": 3,
   "name": "CapCar Offer Clipper",
   "description": "Open the current listing in CapCar to review and save it.",
-  "version": "0.1.0",
-  "permissions": ["activeTab"],
+  "version": "0.1.1",
+  "permissions": [
+    "activeTab"
+  ],
   "action": {
     "default_title": "Save a link to CapCar",
-    "default_popup": "popup.html"
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png",
+      "48": "icons/icon-48.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
   }
 }
