@@ -60,7 +60,8 @@ export async function searchRetailers(
         onPartial &&
         settled < requests.length &&
         result?.items.length &&
-        environment.CAPCAR_RETAIL_PARTNER_NAME
+        (environment.CAPCAR_RETAIL_PARTNER_NAME ||
+          environment.CAPCAR_RETAIL_PARTNER_FEEDS)
       ) {
         onPartial(
           liveResponse(
@@ -72,10 +73,8 @@ export async function searchRetailers(
                 label:
                   index === 0
                     ? "eBay"
-                    : environment.CAPCAR_RETAIL_PARTNER_NAME.trim().slice(
-                        0,
-                        80,
-                      ),
+                    : (result.providers?.[0]?.label ??
+                      partnerLabel(environment)),
                 status: "available",
               },
             ],
@@ -173,23 +172,30 @@ function providerStatuses(
     attempts[0]?.status === "fulfilled" && attempts[0].value
       ? { id: "ebay", label: "eBay", status: "available" }
       : unavailableProvider("ebay", "eBay", attempts[0]!),
-    ...(environment.CAPCAR_RETAIL_PARTNER_NAME
+    ...(environment.CAPCAR_RETAIL_PARTNER_NAME ||
+    environment.CAPCAR_RETAIL_PARTNER_FEEDS
       ? [
           attempts[1]?.status === "fulfilled" && attempts[1].value
             ? {
                 id: "partner" as const,
-                label: environment.CAPCAR_RETAIL_PARTNER_NAME.trim().slice(
-                  0,
-                  80,
-                ),
+                label:
+                  attempts[1].value.providers?.[0]?.label ??
+                  partnerLabel(environment),
                 status: "available" as const,
               }
             : unavailableProvider(
                 "partner",
-                environment.CAPCAR_RETAIL_PARTNER_NAME.trim().slice(0, 80),
+                partnerLabel(environment),
                 attempts[1]!,
               ),
         ]
       : []),
   ];
+}
+
+function partnerLabel(environment: Record<string, string | undefined>) {
+  return environment.CAPCAR_RETAIL_PARTNER_FEEDS
+    ? "Retail partners"
+    : environment.CAPCAR_RETAIL_PARTNER_NAME?.trim().slice(0, 80) ||
+        "Retail partner";
 }

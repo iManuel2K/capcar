@@ -11,6 +11,7 @@ import { ebaySearchUrl } from "@/features/retail/retail-contracts";
 
 import { FaviconSearch } from "@/components/unlumen-ui/favicon-search";
 
+import { SavedRetailSearches } from "./saved-retail-searches";
 import { KleinanzeigenComparisonForm } from "./parts-board";
 
 import styles from "./part-search-theme.module.css";
@@ -28,6 +29,7 @@ type Props = {
   marketplaceLinks?: boolean;
   collapseFilters?: boolean;
   afterForm?: ReactNode;
+  savedSearches?: boolean;
   children?: (
     result: RetailResponse,
     input: RetailRequest,
@@ -53,6 +55,7 @@ export function ResilientPartSearch({
   marketplaceLinks = false,
   collapseFilters = false,
   afterForm,
+  savedSearches = false,
 }: Props) {
   const t = useTranslations("PartsSearch");
   const retail = useTranslations("Retail");
@@ -429,6 +432,12 @@ export function ResilientPartSearch({
         {!collapseFilters && submitButton}
       </form>
       {afterForm}
+      {savedSearches && (
+        <SavedRetailSearches
+          input={parsed.success ? parsed.data : undefined}
+          open={change}
+        />
+      )}
       {marketplaceLinks && valid && (
         <div className="flex flex-wrap gap-3">
           <a

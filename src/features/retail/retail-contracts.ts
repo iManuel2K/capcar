@@ -247,3 +247,58 @@ export const savedPhotoResponseSchema = z
     }),
   )
   .max(12);
+
+export function ebayOfferIdentity(value: string) {
+  if (!safeEbayUrl(value)) return null;
+  const url = new URL(value);
+  if (url.port) return null;
+  const match = /^\/itm\/(?:[^/]+\/)?([0-9]{1,20})\/?$/.exec(url.pathname);
+  const variant = url.searchParams.get("var") ?? "0";
+  if (!match || !/^[0-9]{1,20}$/.test(variant)) return null;
+  const markets = {
+    "ebay.de": "DE",
+    "ebay.com": "US",
+    "ebay.co.uk": "GB",
+    "ebay.fr": "FR",
+    "ebay.it": "IT",
+    "ebay.es": "ES",
+    "ebay.at": "DE",
+    "ebay.nl": "DE",
+    "ebay.be": "DE",
+  } as const;
+  const host = url.hostname.replace(/^www\./, "") as keyof typeof markets;
+  return {
+    itemId: `v1|${match[1]}|${variant}`,
+    market: markets[host],
+    url: `${url.origin}/itm/${match[1]}${variant !== "0" ? `?var=${variant}` : ""}`,
+  };
+}
+
+export const exactOfferRequestSchema = savedPhotoItemSchema.extend({
+  destination: z.enum(["DE", "AT", "FR", "IT", "ES", "NL", "BE", "GB", "US"]),
+});
+
+const exactOfferItemSchema = z.object({
+  id: savedPhotoItemSchema.shape.itemId,
+  title: z.string().min(1).max(500),
+  price: z.number().finite().nonnegative(),
+  currency: z.enum(["EUR", "USD", "GBP"]),
+  shipping: z.number().finite().nonnegative().nullable(),
+  country: z.string().nullable(),
+  condition: z.string(),
+  url: z.string().refine(safeEbayUrl),
+  imageUrl: z.string().max(2048).refine(safeRetailImageUrl).optional(),
+  affiliate: z.literal(false),
+  retailer: z.literal("eBay"),
+  provider: z.literal("ebay"),
+  providerItemId: savedPhotoItemSchema.shape.itemId,
+});
+
+export const exactOfferResponseSchema = z.discriminatedUnion("status", [
+  z.object({
+    status: z.literal("available"),
+    at: z.iso.datetime(),
+    item: exactOfferItemSchema,
+  }),
+  z.object({ status: z.literal("notFound"), at: z.iso.datetime() }),
+]);

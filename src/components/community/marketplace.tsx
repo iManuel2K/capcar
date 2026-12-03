@@ -8,8 +8,10 @@ import { useTranslations } from "next-intl";
 import { actionClass, fieldClass } from "./community-shell";
 export function Marketplace({
   initialListingId = "",
+  initialSell = false,
 }: {
   initialListingId?: string;
+  initialSell?: boolean;
 }) {
   const { data, error, busy, refresh, mutate } = useCommunity();
   const trust = useTranslations("Hardening.Trust");
@@ -20,7 +22,7 @@ export function Marketplace({
   const [view, setView] = useState("published");
   const [condition, setCondition] = useState("all");
   const [selectedListing, setSelectedListing] = useState(initialListingId);
-  const [listingFormOpen, setListingFormOpen] = useState(false);
+  const [listingFormOpen, setListingFormOpen] = useState(initialSell);
   const moderator = data?.roles.some(
     (role) => role.user_id === data.userId && role.role === "moderator",
   );

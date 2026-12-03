@@ -1,21 +1,20 @@
-import {
-  safeEbayUrl,
-  safeRetailUrl,
-  type RetailItem,
-} from "./retail-contracts";
+import { safeEbayUrl, safeRetailUrl } from "./retail-contracts";
+import type { BoardOffer } from "./parts-board";
 import {
   readWishlist,
   saveWishlistItem,
 } from "@/features/wishlist/wishlist-storage";
 
 export function saveRetailItem(
-  item: RetailItem,
+  item: BoardOffer,
   vehicleId: string,
   checkedAt: string,
   storage: Pick<Storage, "getItem" | "setItem">,
 ) {
   if (
-    item.provider === "partner"
+    item.provider === "partner" ||
+    item.provider === "manual" ||
+    item.provider === "kleinanzeigen"
       ? !safeRetailUrl(item.url)
       : !safeEbayUrl(item.url)
   )

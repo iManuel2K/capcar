@@ -11,6 +11,10 @@ import {
   type ReactNode,
 } from "react";
 import Image from "next/image";
+import { GarageAccountBoundary } from "@/components/account/garage-account-boundary";
+import { RetailSaveDialog } from "@/components/community/retail-save-dialog";
+import { ManualOfferImport } from "./manual-offer-import";
+import { exactSavedOffer, SavedOfferTracking } from "./saved-offer-tracking";
 import { Package } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import {
@@ -23,6 +27,7 @@ import {
   parseKleinanzeigenOffer,
 } from "@/features/retail/parts-board";
 import {
+  exactOfferResponseSchema,
   savedPhotoItemSchema,
   savedPhotoResponseSchema,
   type RetailItem,
@@ -43,9 +48,20 @@ const Board = createContext<{
   add: (item: BoardOffer, input: RetailRequest, at: string) => boolean;
   observe: (result: RetailResponse, input: RetailRequest) => void;
 } | null>(null);
-export function PartsBoardProvider({ children }: { children: ReactNode }) {
+export function PartsBoardProvider({
+  children,
+  tracking = false,
+  garageSyncConfigured = false,
+}: {
+  children?: ReactNode;
+  tracking?: boolean;
+  garageSyncConfigured?: boolean;
+}) {
   const t = useTranslations("Expansion");
   const retail = useTranslations("Retail");
+  const tools = useTranslations("MarketplaceTools");
+  const [wishlistOffer, setWishlistOffer] = useState<BoardEntry>();
+  const [sourceFilter, setSourceFilter] = useState("all");
   const locale = useLocale();
   const raw = useBrowserValue(KEY);
   const entries = useMemo(() => {
@@ -76,13 +92,14 @@ export function PartsBoardProvider({ children }: { children: ReactNode }) {
         if (!requestedPhotos.current.has(key)) missing.set(key, candidate.data);
       }
       if (!missing.size) return;
-      for (const key of missing.keys()) requestedPhotos.current.add(key);
+      for (const key of [...missing.keys()].slice(0, 12))
+        requestedPhotos.current.add(key);
       void (async () => {
         try {
           const response = await fetch("/api/retail/saved-photos", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify([...missing.values()]),
+            body: JSON.stringify([...missing.values()].slice(0, 12)),
           });
           if (!response.ok) return;
           const photos = savedPhotoResponseSchema.parse(await response.json());
@@ -160,20 +177,102 @@ export function PartsBoardProvider({ children }: { children: ReactNode }) {
     new Intl.NumberFormat(locale, { style: "currency", currency }).format(
       amount,
     );
+  function editEntry(key: string, update: (entry: BoardEntry) => BoardEntry) {
+    try {
+      const latest = readBoard();
+      if (!latest.some((item) => boardKey(item) === key)) return false;
+      return write(
+        latest.map((item) => (boardKey(item) === key ? update(item) : item)),
+      );
+    } catch {
+      setMessage(t("storageError"));
+      return false;
+    }
+  }
+
+  async function refresh(entry: BoardEntry) {
+    const input = exactSavedOffer(entry);
+    if (!input) return false;
+    try {
+      const response = await fetch("/api/retail/exact-offer", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(input),
+        signal: AbortSignal.timeout(12_000),
+      });
+      if (!response.ok) return false;
+      const result = exactOfferResponseSchema.parse(await response.json());
+      if (
+        result.status === "available" &&
+        (result.item.id !== entry.id || result.item.currency !== entry.currency)
+      )
+        return false;
+      return editEntry(boardKey(entry), (current) => {
+        if (
+          result.at < current.checkedAt ||
+          (current.lookup && result.at < current.lookup.at)
+        )
+          return current;
+        const next =
+          result.status === "available"
+            ? observePrice(
+                current,
+                {
+                  ...result.item,
+                  url: current.url,
+                  affiliate: current.affiliate,
+                },
+                result.at,
+              )
+            : current;
+        return { ...next, lookup: { status: result.status, at: result.at } };
+      });
+    } catch {
+      return false;
+    }
+  }
+
+  const visible = entries.filter(
+    (entry) =>
+      sourceFilter === "all" ||
+      (sourceFilter === "live"
+        ? Boolean(exactSavedOffer(entry))
+        : !exactSavedOffer(entry)),
+  );
   return (
     <Board.Provider value={{ add, observe }}>
       {children}
+      {tracking && <ManualOfferImport add={add} />}
       <section
         id="parts-board"
         className="border-foreground/25 mt-8 space-y-5 rounded-3xl border bg-white/25 p-5 sm:p-8"
       >
         <h2 className="text-2xl font-medium">{t("board")}</h2>
+        {tracking && (
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <p className="text-muted-foreground max-w-2xl text-sm">
+              {tools("trackingHelp")}
+            </p>
+            <label className="text-sm">
+              {tools("trackingType")}
+              <select
+                value={sourceFilter}
+                onChange={(event) => setSourceFilter(event.target.value)}
+                className="border-foreground/20 bg-card mt-1 block min-h-11 rounded-xl border px-3"
+              >
+                <option value="all">{tools("allOffers")}</option>
+                <option value="live">{tools("canRefresh")}</option>
+                <option value="manual">{tools("manualOffers")}</option>
+              </select>
+            </label>
+          </div>
+        )}
         <p role="status">{message}</p>
-        {!entries.length ? (
-          <p>{t("boardEmpty")}</p>
+        {!visible.length ? (
+          <p>{entries.length ? tools("noFilteredOffers") : t("boardEmpty")}</p>
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {entries.map((entry) => (
+            {visible.map((entry) => (
               <article
                 key={boardKey(entry)}
                 className="border-foreground/15 bg-card flex min-w-0 flex-col overflow-hidden rounded-2xl border"
@@ -204,7 +303,8 @@ export function PartsBoardProvider({ children }: { children: ReactNode }) {
                       (entry.provider === "partner"
                         ? retail("retailer")
                         : "eBay")}
-                    {entry.provider === "kleinanzeigen"
+                    {entry.provider === "kleinanzeigen" ||
+                    entry.provider === "manual"
                       ? ` · ${retail("kleinanzeigen.manual")}`
                       : entry.condition && ` · ${entry.condition}`}
                   </p>
@@ -227,6 +327,18 @@ export function PartsBoardProvider({ children }: { children: ReactNode }) {
                       {t("affiliate")}
                     </p>
                   )}
+                  {tracking && (
+                    <SavedOfferTracking
+                      entry={entry}
+                      onRefresh={() => refresh(entry)}
+                      onTarget={(target) =>
+                        editEntry(boardKey(entry), (current) => ({
+                          ...current,
+                          target,
+                        }))
+                      }
+                    />
+                  )}
                   <div className="mt-auto flex flex-wrap gap-2 pt-1">
                     <a
                       href={entry.url}
@@ -240,16 +352,29 @@ export function PartsBoardProvider({ children }: { children: ReactNode }) {
                     >
                       {retail("view")}
                     </a>
+                    {tracking && (
+                      <button
+                        type="button"
+                        className={actionClass}
+                        onClick={() => setWishlistOffer(entry)}
+                      >
+                        {retail("save")}
+                      </button>
+                    )}
                     <button
                       type="button"
                       className="min-h-11 px-3 text-sm underline underline-offset-4"
-                      onClick={() =>
-                        write(
-                          readBoard().filter(
-                            (item) => boardKey(item) !== boardKey(entry),
-                          ),
-                        )
-                      }
+                      onClick={() => {
+                        try {
+                          write(
+                            readBoard().filter(
+                              (item) => boardKey(item) !== boardKey(entry),
+                            ),
+                          );
+                        } catch {
+                          setMessage(t("storageError"));
+                        }
+                      }}
                     >
                       {t("remove")}
                     </button>
@@ -260,6 +385,16 @@ export function PartsBoardProvider({ children }: { children: ReactNode }) {
           </div>
         )}
       </section>
+      {wishlistOffer && (
+        <GarageAccountBoundary configured={garageSyncConfigured} allowGuest>
+          <RetailSaveDialog
+            item={wishlistOffer}
+            trackedOffer={wishlistOffer}
+            checkedAt={wishlistOffer.checkedAt}
+            onClose={() => setWishlistOffer(undefined)}
+          />
+        </GarageAccountBoundary>
+      )}
     </Board.Provider>
   );
 }

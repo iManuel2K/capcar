@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "CapCar Offer Clipper",
+  "description": "Open the current listing in CapCar to review and save it.",
+  "version": "0.1.0",
+  "permissions": ["activeTab"],
+  "action": {
+    "default_title": "Save a link to CapCar",
+    "default_popup": "popup.html"
+  }
+}

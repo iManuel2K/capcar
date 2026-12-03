@@ -2,6 +2,8 @@ import { createHash } from "node:crypto";
 import { z } from "zod";
 import {
   evaluateRetailVehicleMatch,
+  exactOfferRequestSchema,
+  exactOfferResponseSchema,
   safeEbayUrl,
   safeRetailImageUrl,
   type RetailRequest,
@@ -355,4 +357,76 @@ export async function getEbayListingPhoto(
     })
     .safeParse(await response.json());
   return item.success ? item.data.image.imageUrl : undefined;
+}
+
+export async function getExactEbayOffer(
+  input: z.infer<typeof exactOfferRequestSchema>,
+  signal: AbortSignal,
+  environment: Record<string, string | undefined> = process.env,
+) {
+  const clientId = environment.CAPCAR_EBAY_CLIENT_ID?.trim();
+  const clientSecret = environment.CAPCAR_EBAY_CLIENT_SECRET?.trim();
+  const token =
+    clientId && clientSecret
+      ? await requestApplicationToken(clientId, clientSecret, fetch, signal)
+      : environment.CAPCAR_EBAY_ACCESS_TOKEN?.trim();
+  if (!token)
+    throw new RetailUnavailable(
+      "Live retailer search is not connected.",
+      "configuration",
+    );
+
+  const response = await fetch(
+    `https://api.ebay.com/buy/browse/v1/item/${encodeURIComponent(input.itemId)}`,
+    {
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "X-EBAY-C-MARKETPLACE-ID": `EBAY_${input.market}`,
+        "X-EBAY-C-ENDUSERCTX": `contextualLocation=country%3D${input.destination}`,
+      },
+      cache: "no-store",
+      redirect: "error",
+      signal,
+    },
+  );
+  const at = new Date().toISOString();
+  if (response.status === 404 || response.status === 410)
+    return { status: "notFound" as const, at };
+  if (!response.ok)
+    throw new RetailUnavailable(
+      "The retailer did not complete the exact listing check.",
+      response.status === 429 ? "rate_limit" : "unavailable",
+    );
+  const item = responseSchema.shape.itemSummaries
+    .unwrap()
+    .element.parse(await response.json());
+  if (item.itemId !== input.itemId)
+    throw new RetailUnavailable("The provider returned a different listing.");
+  const shipping = item.shippingOptions?.[0]?.shippingCost;
+  const image = item.image?.imageUrl;
+  return exactOfferResponseSchema.parse({
+    status: "available",
+    at,
+    item: {
+      id: item.itemId,
+      providerItemId: item.itemId,
+      title: item.title,
+      price: Number(item.price.value),
+      currency: item.price.currency,
+      shipping:
+        shipping?.currency === item.price.currency
+          ? Number(shipping.value)
+          : null,
+      country: item.itemLocation?.country ?? null,
+      condition: item.condition ?? "",
+      url: item.itemWebUrl,
+      affiliate: false,
+      retailer: "eBay",
+      provider: "ebay",
+      imageUrl:
+        image && image.length <= 2048 && safeRetailImageUrl(image)
+          ? image
+          : undefined,
+    },
+  });
 }
