@@ -204,26 +204,41 @@ test("Parts Lens sends only a selected crop after consent and clears it on disco
       json: async () =>
         url.endsWith("/workspace")
           ? { scopes: { garageAccess: false, aiAccess: true }, offers: [] }
-          : url.endsWith("/parts-lens")
+          : url.endsWith("/visual-search")
             ? {
-                provider: "gemini",
-                review: {
-                  summary: "Wheel",
-                  findings: [
-                    {
-                      name: "Alloy wheel",
-                      frames: [1],
-                      confidence: "likely",
-                      evidence: "Spokes",
-                      markings: "",
-                      alternatives: "Similar wheels",
-                      checks: ["Check dimensions"],
-                    },
-                  ],
-                  limitations: ["No fitment"],
-                },
+                source: "ebay",
+                checkedAt: "2026-12-04T12:00:00.000Z",
+                items: [
+                  {
+                    title: "Visual fixture wheel",
+                    price: 220,
+                    currency: "EUR",
+                    shipping: null,
+                    url: "https://www.ebay.de/itm/123",
+                    affiliate: false,
+                  },
+                ],
               }
-            : { connected: true },
+            : url.endsWith("/parts-lens")
+              ? {
+                  provider: "gemini",
+                  review: {
+                    summary: "Wheel",
+                    findings: [
+                      {
+                        name: "Alloy wheel",
+                        frames: [1],
+                        confidence: "likely",
+                        evidence: "Spokes",
+                        markings: "",
+                        alternatives: "Similar wheels",
+                        checks: ["Check dimensions"],
+                      },
+                    ],
+                    limitations: ["No fitment"],
+                  },
+                }
+              : { connected: true },
     };
   };
   w.eval(
@@ -273,6 +288,24 @@ test("Parts Lens sends only a selected crop after consent and clears it on disco
   expect($("lens-count").textContent).toBe("1 / 4 images");
   expect($("lens-crop").hidden).toBe(true);
   expect($("lens-more-region").hidden).toBe(false);
+  expect($("lens-scan").disabled).toBe(true);
+  expect($("lens-visual-run").disabled).toBe(true);
+  expect($("lens-visual-download").getAttribute("href")).toBe(
+    "data:image/jpeg;base64,ONLYCROP",
+  );
+  $("lens-visual-consent").click();
+  $("lens-visual-run").click();
+  await tick();
+  const visual = requests.find((r) => r.url.endsWith("/visual-search"));
+  expect(JSON.parse(visual.options.body)).toEqual({
+    consent: true,
+    image: "data:image/jpeg;base64,ONLYCROP",
+  });
+  expect($("lens-visual-results").textContent).toContain(
+    "Visual fixture wheel",
+  );
+  expect(requests.filter((r) => r.url.endsWith("/parts-lens"))).toHaveLength(0);
+  expect($("lens-visual-consent").checked).toBe(false);
   expect($("lens-scan").disabled).toBe(true);
   $("lens-target").value = "BMW E90 2011";
   $("lens-target").dispatchEvent(new w.Event("input"));

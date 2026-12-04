@@ -4,6 +4,7 @@ import {
   evaluateRetailVehicleMatch,
   exactOfferRequestSchema,
   exactOfferResponseSchema,
+  retailRequestSchema,
   safeEbayUrl,
   safeRetailImageUrl,
   type RetailRequest,
@@ -148,6 +149,34 @@ export async function searchEbay(
   env: Record<string, string | undefined> = process.env,
   request: typeof fetch = fetch,
 ): Promise<RetailResponse> {
+  return browseEbay(input, env, request);
+}
+
+/** Image relevance is returned by eBay itself; no AI keyword substitution. */
+export async function searchEbayImage(
+  image: string,
+  env: Record<string, string | undefined> = process.env,
+  request: typeof fetch = fetch,
+): Promise<RetailResponse> {
+  return browseEbay(
+    retailRequestSchema.parse({
+      query: "automotive parts",
+      market: "DE",
+      destination: "DE",
+      sort: "bestMatch",
+    }),
+    env,
+    request,
+    image,
+  );
+}
+
+async function browseEbay(
+  input: RetailRequest,
+  env: Record<string, string | undefined>,
+  request: typeof fetch,
+  image?: string,
+): Promise<RetailResponse> {
   // One shared deadline includes token minting and the single permitted auth recovery.
   const deadline = AbortSignal.timeout(22_000);
   const clientId = env.CAPCAR_EBAY_CLIENT_ID?.trim();
@@ -163,8 +192,12 @@ export async function searchEbay(
     clientId && clientSecret
       ? await requestApplicationToken(clientId, clientSecret, request, deadline)
       : staticToken!;
-  const url = new URL("https://api.ebay.com/buy/browse/v1/item_summary/search");
-  url.searchParams.set("q", input.query);
+  const url = new URL(
+    image
+      ? "https://api.ebay.com/buy/browse/v1/item_summary/search_by_image"
+      : "https://api.ebay.com/buy/browse/v1/item_summary/search",
+  );
+  if (!image) url.searchParams.set("q", input.query);
   url.searchParams.set("limit", "20");
   url.searchParams.set("offset", String(input.page * 20));
   const filters = [
@@ -200,8 +233,12 @@ export async function searchEbay(
   try {
     const browse = () =>
       request(url, {
+        ...(image ? { method: "POST", body: JSON.stringify({ image }) } : {}),
         headers: {
           Authorization: `Bearer ${token}`,
+          ...(image
+            ? { "Content-Type": "application/json", Accept: "application/json" }
+            : {}),
           "X-EBAY-C-MARKETPLACE-ID": `EBAY_${input.market}`,
           ...(campaign
             ? { "X-EBAY-C-ENDUSERCTX": `affiliateCampaignId=${campaign}` }

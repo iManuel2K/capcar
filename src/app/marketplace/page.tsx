@@ -126,7 +126,7 @@ export default async function Page({
                     {t("extensionTitle")}
                   </p>
                   <p className="text-foreground mt-1 text-lg font-semibold">
-                    CapCar Offer Clipper · v1.4 RC
+                    CapCar Offer Clipper · v1.5 RC
                   </p>
                   <p className="text-muted-foreground mt-1 text-sm leading-relaxed">
                     {t("extensionTeaser")}
