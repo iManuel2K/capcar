@@ -3,6 +3,7 @@ import {
   failedRunLog,
   successfulRunLog,
 } from "./_shared/price-watch-scout/monitoring";
+import { runClipperWatches } from "./_shared/price-watch-scout/clipper-runner";
 import { runScheduledPriceWatches } from "./_shared/price-watch-scout/runner";
 
 export default async function priceWatchRefreshBackground(request: Request) {
@@ -22,6 +23,13 @@ export default async function priceWatchRefreshBackground(request: Request) {
       failedRunLog(error, startedAt),
     );
     throw error;
+  } finally {
+    try {
+      const summary = await runClipperWatches();
+      console.info("Scheduled Offer Clipper checks completed", summary);
+    } catch {
+      console.warn("Scheduled Offer Clipper checks unavailable");
+    }
   }
   return new Response(null, { status: 202 });
 }

@@ -11,6 +11,7 @@ import {
 import type { BoardOffer } from "@/features/retail/parts-board";
 import type { RetailRequest } from "@/features/retail/retail-contracts";
 import { actionClass } from "@/components/community/community-shell";
+import { ClipperBuildApply } from "./clipper-build-apply";
 
 type State = {
   connected: boolean;
@@ -20,8 +21,10 @@ type State = {
 export function ClipperAccountPanel({
   signedIn,
   add,
+  configured = false,
 }: {
   signedIn: boolean;
+  configured?: boolean;
   add: (offer: BoardOffer, input: RetailRequest, at: string) => boolean;
 }) {
   const t = useTranslations("MarketplaceTools");
@@ -30,6 +33,8 @@ export function ClipperAccountPanel({
   const [status, setStatus] = useState("");
   const [token, setToken] = useState("");
   const [showAll, setShowAll] = useState(false);
+  const [garageAccess, setGarageAccess] = useState(false);
+  const [aiAccess, setAiAccess] = useState(false);
   const load = useCallback(async (signal?: AbortSignal) => {
     try {
       const response = await fetch("/api/clipper/account", {
@@ -63,16 +68,23 @@ export function ClipperAccountPanel({
       document.removeEventListener("visibilitychange", refresh);
     };
   }, [signedIn, load]);
-  async function act(action: "issue" | "revoke" | "remove", key?: string) {
+  async function act(
+    action: "issue" | "revoke" | "remove" | "clearBuild" | "stopWatch",
+    key?: string,
+  ) {
     setBusy(true);
     setStatus("");
-    if (action !== "remove") setToken("");
+    if (action === "issue" || action === "revoke") setToken("");
     try {
       const response = await fetch("/api/clipper/account", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(
-          action === "remove" ? { action, key } : { action },
+          action === "issue"
+            ? { action, garageAccess, aiAccess: garageAccess && aiAccess }
+            : action === "revoke"
+              ? { action }
+              : { action, key },
         ),
         cache: "no-store",
       });
@@ -82,7 +94,15 @@ export function ClipperAccountPanel({
         setToken(data.token);
         setStatus("clipperCodeReady");
       } else
-        setStatus(action === "revoke" ? "clipperRevoked" : "clipperRemoved");
+        setStatus(
+          action === "revoke"
+            ? "clipperRevoked"
+            : action === "stopWatch"
+              ? "clipperWatchStopped"
+              : action === "clearBuild"
+                ? "clipperBuildCleared"
+                : "clipperRemoved",
+        );
       await load();
     } catch {
       setStatus("clipperUnavailable");
@@ -133,6 +153,33 @@ export function ClipperAccountPanel({
           <p className="text-muted-foreground text-sm">
             {t("clipperCodeHelp")}
           </p>
+          <fieldset className="border-foreground/15 space-y-2 rounded-xl border p-3">
+            <legend className="px-1 text-sm font-semibold">
+              {t("clipperOptionalAccess")}
+            </legend>
+            <label className="flex min-h-11 items-start gap-3 text-sm">
+              <input
+                type="checkbox"
+                checked={garageAccess}
+                onChange={(e) => {
+                  setGarageAccess(e.target.checked);
+                  if (!e.target.checked) setAiAccess(false);
+                }}
+                className="mt-1 size-4"
+              />
+              {t("clipperGarageAccess")}
+            </label>
+            <label className="flex min-h-11 items-start gap-3 text-sm">
+              <input
+                type="checkbox"
+                disabled={!garageAccess}
+                checked={aiAccess}
+                onChange={(e) => setAiAccess(e.target.checked)}
+                className="mt-1 size-4"
+              />
+              {t("clipperAiAccess")}
+            </label>
+          </fieldset>
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
@@ -212,65 +259,104 @@ export function ClipperAccountPanel({
               ) : (
                 <div className="mt-3 grid gap-2 md:grid-cols-2">
                   {(showAll ? state.offers : state.offers.slice(0, 6)).map(
-                    ({ offer_key, entry, saved_at }) => (
-                      <article
-                        key={offer_key}
-                        className="border-foreground/15 bg-background min-w-0 space-y-2 rounded-xl border p-3"
-                      >
-                        <p className="text-muted-foreground text-xs break-words">
-                          {entry.retailer ?? new URL(entry.url).hostname} ·{" "}
-                          {new Date(saved_at).toLocaleDateString()}
-                        </p>
-                        <p className="font-semibold break-words">
-                          {entry.title}
-                        </p>
-                        <p className="text-lg font-semibold">
-                          {new Intl.NumberFormat(undefined, {
-                            style: "currency",
-                            currency: entry.currency,
-                          }).format(entry.price + (entry.shipping ?? 0))}
-                        </p>
-                        <p className="text-muted-foreground text-xs">
-                          {entry.shipping === null
-                            ? t("clipperShippingUnknown")
-                            : t("clipperShippingIncluded")}
-                        </p>
-                        <div className="flex flex-wrap gap-2">
-                          <a
-                            href={entry.url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className={
-                              actionClass + " inline-flex items-center gap-1"
-                            }
-                          >
-                            {t("clipperOpen")}{" "}
-                            <ExternalLink size={14} aria-hidden="true" />
-                          </a>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setStatus(
-                                add(entry, entry.input, entry.checkedAt)
-                                  ? "clipperTracked"
-                                  : "clipperTrackFailed",
-                              )
-                            }
-                            className={actionClass}
-                          >
-                            {t("clipperTrack")}
-                          </button>
-                          <button
-                            type="button"
-                            disabled={busy}
-                            onClick={() => void act("remove", offer_key)}
-                            className="min-h-11 px-2 text-sm underline"
-                          >
-                            {t("clipperRemove")}
-                          </button>
-                        </div>
-                      </article>
-                    ),
+                    (clip) => {
+                      const { offer_key, entry, saved_at } = clip;
+                      return (
+                        <article
+                          key={offer_key}
+                          className="border-foreground/15 bg-background min-w-0 space-y-2 rounded-xl border p-3"
+                        >
+                          <p className="text-muted-foreground text-xs break-words">
+                            {entry.retailer ?? new URL(entry.url).hostname} ·{" "}
+                            {new Date(saved_at).toLocaleDateString()}
+                          </p>
+                          <p className="font-semibold break-words">
+                            {entry.title}
+                          </p>
+                          <p className="text-lg font-semibold">
+                            {new Intl.NumberFormat(undefined, {
+                              style: "currency",
+                              currency: entry.currency,
+                            }).format(
+                              entry.price +
+                                (entry.shipping ?? 0) +
+                                (clip.extra_costs ?? 0),
+                            )}
+                          </p>
+                          <p className="text-muted-foreground text-xs">
+                            {entry.shipping === null
+                              ? t("clipperShippingUnknown")
+                              : t("clipperShippingIncluded")}
+                          </p>
+                          <p className="text-muted-foreground text-xs">
+                            {clip.extra_costs == null
+                              ? t("clipperExtraUnknown")
+                              : t("clipperExtraIncluded")}
+                          </p>
+                          {!!clip.alert_at && (
+                            <p className="text-sm font-semibold">
+                              {t(
+                                clip.alert_kind === "target"
+                                  ? "clipperAlertTarget"
+                                  : "clipperAlertDrop",
+                              )}{" "}
+                              · {new Date(clip.alert_at).toLocaleDateString()}
+                            </p>
+                          )}
+                          {clip.watch_enabled && (
+                            <button
+                              type="button"
+                              className={actionClass}
+                              disabled={busy}
+                              onClick={() => void act("stopWatch", offer_key)}
+                            >
+                              {t("clipperStopWatch")}
+                            </button>
+                          )}
+                          {clip.build_target && (
+                            <ClipperBuildApply
+                              clip={clip}
+                              configured={configured}
+                              onDone={() => void act("clearBuild", offer_key)}
+                            />
+                          )}
+                          <div className="flex flex-wrap gap-2">
+                            <a
+                              href={entry.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className={
+                                actionClass + " inline-flex items-center gap-1"
+                              }
+                            >
+                              {t("clipperOpen")}{" "}
+                              <ExternalLink size={14} aria-hidden="true" />
+                            </a>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setStatus(
+                                  add(entry, entry.input, entry.checkedAt)
+                                    ? "clipperTracked"
+                                    : "clipperTrackFailed",
+                                )
+                              }
+                              className={actionClass}
+                            >
+                              {t("clipperTrack")}
+                            </button>
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={() => void act("remove", offer_key)}
+                              className="min-h-11 px-2 text-sm underline"
+                            >
+                              {t("clipperRemove")}
+                            </button>
+                          </div>
+                        </article>
+                      );
+                    },
                   )}
                 </div>
               )

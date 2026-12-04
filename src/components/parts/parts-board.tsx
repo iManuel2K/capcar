@@ -245,7 +245,13 @@ export function PartsBoardProvider({
   return (
     <Board.Provider value={{ add, observe }}>
       {children}
-      {tracking && <ClipperAccountPanel signedIn={signedIn} add={add} />}
+      {tracking && (
+        <ClipperAccountPanel
+          signedIn={signedIn}
+          add={add}
+          configured={garageSyncConfigured}
+        />
+      )}
       {tracking && <ManualOfferImport add={add} />}
       <section
         id="parts-board"

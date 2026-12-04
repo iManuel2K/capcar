@@ -118,9 +118,11 @@ it("direct save derives owner from token, strips tracking values, and rejects sp
   expect(db.rpc).toHaveBeenCalledWith("authenticate_offer_clipper", {
     p_token_hash: clipperHash(token),
   });
-  expect(db.upsert.mock.calls[0][0]).toMatchObject({
-    user_id: "authenticated-owner",
-    entry: {
+  expect(
+    db.rpc.mock.calls.find((c) => c[0] === "save_clipper_observation")?.[1],
+  ).toMatchObject({
+    p_user: "authenticated-owner",
+    p_entry: {
       url: "https://www.ebay.de/itm/123?var=456",
       observation: "manual",
       price: 99.99,

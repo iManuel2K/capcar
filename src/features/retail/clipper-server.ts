@@ -79,10 +79,32 @@ export async function readCloudClips(
 ) {
   const { data, error } = await admin
     .from("offer_clipper_offers")
-    .select("offer_key,entry,saved_at")
+    .select(
+      "offer_key,entry,saved_at,watch_enabled,next_check_at,watch_status,last_watch_at,alert_at,alert_kind,extra_costs,build_target",
+    )
     .eq("user_id", userId)
     .order("saved_at", { ascending: false })
     .limit(100);
   if (error) throw error;
   return cloudClipsSchema.parse(data ?? []);
+}
+
+export const noClipperScopes = { garageAccess: false, aiAccess: false };
+export async function clipperScopes(
+  admin: ReturnType<typeof createAdminClient>,
+  userId: string,
+  hash: string,
+) {
+  const { data, error } = await admin
+    .from("offer_clipper_connections")
+    .select("garage_access,ai_access")
+    .eq("user_id", userId)
+    .eq("token_hash", hash)
+    .gt("expires_at", new Date().toISOString())
+    .maybeSingle();
+  if (error) throw error;
+  return {
+    garageAccess: data?.garage_access === true,
+    aiAccess: data?.ai_access === true,
+  };
 }

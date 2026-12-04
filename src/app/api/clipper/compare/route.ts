@@ -2,11 +2,13 @@ import {
   authenticateClipper,
   clipperJson,
   readCloudClips,
+  clipperScopes,
 } from "@/features/retail/clipper-server";
 import {
   clipperCompareSchema,
   matchingClips,
 } from "@/features/retail/clipper-account-contract";
+import { clipperGarage } from "@/features/retail/clipper-workspace";
 import { readJsonRequest, productApiError } from "@/lib/api/guard";
 import { guardPublicRetail } from "@/lib/api/public-retail-guard";
 import { searchRetailers } from "@/features/retail/multi-retailer-provider";
@@ -25,11 +27,25 @@ export async function POST(request: Request) {
     return productApiError(error, "Enter a search phrase.");
   }
   let saved;
+  let vehicle;
   try {
+    if (input.vehicleId) {
+      if (
+        !(await clipperScopes(auth.admin, auth.userId, auth.hash)).garageAccess
+      )
+        return clipperJson({ error: "Garage access not granted." }, 403);
+      const selected = (
+        await clipperGarage(auth.admin, auth.userId)
+      ).vehicles.find((v) => v.id === input.vehicleId);
+      if (!selected) return clipperJson({ error: "Vehicle not found." }, 404);
+      const { id: _, ...identity } = selected;
+      void _;
+      vehicle = identity;
+    }
     saved = matchingClips(
       await readCloudClips(auth.admin, auth.userId),
       input.query,
-    );
+    ).map((clip) => ({ ...clip, build_target: null }));
   } catch {
     return clipperJson({ error: "Saved offers are unavailable." }, 503);
   }
@@ -50,6 +66,7 @@ export async function POST(request: Request) {
         market: "DE",
         destination: "DE",
         sort: "priceAsc",
+        ...(vehicle ? { vehicle } : {}),
       }),
     );
     return clipperJson({

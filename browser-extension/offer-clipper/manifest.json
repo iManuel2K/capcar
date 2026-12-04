@@ -2,8 +2,8 @@
   "manifest_version": 3,
   "name": "CapCar Offer Clipper",
   "description": "Capture, compare and save public automotive offers to your private CapCar account.",
-  "version": "0.3.0",
-  "permissions": ["activeTab", "scripting", "storage"],
+  "version": "1.0.0",
+  "permissions": ["activeTab", "scripting", "storage", "sidePanel", "alarms"],
   "action": {
     "default_title": "Clip listing to CapCar",
     "default_popup": "popup.html",
@@ -19,5 +19,13 @@
     "48": "icons/icon-48.png",
     "128": "icons/icon-128.png"
   },
-  "host_permissions": ["https://capcar.dev/*"]
+  "host_permissions": ["https://capcar.dev/*"],
+  "optional_permissions": ["notifications"],
+  "side_panel": {
+    "default_path": "panel.html"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "version_name": "1.0.0 release candidate"
 }

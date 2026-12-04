@@ -13,6 +13,7 @@ export function saveBoardBuildQuote(
   itemId: string,
   watch: boolean,
   storage: Pick<Storage, "getItem" | "setItem">,
+  extraCosts?: number | null,
 ) {
   const offer = boardEntry.parse(entry);
   return updateWorkbench(
@@ -81,7 +82,15 @@ export function saveBoardBuildQuote(
             }));
       const next = existing
         ? current
-        : { ...current, quotes: [...current.quotes, quote] };
+        : {
+            ...current,
+            quotes: [
+              ...current.quotes,
+              extraCosts == null
+                ? quote
+                : quoteSchema.parse({ ...quote, extraCharges: extraCosts }),
+            ],
+          };
       // These watches use the existing delivered-total basis, unlike the item-only board target.
       return watch &&
         provider &&

@@ -14,15 +14,35 @@ export const clipperDraftSchema = z
     price: z.string().max(10),
     currency: z.enum(["EUR", "GBP", "USD"]),
     shipping: z.string().max(10).default(""),
+    extraCosts: z.string().max(10).optional(),
   })
   .strict();
 export const clipperCompareSchema = z
   .object({
     query: z.string().trim().min(3).max(80),
+    vehicleId: z.string().min(1).max(120).optional(),
   })
   .strict();
 export const clipperAccountActionSchema = z.discriminatedUnion("action", [
-  z.object({ action: z.literal("issue") }).strict(),
+  z
+    .object({
+      action: z.literal("issue"),
+      garageAccess: z.boolean().optional(),
+      aiAccess: z.boolean().optional(),
+    })
+    .strict(),
+  z
+    .object({
+      action: z.literal("clearBuild"),
+      key: z.string().regex(/^[a-f0-9]{64}$/),
+    })
+    .strict(),
+  z
+    .object({
+      action: z.literal("stopWatch"),
+      key: z.string().regex(/^[a-f0-9]{64}$/),
+    })
+    .strict(),
   z.object({ action: z.literal("revoke") }).strict(),
   z
     .object({
@@ -31,10 +51,29 @@ export const clipperAccountActionSchema = z.discriminatedUnion("action", [
     })
     .strict(),
 ]);
+export const buildTargetSchema = z
+  .object({
+    vehicleId: z.string().min(1).max(120),
+    buildId: z.string().min(1).max(120),
+    itemId: z.string().min(1).max(120),
+  })
+  .strict();
+export const clipperKeySchema = z.string().regex(/^[a-f0-9]{64}$/);
 export const cloudClipSchema = z.object({
   offer_key: z.string().regex(/^[a-f0-9]{64}$/),
   entry: boardEntry,
   saved_at: z.iso.datetime({ offset: true }),
+  watch_enabled: z.boolean().default(false),
+  next_check_at: z.string().nullable().optional(),
+  watch_status: z
+    .enum(["pending", "available", "missing", "unavailable"])
+    .nullable()
+    .optional(),
+  last_watch_at: z.string().nullable().optional(),
+  alert_at: z.string().nullable().optional(),
+  alert_kind: z.enum(["drop", "target"]).nullable().optional(),
+  extra_costs: z.number().nonnegative().nullable().optional(),
+  build_target: buildTargetSchema.nullable().optional(),
 });
 export const cloudClipsSchema = z.array(cloudClipSchema).max(100);
 export type CloudClip = z.infer<typeof cloudClipSchema>;
