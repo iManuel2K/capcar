@@ -152,3 +152,108 @@ test("side panel markup has identical controls and no duplicate ids", () => {
     dom.window.close();
   }
 });
+
+test("Parts Lens sends only a selected crop after consent and clears it on disconnect", async () => {
+  const dom = new JSDOM(text("popup.html"), {
+    url: "https://example.com/popup.html",
+    runScripts: "outside-only",
+  });
+  const w = dom.window,
+    requests = [];
+  const token = "cc_" + "A".repeat(43);
+  w.chrome = {
+    tabs: {
+      query: async () => [
+        { id: 1, windowId: 4, url: "https://example.com/car.jpg" },
+      ],
+      captureVisibleTab: async () => "data:image/jpeg;base64,SCREENSHOT",
+      create: async () => {},
+    },
+    storage: {
+      local: {
+        get: async () => ({ capcarClipperToken: token }),
+        setAccessLevel: async () => {},
+        set: async () => {},
+        remove: async () => {},
+      },
+    },
+    scripting: {
+      executeScript: async () => [
+        { result: { url: "https://example.com/car.jpg", title: "Car" } },
+      ],
+    },
+    alarms: { clear: async () => {}, create: async () => {} },
+  };
+  w.AbortSignal = AbortSignal;
+  w.Image = class {
+    constructor() {
+      this.naturalWidth = 1200;
+      this.naturalHeight = 800;
+    }
+    async decode() {}
+  };
+  const draw = w.HTMLCanvasElement.prototype;
+  draw.getContext = () => ({ fillRect() {}, drawImage() {} });
+  draw.toDataURL = () => "data:image/jpeg;base64,ONLYCROP";
+  w.HTMLMediaElement.prototype.pause = () => {};
+  w.HTMLMediaElement.prototype.load = () => {};
+  w.fetch = async (url, options) => {
+    requests.push({ url, options });
+    return {
+      ok: true,
+      json: async () =>
+        url.endsWith("/workspace")
+          ? { scopes: { garageAccess: false, aiAccess: true }, offers: [] }
+          : url.endsWith("/parts-lens")
+            ? {
+                provider: "gemini",
+                review: {
+                  summary: "Wheel",
+                  findings: [
+                    {
+                      name: "Alloy wheel",
+                      frames: [1],
+                      confidence: "likely",
+                      evidence: "Spokes",
+                      markings: "",
+                      alternatives: "Similar wheels",
+                      checks: ["Check dimensions"],
+                    },
+                  ],
+                  limitations: ["No fitment"],
+                },
+              }
+            : { connected: true },
+    };
+  };
+  w.eval(
+    ["clipper.js", "popup.js", "assistant.js", "lens.js"].map(text).join("\n"),
+  );
+  const $ = (id) => w.document.getElementById(id);
+  await tick();
+  $("lens-capture-tab").click();
+  await tick();
+  expect($("lens-crop").hidden).toBe(false);
+  expect(requests.filter((r) => r.url.endsWith("/parts-lens"))).toHaveLength(0);
+  $("lens-crop-add").click();
+  expect($("lens-count").textContent).toBe("1 / 4 images");
+  expect($("lens-scan").disabled).toBe(true);
+  $("lens-target").value = "BMW E90 2011";
+  $("lens-target").dispatchEvent(new w.Event("input"));
+  $("lens-consent").click();
+  $("lens-scan").click();
+  await tick();
+  const scan = requests.find((r) => r.url.endsWith("/parts-lens"));
+  expect(JSON.parse(scan.options.body)).toEqual({
+    consent: true,
+    locale: "en",
+    frames: [{ image: "data:image/jpeg;base64,ONLYCROP" }],
+    target: "BMW E90 2011",
+  });
+  expect($("lens-results").textContent).toContain("Alloy wheel");
+  expect($("lens-consent").checked).toBe(false);
+  w.dispatchEvent(new w.Event("clipper-disconnected"));
+  expect($("lens-count").textContent).toBe("0 / 4 images");
+  expect($("lens-results").textContent).toBe("");
+  dom.window.close();
+});

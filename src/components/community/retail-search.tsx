@@ -39,11 +39,15 @@ export function RetailSearch({
   garageSyncConfigured = false,
   marketplace = false,
   signedIn = false,
+  fixedVehicle,
+  lockVehicle = false,
 }: {
   initialQuery?: string;
   garageSyncConfigured?: boolean;
   marketplace?: boolean;
   signedIn?: boolean;
+  fixedVehicle?: RetailRequest["vehicle"];
+  lockVehicle?: boolean;
 }) {
   const t = useTranslations("Retail");
   const market = useTranslations("MarketplaceTools");
@@ -57,7 +61,8 @@ export function RetailSearch({
     );
   const [selection, setSelection] = useState<SaveSelection | null>(null);
   const [saveOpened, setSaveOpened] = useState(false);
-  const [vehicle, setVehicle] = useState<RetailRequest["vehicle"]>();
+  const [vehicle, setVehicle] =
+    useState<RetailRequest["vehicle"]>(fixedVehicle);
   const [preset, setPreset] = useState(initialQuery);
   const [shippingOnly, setShippingOnly] = useState(false);
   const [matchOnly, setMatchOnly] = useState(false);
@@ -65,9 +70,9 @@ export function RetailSearch({
 
   return (
     <div className="space-y-4 sm:space-y-6">
-      {marketplace && (
+      {marketplace && !lockVehicle && (
         <div className="space-y-3">
-          {signedIn && (
+          {signedIn && !lockVehicle && (
             <GarageAccountBoundary configured={garageSyncConfigured} allowGuest>
               <MarketplaceVehiclePicker onChange={setVehicle} />
             </GarageAccountBoundary>
