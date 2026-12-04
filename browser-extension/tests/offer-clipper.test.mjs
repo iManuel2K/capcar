@@ -425,7 +425,7 @@ test("expired token falls back to disconnected mode", async () => {
     },
   );
   assert.equal(h.storage.capcarClipperToken, undefined);
-  assert.equal(h.el("account-badge").textContent, "NOT CONNECTED");
+  assert.equal(h.el("account-badge").textContent, "Connect");
 });
 test("identifies known and unknown retailer domains without guessing affiliation", () => {
   assert.equal(pure.marketplaceLabel("www.kleinanzeigen.de"), "Kleinanzeigen");
@@ -477,4 +477,20 @@ test("exact eBay item is read on open and only explicitly saved by its cleaned U
       .query,
     "BMW 7 Series i7 X3 wheels",
   );
+});
+
+test("unsupported browser page has a compact empty state with no save action", async () => {
+  const h = await popupHarness("edge://newtab/");
+  assert.equal(h.el("listing-empty").hidden, false);
+  assert.equal(h.el("review").hidden, true);
+  assert.equal(h.el("offer-details").hidden, true);
+  assert.equal(h.el("title-label").textContent, "Search parts");
+  assert.equal(h.el("offer-form").hidden, true);
+  h.el("show-manual-search").handler.click();
+  assert.equal(h.el("offer-form").hidden, false);
+  h.el("title").value = "BMW E90 wheels";
+  h.el("title").handler.input();
+  assert.equal(h.el("compare").disabled, false);
+  await h.compare();
+  assert.equal(h.opened().searchParams.get("q"), "BMW E90 wheels");
 });

@@ -288,8 +288,46 @@ test("Parts Lens sends only a selected crop after consent and clears it on disco
   });
   expect($("lens-results").textContent).toContain("Alloy wheel");
   expect($("lens-consent").checked).toBe(false);
+
+  // Native screenshot fallback: an explicitly pasted local image opens the
+  // editor rather than transmitting/capturing it automatically.
+  const revoked = [];
+  w.URL.createObjectURL = () => "blob:local-screenshot";
+  w.URL.revokeObjectURL = (url) => revoked.push(url);
+  const pasted = new w.File(["fixture"], "screen.png", { type: "image/png" });
+  const paste = new w.Event("paste", { bubbles: true, cancelable: true });
+  Object.defineProperty(paste, "clipboardData", { value: { files: [pasted] } });
+  $("lens-paste").dispatchEvent(paste);
+  await tick();
+  expect($("lens-crop").hidden).toBe(false);
+  expect($("lens-source-preview").getAttribute("src")).toBe(
+    "blob:local-screenshot",
+  );
+  expect(requests.filter((r) => r.url.endsWith("/parts-lens"))).toHaveLength(1);
+  $("lens-crop-add").click();
+  expect($("lens-count").textContent).toBe("2 / 4 images");
+  expect($("lens-scan").disabled).toBe(true);
   w.dispatchEvent(new w.Event("clipper-disconnected"));
+  expect(revoked).toContain("blob:local-screenshot");
   expect($("lens-count").textContent).toBe("0 / 4 images");
   expect($("lens-results").textContent).toBe("");
   dom.window.close();
+});
+
+test("popup has a fixed intrinsic size, separate from responsive side panel", () => {
+  const popup = new JSDOM(text("popup.html"));
+  const panel = new JSDOM(text("panel.html"));
+  expect(
+    popup.window.document.documentElement.classList.contains("clipper-popup"),
+  ).toBe(true);
+  expect(
+    panel.window.document.documentElement.classList.contains("clipper-panel"),
+  ).toBe(true);
+  expect(text("popup.css")).toMatch(
+    /html\.clipper-popup\s*\{[^}]*min-width:\s*332px/,
+  );
+  expect(text("popup.css")).not.toContain("max-width: 100vw");
+  expect(text("popup.css")).toContain("@media (max-width: 260px)");
+  popup.window.close();
+  panel.window.close();
 });

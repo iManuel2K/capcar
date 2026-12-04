@@ -26,18 +26,25 @@ function showClipperView(name) {
 }
 $("view-listing").addEventListener("click", () => showClipperView("listing"));
 $("view-lens").addEventListener("click", () => showClipperView("lens"));
+$("open-lens").addEventListener("click", () => {
+  showClipperView("lens");
+  $("view-lens").focus?.();
+});
+$("show-manual-search").addEventListener("click", () => {
+  const form = $("offer-form"),
+    open = form.hidden;
+  form.hidden = !open;
+  $("show-manual-search").setAttribute?.("aria-expanded", String(open));
+  if (open) fields.title.focus?.();
+});
 function setAccount() {
-  $("account-badge").textContent = token ? "CONNECTED" : "NOT CONNECTED";
+  $("account-badge").textContent = token ? "Connected" : "Connect";
   $("account-badge").classList?.toggle("connected", Boolean(token));
   $("connect-details").hidden = Boolean(token);
   $("disconnect").hidden = !token;
   $("web-review").hidden = !token;
-  review.textContent = token
-    ? "Save exact listing"
-    : "Review exact listing in CapCar ↗";
-  compare.textContent = token
-    ? "Find similar offers"
-    : "Find similar in CapCar ↗";
+  review.textContent = token ? "Save listing" : "Review listing ↗";
+  compare.textContent = token ? "Find similar" : "Find similar ↗";
   $("workspace-tools").hidden = !token;
   if (!token) {
     $("workspace-content").hidden = true;
@@ -167,6 +174,18 @@ $("disconnect").addEventListener("click", async () => {
     $("disconnect").disabled = false;
   }
 });
+function setListingAvailable(available) {
+  $("listing-empty").hidden = available;
+  $("offer-form").hidden = !available;
+  $("show-manual-search").setAttribute?.("aria-expanded", "false");
+  $("title-label").textContent = available ? "Listing title" : "Search parts";
+  fields.title.placeholder = available
+    ? "Listing title"
+    : "e.g. BMW E90 wheels";
+  review.hidden = !available;
+  review.disabled = !available;
+  $("offer-details").hidden = !available;
+}
 async function init() {
   setAccount();
   try {
@@ -179,7 +198,8 @@ async function init() {
     tabId = tab.id;
     initialUrl = tab.url;
     const host = new URL(listing).hostname;
-    $("source").textContent = marketplaceLabel(host) + " · " + host;
+    $("source").textContent = marketplaceLabel(host);
+    setListingAvailable(true);
     read.disabled = !Number.isInteger(tabId);
     review.disabled = false;
     status.textContent = "Refresh to read the listing, or enter its title.";
@@ -192,9 +212,9 @@ async function init() {
     )
       void readCurrentListing();
   } catch {
-    $("source").textContent = "No supported public page";
-    status.textContent =
-      "Open a public HTTPS listing first, or enter a search title to compare.";
+    $("source").textContent = "No listing detected";
+    status.textContent = "";
+    setListingAvailable(false);
     read.disabled = false;
   }
   $("side-panel").disabled =
@@ -209,7 +229,21 @@ async function readCurrentListing() {
       active: true,
       currentWindow: true,
     });
-    const current = cleanListingUrl(active?.url);
+    let current;
+    try {
+      current = cleanListingUrl(active?.url);
+    } catch {
+      listing = undefined;
+      tabId = undefined;
+      initialUrl = undefined;
+      $("source").textContent = "No listing detected";
+      for (const el of Object.values(fields)) el.value = "";
+      $("search-query").value = "";
+      $("comparison-results").hidden = true;
+      setListingAvailable(false);
+      amountPreview();
+      throw Error("Unsupported page");
+    }
     if (active.id !== tabId || active.url !== initialUrl) {
       for (const el of Object.values(fields)) el.value = "";
       $("search-query").value = "";
@@ -219,6 +253,7 @@ async function readCurrentListing() {
       initialUrl = active.url;
       $("source").textContent = marketplaceLabel(new URL(current).hostname);
     }
+    setListingAvailable(true);
     review.disabled = false;
     const [entry] = await chrome.scripting.executeScript({
       target: { tabId },
@@ -251,7 +286,9 @@ async function readCurrentListing() {
     amountPreview();
   } catch {
     status.textContent =
-      "Could not read listing details. On a new tab, click the CapCar toolbar icon first to grant temporary access. You can enter details manually.";
+      "Could not read details. Click CapCar on the listing, or enter them manually.";
+    // Never show save controls for a browser-internal/unsupported tab.
+    if (!listing) setListingAvailable(false);
   } finally {
     read.disabled = false;
   }
@@ -299,7 +336,7 @@ async function submit(forceWebsite = false) {
       if (result.saved !== true) throw Error("The offer was not saved.");
       status.textContent =
         "Saved to your CapCar account. You can continue shopping or open Saved Offers.";
-      review.textContent = "Saved exact listing ✓";
+      review.textContent = "Saved ✓";
       window.dispatchEvent?.(
         new CustomEvent("clipper-saved", { detail: result.key }),
       );
