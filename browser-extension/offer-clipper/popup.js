@@ -1,26 +1,401 @@
-const button = document.querySelector("#review");
-const status = document.querySelector("#status");
-button.addEventListener("click", async () => {
-  button.disabled = true;
-  status.textContent = "";
+const $ = (id) => document.getElementById(id);
+const fields = Object.fromEntries(
+  ["title", "price", "currency", "shipping"].map((key) => [key, $(key)]),
+);
+const status = $("status");
+const review = $("review");
+const read = $("read");
+const compare = $("compare");
+const tokenKey = "capcarClipperToken";
+let listing,
+  tabId,
+  initialUrl,
+  token = "",
+  busy = false;
+function setAccount() {
+  $("account-badge").textContent = token ? "CONNECTED" : "NOT CONNECTED";
+  $("account-badge").classList?.toggle("connected", Boolean(token));
+  $("connect-details").hidden = Boolean(token);
+  $("disconnect").hidden = !token;
+  $("web-review").hidden = !token;
+  review.textContent = token
+    ? "Save to my account"
+    : "Review & save in CapCar ↗";
+  compare.textContent = token ? "Compare offers here" : "Compare in CapCar ↗";
+}
+function amountPreview() {
+  compare.disabled = !comparisonUrl(fields.title.value) || busy;
+  const price = normalizeAmount(fields.price.value),
+    shipping = normalizeAmount(fields.shipping.value),
+    currency = normalizeCurrency(fields.currency.value);
+  $("total").textContent =
+    price && currency
+      ? new Intl.NumberFormat(undefined, {
+          style: "currency",
+          currency,
+        }).format(Number(price) + Number(shipping || 0))
+      : "—";
+  $("total-note").textContent =
+    price && currency
+      ? shipping
+        ? "Includes entered shipping"
+        : "Item only · shipping unknown"
+      : "Enter price and currency";
+}
+for (const el of Object.values(fields))
+  el.addEventListener("input", amountPreview);
+async function clearConnection() {
+  token = "";
   try {
-    const [tab] = await chrome.tabs.query({ currentWindow: true, active: true });
-    const listing = new URL(tab?.url);
-    if (listing.protocol !== "https:" || listing.username || listing.password || listing.href.length > 2048)
-      throw new Error("Open an HTTPS listing first.");
-    // Send only the link. Retain the eBay variant selector and drop other query
-    // and fragment values, which can include tracking or private session data.
-    const variant = listing.searchParams.get("var");
-    listing.search = "";
-    listing.hash = "";
-    if (/^(www\.)?ebay\.(de|com|co\.uk|fr|it|es|at|nl|be)$/.test(listing.hostname) && variant && /^\d{1,20}$/.test(variant))
-      listing.searchParams.set("var", variant);
-    const target = new URL("https://capcar.dev/marketplace?view=saved");
-    target.hash = new URLSearchParams({ offer: listing.href }).toString();
-    await chrome.tabs.create({ url: target.href });
-    window.close();
+    await chrome.storage.local.remove(tokenKey);
   } catch {
-    status.textContent = "Could not open CapCar. Open an HTTPS listing and try again.";
-    button.disabled = false;
+    /* unavailable storage */
+  }
+  setAccount();
+}
+async function api(path, method = "GET", body, credential = token) {
+  const response = await fetch("https://capcar.dev/api/clipper/" + path, {
+    method,
+    credentials: "omit",
+    redirect: "error",
+    cache: "no-store",
+    headers: {
+      Authorization: "Bearer " + credential,
+      ...(body ? { "Content-Type": "application/json" } : {}),
+    },
+    ...(body ? { body: JSON.stringify(body) } : {}),
+    signal: AbortSignal.timeout(25000),
+  });
+  const result = await response.json();
+  if (!response.ok) {
+    if (response.status === 401 && token && credential === token)
+      await clearConnection();
+    throw Error(
+      typeof result?.error === "string"
+        ? result.error
+        : "CapCar service unavailable.",
+    );
+  }
+  return result;
+}
+async function initAccount() {
+  try {
+    await chrome.storage.local.setAccessLevel?.({
+      accessLevel: "TRUSTED_CONTEXTS",
+    });
+    const stored = await chrome.storage.local.get(tokenKey);
+    if (typeof stored?.[tokenKey] !== "string") return;
+    token = stored[tokenKey];
+    setAccount();
+    await api("session");
+    $("account-status").textContent =
+      "Connected. Save directly to your private CapCar account.";
+  } catch {
+    $("account-status").textContent = token
+      ? "Connection could not be checked. Try again when online."
+      : "Connect your CapCar account to save directly.";
+  }
+}
+$("connect").addEventListener("click", async () => {
+  const candidate = $("token").value.trim();
+  if (!/^cc_[A-Za-z0-9_-]{43}$/.test(candidate)) {
+    $("account-status").textContent =
+      "Enter the connection code from CapCar Saved Offers.";
+    return;
+  }
+  $("connect").disabled = true;
+  $("account-status").textContent = "Connecting…";
+  try {
+    const session = await api("session", "GET", undefined, candidate);
+    if (session.connected !== true)
+      throw Error("Connection could not be verified.");
+    await chrome.storage.local.set({ [tokenKey]: candidate });
+    token = candidate;
+    $("token").value = "";
+    setAccount();
+    $("account-status").textContent =
+      "Connected. Save directly to your private account.";
+  } catch (error) {
+    $("account-status").textContent = error.message || "Could not connect.";
+  } finally {
+    $("connect").disabled = false;
   }
 });
+$("disconnect").addEventListener("click", async () => {
+  $("disconnect").disabled = true;
+  try {
+    await api("session", "DELETE");
+    await clearConnection();
+    $("account-status").textContent =
+      "Disconnected. Your saved account offers remain.";
+  } catch {
+    // A network failure must not pretend the server token was revoked.
+    $("account-status").textContent = token
+      ? "Could not revoke access. Try again or revoke it in CapCar Saved Offers."
+      : "Connection ended. Reconnect from CapCar if needed.";
+  } finally {
+    $("disconnect").disabled = false;
+  }
+});
+async function init() {
+  setAccount();
+  try {
+    const [tab] = await chrome.tabs.query({
+      active: true,
+      currentWindow: true,
+    });
+    listing = cleanListingUrl(tab?.url);
+    tabId = tab.id;
+    initialUrl = tab.url;
+    const host = new URL(listing).hostname;
+    $("source").textContent = marketplaceLabel(host) + " · " + host;
+    read.disabled = !Number.isInteger(tabId);
+    review.disabled = false;
+    status.textContent = "Read public listing details or enter them manually.";
+    amountPreview();
+  } catch {
+    $("source").textContent = "No supported public page";
+    status.textContent =
+      "Open a public HTTPS listing first, or enter a search title to compare.";
+  }
+  void initAccount();
+}
+read.addEventListener("click", async () => {
+  read.disabled = true;
+  status.textContent = "Reading public listing metadata…";
+  try {
+    const [entry] = await chrome.scripting.executeScript({
+      target: { tabId },
+      func: readListingMetadata,
+    });
+    const data = entry?.result;
+    if (
+      !data ||
+      data.url !== initialUrl ||
+      cleanListingUrl(data.url) !== listing
+    )
+      throw Error("Page changed");
+    const title = normalizedTitle(data.title),
+      currency = normalizeCurrency(data.currency),
+      price = normalizeAmount(data.price);
+    if (!fields.title.value && title) fields.title.value = title;
+    if (
+      price &&
+      currency &&
+      !fields.price.value &&
+      (!fields.currency.value || fields.currency.value === currency)
+    ) {
+      fields.price.value = price;
+      fields.currency.value = currency;
+    }
+    status.textContent =
+      price && currency
+        ? "Page price found. Confirm the amount, currency and shipping."
+        : "No reliable price found. Enter it manually if available.";
+    amountPreview();
+  } catch {
+    status.textContent =
+      "Could not read listing details. Enter them manually or continue with the link.";
+  } finally {
+    read.disabled = false;
+  }
+});
+async function draftValues(requireComplete = false) {
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  if (
+    tab?.id !== tabId ||
+    tab?.url !== initialUrl ||
+    cleanListingUrl(tab?.url) !== listing
+  )
+    throw Error("Page changed. Reopen the clipper on the listing.");
+  const values = Object.fromEntries(
+    Object.entries(fields).map(([key, el]) => [key, el.value]),
+  );
+  if (
+    ["price", "shipping"].some(
+      (key) => values[key].trim() && !normalizeAmount(values[key]),
+    ) ||
+    ((values.price.trim() || values.shipping.trim()) &&
+      !normalizeCurrency(values.currency))
+  )
+    throw Error("Enter valid amounts (up to 1,000,000) and select currency.");
+  if (
+    requireComplete &&
+    (!normalizedTitle(values.title) ||
+      !normalizeAmount(values.price) ||
+      !normalizeCurrency(values.currency))
+  )
+    throw Error(
+      "Enter the listing title, item price and currency before saving.",
+    );
+  return values;
+}
+async function submit(forceWebsite = false) {
+  review.disabled = true;
+  try {
+    const values = await draftValues(Boolean(token) && !forceWebsite);
+    if (token && !forceWebsite) {
+      status.textContent = "Saving to your account…";
+      const result = await api("save", "POST", { url: listing, ...values });
+      if (result.saved !== true) throw Error("The offer was not saved.");
+      status.textContent =
+        "Saved to your CapCar account. You can continue shopping or open Saved Offers.";
+      review.textContent = "Saved ✓ · save again to update";
+    } else {
+      await chrome.tabs.create({ url: reviewUrl(listing, values) });
+      window.close();
+    }
+  } catch (error) {
+    status.textContent = error.message || "Could not save. Try again.";
+  } finally {
+    review.disabled = false;
+  }
+}
+$("offer-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  return submit();
+});
+$("web-review").addEventListener("click", () => submit(true));
+function appendResult(parent, item, source, checkedAt) {
+  if (
+    !item ||
+    typeof item.title !== "string" ||
+    typeof item.price !== "number" ||
+    !Number.isFinite(item.price) ||
+    item.price < 0
+  )
+    return;
+  let href;
+  try {
+    cleanListingUrl(item.url);
+    href = new URL(item.url).href;
+  } catch {
+    return;
+  }
+  const currency = String(item.currency || "");
+  if (!/^[A-Z]{3}$/.test(currency)) return;
+  const shipping =
+    typeof item.shipping === "number" &&
+    Number.isFinite(item.shipping) &&
+    item.shipping >= 0
+      ? item.shipping
+      : null;
+  const card = document.createElement("article");
+  card.className = "result-card";
+  const label = document.createElement("p");
+  label.textContent =
+    source +
+    " · " +
+    (item.retailer || marketplaceLabel(new URL(href).hostname));
+  const title = document.createElement("strong");
+  title.textContent = item.title.slice(0, 200);
+  const price = document.createElement("p");
+  price.className = "result-price";
+  try {
+    price.textContent = new Intl.NumberFormat(undefined, {
+      style: "currency",
+      currency,
+    }).format(item.price + (shipping ?? 0));
+  } catch {
+    return;
+  }
+  const note = document.createElement("p");
+  note.textContent =
+    (shipping === null
+      ? "Item price · shipping unknown"
+      : "Includes recorded shipping") +
+    (checkedAt ? " · " + new Date(checkedAt).toLocaleString() : "");
+  const link = document.createElement("a");
+  link.href = href;
+  link.target = "_blank";
+  link.rel = item.affiliate
+    ? "sponsored noopener noreferrer"
+    : "noopener noreferrer";
+  link.textContent = "Open listing ↗";
+  card.append(label, title, price, note, link);
+  parent.append(card);
+}
+function renderComparison(result) {
+  const parent = $("matches");
+  parent.replaceChildren();
+  const saved = Array.isArray(result.saved) ? result.saved.slice(0, 8) : [];
+  const live = Array.isArray(result.live) ? result.live.slice(0, 12) : [];
+  const title = (str) => {
+    const heading = document.createElement("h3");
+    heading.textContent = str;
+    parent.append(heading);
+  };
+  title(
+    result.liveStatus === "stale"
+      ? "Last available retailer results"
+      : "Live retailer results",
+  );
+  for (const item of live)
+    appendResult(
+      parent,
+      item,
+      result.liveStatus === "stale" ? "Cached quote" : "Retailer result",
+      result.checkedAt,
+    );
+  if (!live.length) {
+    const p = document.createElement("p");
+    p.textContent =
+      result.liveStatus === "unavailable"
+        ? "Live provider unavailable or its shared allowance is reached."
+        : "No matching live offers.";
+    parent.append(p);
+  }
+  title("Your saved observations");
+  for (const clip of saved)
+    appendResult(parent, clip.entry, "Previously captured", clip.saved_at);
+  if (!saved.length) {
+    const p = document.createElement("p");
+    p.textContent =
+      "No matching offers in your account yet. Clip listings from other marketplaces to compare them here.";
+    parent.append(p);
+  }
+  const providers = Array.isArray(result.providers)
+    ? result.providers
+        .map(
+          (p) =>
+            String(p.label || p.id) +
+            ": " +
+            (p.status === "available" ? "available" : "unavailable"),
+        )
+        .join(" · ")
+    : "";
+  $("compare-status").textContent =
+    (providers ? providers + " · " : "") +
+    "Germany delivery market. Match and checkout total not verified. Saved prices are historical.";
+}
+compare.addEventListener("click", async () => {
+  const target = comparisonUrl(fields.title.value);
+  if (!target) return;
+  compare.disabled = true;
+  busy = true;
+  try {
+    if (!token) {
+      await chrome.tabs.create({ url: target });
+      window.close();
+      return;
+    }
+    $("comparison-results").hidden = false;
+    $("matches").replaceChildren();
+    $("compare-web").href = target;
+    $("compare-status").textContent =
+      "Searching connected retailers and your saved offers…";
+    const result = await api("compare", "POST", {
+      query: normalizedTitle(fields.title.value).slice(0, 80),
+    });
+    renderComparison(result);
+  } catch (error) {
+    $("compare-status").textContent =
+      error.message || "Comparison unavailable.";
+    status.textContent =
+      "Comparison could not load. Try the full Marketplace search.";
+  } finally {
+    busy = false;
+    amountPreview();
+  }
+});
+void init();

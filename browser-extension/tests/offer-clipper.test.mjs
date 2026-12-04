@@ -1,52 +1,436 @@
-import { test } from "node:test";
+// @vitest-environment node
+import { test } from "vitest";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
-const source = readFileSync(new URL("../offer-clipper/popup.js", import.meta.url), "utf8");
-const manifest = JSON.parse(readFileSync(new URL("../offer-clipper/manifest.json", import.meta.url)));
-async function clip(url) {
-  let handler, opened, closed = false;
-  const status = { textContent: "" };
-  const button = { disabled: false, addEventListener: (_, fn) => { handler = fn; } };
-  vm.runInNewContext(source, {
-    URL, URLSearchParams,
-    document: { querySelector: selector => selector === "#review" ? button : status },
-    chrome: { tabs: { query: async () => [{ url }], create: async ({ url }) => { opened = new URL(url); } } },
-    window: { close: () => { closed = true; } },
-  });
-  await handler();
-  return { opened, closed, status, button };
+const dir = new URL("../offer-clipper/", import.meta.url);
+const helper = readFileSync(new URL("clipper.js", dir), "utf8");
+const popup = readFileSync(new URL("popup.js", dir), "utf8");
+const manifest = JSON.parse(readFileSync(new URL("manifest.json", dir)));
+function context(extra = {}) {
+  const ctx = vm.createContext({ URL, URLSearchParams, Intl, ...extra });
+  vm.runInContext(helper, ctx);
+  return ctx;
 }
-test("uses least-privilege MV3 permissions", () => {
+const pure = context();
+test("uses active-tab scripts, local token storage and CapCar-only network access", () => {
   assert.equal(manifest.manifest_version, 3);
-  assert.deepEqual(manifest.permissions, ["activeTab"]);
-  for (const key of ["host_permissions", "optional_host_permissions", "background", "content_scripts"]) assert.equal(manifest[key], undefined);
+  assert.deepEqual(manifest.permissions, ["activeTab", "scripting", "storage"]);
+  assert.deepEqual(manifest.host_permissions, ["https://capcar.dev/*"]);
+  for (const key of [
+    "optional_host_permissions",
+    "background",
+    "content_scripts",
+  ])
+    assert.equal(manifest[key], undefined);
   for (const [size, path] of Object.entries(manifest.icons)) {
-    const png = readFileSync(new URL("../offer-clipper/" + path, import.meta.url));
+    const png = readFileSync(new URL(path, dir));
     assert.equal(png.readUInt32BE(16), Number(size));
     assert.equal(png.readUInt32BE(20), Number(size));
   }
 });
 for (const [input, expected] of [
-  ["https://www.ebay.de/itm/123456789012?var=123456&tracking=secret#private", "https://www.ebay.de/itm/123456789012?var=123456"],
-  ["https://example.com/offer?var=123&session=secret#private", "https://example.com/offer"],
-  ["https://ebay.de/itm/123456789012?var=not-a-number", "https://ebay.de/itm/123456789012"],
-  ["https://ebay.de.example.com/path?var=123", "https://ebay.de.example.com/path"],
+  [
+    "https://www.ebay.de/itm/123456789012?var=123456&tracking=secret#private",
+    "https://www.ebay.de/itm/123456789012?var=123456",
+  ],
+  [
+    "https://example.com/offer?var=123&session=secret#private",
+    "https://example.com/offer",
+  ],
+  [
+    "https://ebay.de/itm/123456789012?var=not-a-number",
+    "https://ebay.de/itm/123456789012",
+  ],
+  [
+    "https://ebay.de.example.com/path?var=123",
+    "https://ebay.de.example.com/path",
+  ],
 ]) {
-  test("sanitizes " + input.split("?")[0], async () => {
-    const result = await clip(input);
-    assert.equal(result.opened.origin, "https://capcar.dev");
-    assert.equal(result.opened.pathname, "/marketplace");
-    assert.equal(result.opened.searchParams.get("view"), "saved");
-    assert.equal(new URLSearchParams(result.opened.hash.slice(1)).get("offer"), expected);
-    assert.equal(result.closed, true);
+  test("sanitizes " + input.split("?")[0], () => {
+    assert.equal(pure.cleanListingUrl(input), expected);
   });
 }
-for (const input of ["http://example.com", "https://user:pass@example.com", "chrome://extensions", undefined, "https://example.com/" + "x".repeat(2048)]) {
-  test("rejects invalid or sensitive link " + String(input).slice(0, 30), async () => {
-    const result = await clip(input);
-    assert.equal(result.opened, undefined);
-    assert.equal(result.button.disabled, false);
-    assert.match(result.status.textContent, /Could not open/);
+for (const input of [
+  "http://example.com",
+  "https://user:pass@example.com",
+  "chrome://extensions",
+  undefined,
+  "https://example.com/" + "x".repeat(2048),
+  "https://192.168.1.2/admin",
+]) {
+  test("rejects invalid or local link " + String(input).slice(0, 30), () => {
+    assert.throws(() => pure.cleanListingUrl(input));
   });
 }
+test("only normalized draft details are transferred in fragment", () => {
+  const target = new URL(
+    pure.reviewUrl("https://example.com/offer?tracking=secret", {
+      title: "  BMW  wheels ",
+      currency: "eur",
+      price: "99,99",
+      shipping: "0",
+      note: "secret",
+    }),
+  );
+  assert.equal(target.origin, "https://capcar.dev");
+  assert.equal(target.pathname, "/marketplace");
+  assert.equal(target.search, "?view=saved");
+  assert.deepEqual(
+    Object.fromEntries(new URLSearchParams(target.hash.slice(1))),
+    {
+      offer: "https://example.com/offer",
+      title: "BMW wheels",
+      currency: "EUR",
+      price: "99.99",
+      shipping: "0",
+    },
+  );
+});
+test("never sends prices with unknown currency or invalid amounts", () => {
+  for (const fields of [
+    { price: "100", currency: "JPY" },
+    { price: "1.000,00", currency: "EUR" },
+    { price: "-1", currency: "EUR" },
+    { price: "1000001", currency: "EUR" },
+  ]) {
+    assert.equal(
+      new URLSearchParams(
+        new URL(pure.reviewUrl("https://example.com/a", fields)).hash.slice(1),
+      ).has("price"),
+      false,
+    );
+  }
+});
+test("comparison sends only the selected search title", () => {
+  const target = new URL(pure.comparisonUrl("  BMW  E90 & alloy wheels "));
+  assert.equal(target.origin, "https://capcar.dev");
+  assert.equal(target.searchParams.get("view"), "offers");
+  assert.equal(target.searchParams.get("q"), "BMW E90 & alloy wheels");
+  assert.equal(pure.comparisonUrl("ab"), "");
+});
+function metadata(nodes, tags = {}, title = "Fallback") {
+  const ctx = context({
+    location: { href: "https://example.com/offer" },
+    document: {
+      title,
+      querySelectorAll: () => nodes.map((textContent) => ({ textContent })),
+      querySelector: (selector) => {
+        const name = selector.match(/"([^"]+)"/)?.[1];
+        return tags[name] ? { getAttribute: () => tags[name] } : null;
+      },
+    },
+  });
+  return ctx.readListingMetadata();
+}
+const product = (offers) =>
+  JSON.stringify({ "@type": "Product", name: "BMW E90 wheels", offers });
+test("reads a single product JSON-LD quote", () => {
+  const result = metadata([
+    product({ "@type": "Offer", price: 299.99, priceCurrency: "EUR" }),
+  ]);
+  assert.equal(result.title, "BMW E90 wheels");
+  assert.equal(result.price, "299.99");
+  assert.equal(result.currency, "EUR");
+});
+test("reads nested car and structured meta fallback", () => {
+  const result = metadata([
+    JSON.stringify({
+      "@graph": [
+        {
+          "@type": "Car",
+          name: "BMW 318i",
+          offers: { "@type": "Offer", price: "4200", priceCurrency: "EUR" },
+        },
+      ],
+    }),
+  ]);
+  assert.equal(result.price, "4200");
+  const fallback = metadata(["bad JSON"], {
+    "og:title": "BMW seat",
+    price: "170",
+    priceCurrency: "EUR",
+  });
+  assert.equal(fallback.title, "BMW seat");
+  assert.equal(fallback.price, "170");
+  assert.equal(fallback.currency, "EUR");
+});
+test("does not accept multi-offer, aggregate or unrelated mixed metadata", () => {
+  const meta = {
+    "product:price:amount": "100",
+    "product:price:currency": "EUR",
+  };
+  for (const nodes of [
+    [
+      product([
+        { price: 100, priceCurrency: "EUR" },
+        { price: 200, priceCurrency: "EUR" },
+      ]),
+    ],
+    [
+      product({
+        "@type": "AggregateOffer",
+        lowPrice: 100,
+        highPrice: 200,
+        price: 100,
+      }),
+    ],
+    [product({ price: 100 }), product({ price: 200 })],
+  ])
+    assert.equal(metadata(nodes, meta).price, "");
+  assert.equal(
+    metadata([], { "product:price:amount": "100", "og:price:currency": "EUR" })
+      .price,
+    "",
+  );
+});
+async function popupHarness(
+  url = "https://example.com/offer?tracking=1",
+  data = {},
+  account = {},
+) {
+  let opened,
+    closed = false,
+    activeUrl = url,
+    scriptCalls = 0;
+  const requests = [];
+  const storage = {
+    ...(account.token ? { capcarClipperToken: account.token } : {}),
+  };
+  const elements = new Map();
+  function el(id) {
+    if (!elements.has(id))
+      elements.set(id, {
+        value: "",
+        textContent: "",
+        disabled: true,
+        handler: {},
+        children: [],
+        append(...nodes) {
+          this.children.push(...nodes);
+        },
+        replaceChildren() {
+          this.children = [];
+        },
+        addEventListener(event, fn) {
+          this.handler[event] = fn;
+        },
+      });
+    return elements.get(id);
+  }
+  const ctx = context({
+    AbortSignal,
+    document: {
+      getElementById: el,
+      createElement: (tag) => ({
+        tag,
+        children: [],
+        append(...nodes) {
+          this.children.push(...nodes);
+        },
+      }),
+    },
+    fetch: async (url, options) => {
+      requests.push({ url, options });
+      return account.fetch
+        ? account.fetch(url, options)
+        : new Response(
+            JSON.stringify(
+              url.endsWith("/save")
+                ? { saved: true }
+                : url.endsWith("/compare")
+                  ? {
+                      live: [
+                        {
+                          title: "eBay wheels",
+                          url: "https://www.ebay.de/itm/123",
+                          price: 250,
+                          currency: "EUR",
+                          shipping: 10,
+                          retailer: "eBay",
+                        },
+                      ],
+                      saved: [
+                        {
+                          entry: {
+                            title: "Kleinanzeigen wheels",
+                            url: "https://www.kleinanzeigen.de/s-anzeige/wheels/123-1-2",
+                            price: 200,
+                            currency: "EUR",
+                            shipping: null,
+                            retailer: "Kleinanzeigen",
+                          },
+                        },
+                      ],
+                      liveStatus: "live",
+                      providers: [],
+                    }
+                  : { connected: true },
+            ),
+            { status: 200 },
+          );
+    },
+    chrome: {
+      storage: {
+        local: {
+          get: async () => ({ ...storage }),
+          set: async (data) => Object.assign(storage, data),
+          remove: async (key) => {
+            delete storage[key];
+          },
+          setAccessLevel: async () => {},
+        },
+      },
+      tabs: {
+        query: async () => [{ id: 7, url: activeUrl }],
+        create: async ({ url }) => {
+          opened = new URL(url);
+        },
+      },
+      scripting: {
+        executeScript: async () => {
+          scriptCalls++;
+          if (data.fail) throw Error();
+          return [{ result: { url, ...data } }];
+        },
+      },
+    },
+    window: {
+      close: () => {
+        closed = true;
+      },
+    },
+  });
+  vm.runInContext(popup, ctx);
+  await new Promise(setImmediate);
+  return {
+    el,
+    requests,
+    storage,
+    connect: () => el("connect").handler.click(),
+    disconnect: () => el("disconnect").handler.click(),
+    submit: () => el("offer-form").handler.submit({ preventDefault() {} }),
+    read: () => el("read").handler.click(),
+    compare: () => el("compare").handler.click(),
+    setUrl: (url) => {
+      activeUrl = url;
+    },
+    opened: () => opened,
+    closed: () => closed,
+    scriptCalls: () => scriptCalls,
+  };
+}
+test("popup reads only on click and hands draft off to CapCar", async () => {
+  const h = await popupHarness(undefined, {
+    title: "BMW wheels",
+    price: "199.90",
+    currency: "EUR",
+  });
+  assert.equal(h.scriptCalls(), 0);
+  assert.equal(h.el("review").disabled, false);
+  await h.read();
+  assert.equal(h.scriptCalls(), 1);
+  assert.equal(h.el("title").value, "BMW wheels");
+  assert.equal(h.el("price").value, "199.90");
+  h.el("shipping").value = "10";
+  h.el("shipping").handler.input();
+  assert.match(h.el("total").textContent, /209\.90/);
+  await h.submit();
+  assert.equal(h.closed(), true);
+  assert.equal(
+    new URLSearchParams(h.opened().hash.slice(1)).get("shipping"),
+    "10",
+  );
+});
+test("manual fallback survives a denied extraction and rejects a changed page", async () => {
+  const h = await popupHarness(undefined, { fail: true });
+  await h.read();
+  assert.match(h.el("status").textContent, /manually/);
+  assert.equal(h.el("review").disabled, false);
+  h.setUrl("https://example.com/another");
+  await h.submit();
+  assert.equal(h.opened(), undefined);
+  assert.equal(h.el("review").disabled, false);
+});
+test("popup comparison opens a search without saving the offer", async () => {
+  const h = await popupHarness();
+  h.el("title").value = "BMW E90 brakes";
+  h.el("title").handler.input();
+  await h.compare();
+  assert.equal(h.opened().searchParams.get("q"), "BMW E90 brakes");
+  assert.equal(h.opened().hash, "");
+});
+
+const accountToken = "cc_" + "a".repeat(43);
+test("connected user saves directly without opening a tab", async () => {
+  const h = await popupHarness(
+    undefined,
+    { title: "BMW wheels", price: "299.99", currency: "EUR" },
+    { token: accountToken },
+  );
+  await h.read();
+  await h.submit();
+  assert.equal(h.opened(), undefined);
+  assert.equal(h.closed(), false);
+  const req = h.requests.find((r) => r.url.endsWith("/save"));
+  assert.equal(req.options.headers.Authorization, "Bearer " + accountToken);
+  assert.equal(req.options.credentials, "omit");
+  assert.equal(JSON.parse(req.options.body).price, "299.99");
+  assert.match(h.el("status").textContent, /Saved to your CapCar account/);
+});
+test("connects a scoped code and clears it only after revocation", async () => {
+  const h = await popupHarness();
+  h.el("token").value = accountToken;
+  await h.connect();
+  assert.equal(h.storage.capcarClipperToken, accountToken);
+  assert.equal(h.el("token").value, "");
+  await h.disconnect();
+  assert.equal(h.storage.capcarClipperToken, undefined);
+  assert.equal(h.requests.at(-1).options.method, "DELETE");
+});
+test("connected comparison renders live and private captured observations without redirect", async () => {
+  const h = await popupHarness(undefined, {}, { token: accountToken });
+  h.el("title").value = "BMW wheels";
+  await h.compare();
+  assert.equal(h.opened(), undefined);
+  assert.equal(h.el("comparison-results").hidden, false);
+  assert.ok(
+    h
+      .el("matches")
+      .children.some((item) => item.textContent === "Your saved observations"),
+  );
+  assert.ok(
+    h
+      .el("matches")
+      .children.some((item) =>
+        item.children?.some(
+          (child) => child.textContent === "Kleinanzeigen wheels",
+        ),
+      ),
+  );
+  assert.equal(JSON.parse(h.requests.at(-1).options.body).query, "BMW wheels");
+});
+test("expired token falls back to disconnected mode", async () => {
+  const h = await popupHarness(
+    undefined,
+    {},
+    {
+      token: accountToken,
+      fetch: async () =>
+        new Response(JSON.stringify({ error: "Expired" }), { status: 401 }),
+    },
+  );
+  assert.equal(h.storage.capcarClipperToken, undefined);
+  assert.equal(h.el("account-badge").textContent, "NOT CONNECTED");
+});
+test("identifies known and unknown retailer domains without guessing affiliation", () => {
+  assert.equal(pure.marketplaceLabel("www.kleinanzeigen.de"), "Kleinanzeigen");
+  assert.equal(pure.marketplaceLabel("suchen.mobile.de"), "mobile.de");
+  assert.equal(pure.marketplaceLabel("www.autoscout24.de"), "AutoScout24");
+  assert.equal(pure.marketplaceLabel("www.amazon.de"), "Amazon");
+  assert.equal(pure.marketplaceLabel("www.autodoc.de"), "AUTODOC");
+  assert.equal(
+    pure.marketplaceLabel("ebay.de.example.com"),
+    "ebay.de.example.com",
+  );
+});

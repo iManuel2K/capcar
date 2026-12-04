@@ -10,9 +10,9 @@ import {
   ebayOfferIdentity,
   exactOfferResponseSchema,
   retailRequestSchema,
-  safeRetailUrl,
   type RetailRequest,
 } from "@/features/retail/retail-contracts";
+import { parseClipperFragment } from "@/features/retail/clipper-import";
 import {
   actionClass,
   fieldClass,
@@ -31,14 +31,21 @@ export function ManualOfferImport({
   const [shipping, setShipping] = useState("");
   const [state, setState] = useState("");
   const [checking, setChecking] = useState(false);
+  const [clipped, setClipped] = useState(false);
   const ebay = ebayOfferIdentity(url.trim());
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
-      const fragment = new URLSearchParams(location.hash.slice(1));
-      const imported = fragment.get("offer");
-      if (imported === null) return;
-      if (imported.length <= 2048 && safeRetailUrl(imported)) setUrl(imported);
+      if (!new URLSearchParams(location.hash.slice(1)).has("offer")) return;
+      const draft = parseClipperFragment(location.hash);
+      if (draft) {
+        setUrl(draft.url);
+        setTitle(draft.title);
+        setPrice(draft.price);
+        setCurrency(draft.currency || "EUR");
+        setShipping(draft.shipping);
+        setClipped(true);
+      }
       history.replaceState(
         history.state,
         "",
@@ -119,6 +126,14 @@ export function ManualOfferImport({
       <p className="text-muted-foreground text-sm leading-6">
         {t("importHelp")}
       </p>
+      {clipped && (
+        <p
+          role="status"
+          className="border-primary/30 bg-primary/10 text-foreground rounded-xl border p-3 text-sm"
+        >
+          {t("extensionImported")}
+        </p>
+      )}
       <form onSubmit={saveManual} className="grid gap-3 sm:grid-cols-2">
         <label className="sm:col-span-2">
           {t("listingUrl")}

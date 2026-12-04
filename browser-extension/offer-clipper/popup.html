@@ -1,18 +1,152 @@
 <!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>CapCar Offer Clipper</title>
-  <link href="popup.css" rel="stylesheet">
-  <script src="popup.js" defer></script>
-</head>
-<body>
-  <main>
-    <h1>Save an offer</h1>
-    <p>Open a public listing in CapCar. Review its link and price before saving. Avoid private or account-only links.</p>
-    <button id="review" type="button">Review in CapCar</button>
-    <p id="status" role="status"></p>
-  </main>
-</body>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>CapCar Offer Clipper</title>
+    <link href="popup.css" rel="stylesheet" />
+    <script src="clipper.js" defer></script>
+    <script src="popup.js" defer></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <img src="icons/icon-48.png" alt="" width="40" height="40" />
+        <div>
+          <span class="eyebrow">CAPCAR / MARKETPLACE</span>
+          <h1>Offer Clipper</h1>
+        </div>
+        <span class="beta">BETA</span>
+      </header>
+      <section class="account">
+        <div class="account-heading">
+          <span class="eyebrow">PRIVATE CAPCAR ACCOUNT</span
+          ><span id="account-badge" class="beta">NOT CONNECTED</span>
+        </div>
+        <p id="account-status" role="status">
+          Connect once to save offers without leaving the listing.
+        </p>
+        <details id="connect-details">
+          <summary>Connect account</summary>
+          <p class="note">
+            Open CapCar, sign in and create a private connection code in Saved
+            Offers. Paste it below. Do not share the code.
+          </p>
+          <a
+            href="https://capcar.dev/marketplace?view=saved#clipper-account"
+            target="_blank"
+            rel="noopener noreferrer"
+            >Get connection code ↗</a
+          >
+          <label
+            >Connection code<input
+              id="token"
+              type="password"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="cc_…"
+              maxlength="46"
+          /></label>
+          <button id="connect" type="button" class="secondary">
+            Connect securely
+          </button>
+        </details>
+        <button id="disconnect" type="button" class="secondary" hidden>
+          Disconnect account
+        </button>
+      </section>
+      <section class="listing">
+        <span class="eyebrow">CURRENT PAGE</span>
+        <p id="source">Checking the active tab…</p>
+        <button id="read" class="secondary" type="button" disabled>
+          Read listing details
+        </button>
+        <p id="status" role="status" aria-live="polite">
+          Use only public listings. Read details locally or enter them yourself.
+        </p>
+      </section>
+      <form id="offer-form">
+        <label
+          >Listing title<input
+            id="title"
+            maxlength="200"
+            placeholder="e.g. E90 alloy wheels"
+        /></label>
+        <div class="fields">
+          <label
+            >Item price<input
+              id="price"
+              inputmode="decimal"
+              maxlength="10"
+              placeholder="Unknown"
+          /></label>
+          <label
+            >Currency<select id="currency">
+              <option value="">Choose</option>
+              <option>EUR</option>
+              <option>GBP</option>
+              <option>USD</option>
+            </select></label
+          >
+        </div>
+        <label
+          >Shipping (optional)<input
+            id="shipping"
+            inputmode="decimal"
+            maxlength="10"
+            placeholder="Unknown"
+        /></label>
+        <div class="total">
+          <div>
+            <span class="eyebrow">OFFER TOTAL</span>
+            <p id="total-note">Enter a price to estimate the total</p>
+          </div>
+          <strong id="total">—</strong>
+        </div>
+        <button id="review" type="submit" disabled>
+          Review &amp; save in CapCar <span aria-hidden="true">↗</span>
+        </button>
+        <button id="web-review" class="secondary" type="button" hidden>
+          Review on CapCar website ↗
+        </button>
+        <button id="compare" class="secondary" type="button" disabled>
+          Compare similar listings
+        </button>
+      </form>
+      <section
+        id="comparison-results"
+        class="comparison"
+        hidden
+        aria-label="Comparison results"
+      >
+        <h2>Compare offers</h2>
+        <p id="compare-status" role="status">Results will appear here.</p>
+        <div id="matches"></div>
+        <a
+          id="compare-web"
+          href="https://capcar.dev/marketplace?view=offers"
+          target="_blank"
+          rel="noopener noreferrer"
+          >Full Marketplace search ↗</a
+        >
+      </section>
+      <p class="note">
+        Check detected prices and shipping before saving. The extension does not
+        verify fitment or monitor listings in the background.
+      </p>
+      <footer>
+        <a
+          href="https://capcar.dev/marketplace?view=saved"
+          target="_blank"
+          rel="noopener noreferrer"
+          >Saved offers ↗</a
+        ><a
+          href="https://capcar.dev/extensions/offer-clipper-privacy.html"
+          target="_blank"
+          rel="noopener noreferrer"
+          >Privacy</a
+        >
+      </footer>
+    </main>
+  </body>
 </html>

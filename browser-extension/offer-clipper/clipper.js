@@ -1,0 +1,174 @@
+// Local, bounded metadata reading. No network access or page-wide scraping.
+/* eslint-disable @typescript-eslint/no-unused-vars -- Helpers are used by the following classic script, popup.js. */
+function cleanListingUrl(value) {
+  const url = new URL(value);
+  if (
+    url.protocol !== "https:" ||
+    url.username ||
+    url.password ||
+    url.href.length > 2048 ||
+    !url.hostname.includes(".") ||
+    url.hostname.endsWith(".local") ||
+    /^(127\.|10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.)/.test(
+      url.hostname,
+    )
+  )
+    throw new Error("Open a public HTTPS listing first.");
+  const variant = url.searchParams.get("var");
+  url.search = "";
+  url.hash = "";
+  if (
+    /^(www\.)?ebay\.(de|com|co\.uk|fr|it|es|at|nl|be)$/.test(url.hostname) &&
+    variant &&
+    /^\d{1,20}$/.test(variant)
+  )
+    url.searchParams.set("var", variant);
+  return url.href;
+}
+function marketplaceLabel(hostname) {
+  const host = hostname.toLowerCase().replace(/^www\./, "");
+  if (/^ebay\.(de|com|co\.uk|fr|it|es|at|nl|be)$/.test(host)) return "eBay";
+  if (host === "kleinanzeigen.de") return "Kleinanzeigen";
+  if (host === "mobile.de" || host.endsWith(".mobile.de")) return "mobile.de";
+  if (/^autoscout24\.(de|com|at|fr|it|es|nl|be|ch)$/.test(host))
+    return "AutoScout24";
+  if (/^amazon\.(de|com|co\.uk|fr|it|es|nl|be)$/.test(host)) return "Amazon";
+  if (/^(autodoc|autoteiledirekt)\.(de|com|co\.uk|fr|it|es)$/.test(host))
+    return "AUTODOC";
+  return host;
+}
+function normalizeAmount(value) {
+  const text = String(value ?? "").trim();
+  if (
+    !/^\d{1,7}([.,]\d{1,2})?$/.test(text) ||
+    Number(text.replace(",", ".")) > 1e6
+  )
+    return "";
+  return text.replace(",", ".");
+}
+function normalizeCurrency(value) {
+  const currency = String(value ?? "")
+    .trim()
+    .toUpperCase();
+  return ["EUR", "GBP", "USD"].includes(currency) ? currency : "";
+}
+function normalizedTitle(value) {
+  return typeof value === "string"
+    ? value.replace(/\s+/g, " ").trim().slice(0, 200)
+    : "";
+}
+function comparisonUrl(title) {
+  const query = normalizedTitle(title).slice(0, 80);
+  if (query.length < 3) return "";
+  const target = new URL("https://capcar.dev/marketplace?view=offers");
+  target.searchParams.set("q", query);
+  return target.href;
+}
+function reviewUrl(listing, fields) {
+  const target = new URL("https://capcar.dev/marketplace?view=saved");
+  const params = new URLSearchParams({ offer: cleanListingUrl(listing) });
+  const title = normalizedTitle(fields.title);
+  const currency = normalizeCurrency(fields.currency);
+  if (title) params.set("title", title);
+  if (currency) {
+    params.set("currency", currency);
+    for (const key of ["price", "shipping"]) {
+      const value = normalizeAmount(fields[key]);
+      if (value) params.set(key, value);
+    }
+  }
+  target.hash = params.toString();
+  return target.href;
+}
+// This function is serialized by chrome.scripting and must be self-contained.
+function readListingMetadata() {
+  const meta = (name) =>
+    document
+      .querySelector(
+        'meta[property="' +
+          name +
+          '"],meta[name="' +
+          name +
+          '"],meta[itemprop="' +
+          name +
+          '"]',
+      )
+      ?.getAttribute("content") || "";
+  const types = (value, expected) =>
+    (Array.isArray(value) ? value : [value]).some(
+      (type) =>
+        typeof type === "string" &&
+        (type === expected || type.endsWith("/" + expected)),
+    );
+  const products = [];
+  let visited = 0;
+  function visit(value, depth = 0) {
+    if (!value || typeof value !== "object" || depth > 8 || ++visited > 200)
+      return;
+    if (Array.isArray(value)) {
+      for (const entry of value.slice(0, 40)) visit(entry, depth + 1);
+    } else {
+      if (
+        types(value["@type"], "Product") ||
+        types(value["@type"], "Vehicle") ||
+        types(value["@type"], "Car")
+      )
+        products.push(value);
+      if (value["@graph"]) visit(value["@graph"], depth + 1);
+      if (value.mainEntity) visit(value.mainEntity, depth + 1);
+    }
+  }
+  for (const node of Array.from(
+    document.querySelectorAll('script[type="application/ld+json"]'),
+  ).slice(0, 20)) {
+    const text = node.textContent || "";
+    if (text.length > 200000) continue;
+    try {
+      visit(JSON.parse(text));
+    } catch {
+      /* unavailable metadata */
+    }
+  }
+  const product = products.length === 1 ? products[0] : null;
+  const offers = Array.isArray(product?.offers)
+    ? product.offers
+    : product?.offers
+      ? [product.offers]
+      : [];
+  const offer =
+    offers.length === 1 && !types(offers[0]?.["@type"], "AggregateOffer")
+      ? offers[0]
+      : null;
+  // Never treat a range, several product offers, or a guessed currency as an exact quote.
+  const singleQuote =
+    products.length <= 1 &&
+    offers.length <= 1 &&
+    !types(offers[0]?.["@type"], "AggregateOffer");
+  const pairs = [
+    [meta("product:price:amount"), meta("product:price:currency")],
+    [meta("og:price:amount"), meta("og:price:currency")],
+    [meta("price"), meta("priceCurrency")],
+  ];
+  const microPrice =
+    document.querySelector('[itemprop="price"]')?.getAttribute("content") || "";
+  if (microPrice && meta("priceCurrency"))
+    pairs.push([microPrice, meta("priceCurrency")]);
+  const fallback = singleQuote
+    ? pairs.find(([price, currency]) => price && currency)
+    : null;
+  const price = offer?.price ?? fallback?.[0] ?? "";
+  const currency =
+    offer?.price != null ? offer.priceCurrency : (fallback?.[1] ?? "");
+  return {
+    url: location.href,
+    title:
+      typeof product?.name === "string"
+        ? product.name.slice(0, 200)
+        : (meta("og:title") || document.title || "").slice(0, 200),
+    price:
+      typeof price === "string" || typeof price === "number"
+        ? String(price).slice(0, 20)
+        : "",
+    currency: typeof currency === "string" ? currency.slice(0, 8) : "",
+  };
+}

@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { PackageSearch, Bookmark, Store } from "lucide-react";
+import Image from "next/image";
+import { PackageSearch, Bookmark, Store, Download } from "lucide-react";
 import { RetailSearch } from "@/components/community/retail-search";
 import { PartsBoardProvider } from "@/components/parts/parts-board";
 import { getAuthStatus } from "@/features/auth/auth-config";
@@ -78,22 +79,48 @@ export default async function Page({
           />
         ) : view === "saved" ? (
           <>
-            <PartsBoardProvider tracking garageSyncConfigured={config} />
-            <details className="border-foreground/20 rounded-xl border px-4">
-              <summary className="min-h-11 cursor-pointer py-3 font-medium">
-                {t("extensionTitle")}
-              </summary>
-              <p className="text-muted-foreground max-w-3xl pb-3 text-sm leading-6">
-                {t("extensionHelp")}
-              </p>
+            <section className="space-y-2" aria-label={t("extensionTitle")}>
               <a
                 href="/extensions/capcar-offer-clipper.zip"
                 download
-                className="text-primary inline-flex min-h-11 items-center text-sm underline"
+                className="group border-primary/30 bg-card hover:border-primary focus-visible:outline-primary flex min-h-24 flex-wrap items-center gap-4 rounded-2xl border p-4 transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 sm:flex-nowrap sm:p-5"
               >
-                {t("extensionDownload")}
+                <Image
+                  src="/extensions/offer-clipper-icon.png"
+                  alt=""
+                  width={64}
+                  height={64}
+                  className="size-16 shrink-0 rounded-2xl bg-white"
+                />
+                <div className="min-w-0 flex-1 basis-40">
+                  <p className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
+                    {t("extensionTitle")}
+                  </p>
+                  <p className="text-foreground mt-1 text-lg font-semibold">
+                    CapCar Offer Clipper
+                  </p>
+                  <p className="text-muted-foreground mt-1 text-sm leading-relaxed">
+                    {t("extensionTeaser")}
+                  </p>
+                </div>
+                <span className="bg-primary text-primary-foreground flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold sm:w-auto">
+                  <Download size={18} aria-hidden="true" />
+                  {t("extensionDownload")}
+                </span>
               </a>
-            </details>
+              <details className="text-muted-foreground rounded-xl px-2 text-sm">
+                <summary className="text-primary min-h-11 cursor-pointer py-3 font-medium">
+                  {t("extensionSetup")}
+                </summary>
+                <p className="max-w-3xl pb-3 leading-6">{t("extensionHelp")}</p>
+              </details>
+            </section>
+            <PartsBoardProvider
+              key={user?.id ?? "guest"}
+              tracking
+              garageSyncConfigured={config}
+              signedIn={Boolean(user)}
+            />
           </>
         ) : (
           <>
