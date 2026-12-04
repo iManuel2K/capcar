@@ -450,3 +450,31 @@ test("price risk is based on sufficient comparable currency observations, not fr
   assert.equal(pure.priceComparisonHint(30, "USD", items), "");
   assert.equal(pure.priceComparisonHint(30, "EUR", items.slice(0, 3)), "");
 });
+
+test("exact eBay item is read on open and only explicitly saved by its cleaned URL", async () => {
+  const h = await popupHarness(
+    "https://www.ebay.com/itm/178441887780?tracking=1",
+    { title: "BMW 7 Series i7 X3 wheels", price: "2997.00", currency: "EUR" },
+    { token: accountToken },
+  );
+  assert.equal(h.scriptCalls(), 1);
+  assert.equal(h.el("title").value, "BMW 7 Series i7 X3 wheels");
+  assert.equal(
+    h.requests.filter(
+      (r) => r.url.endsWith("/save") || r.url.endsWith("/compare"),
+    ).length,
+    0,
+  );
+  await h.submit();
+  const req = h.requests.find((r) => r.url.endsWith("/save"));
+  assert.equal(
+    JSON.parse(req.options.body).url,
+    "https://www.ebay.com/itm/178441887780",
+  );
+  await h.compare();
+  assert.equal(
+    JSON.parse(h.requests.find((r) => r.url.endsWith("/compare")).options.body)
+      .query,
+    "BMW 7 Series i7 X3 wheels",
+  );
+});

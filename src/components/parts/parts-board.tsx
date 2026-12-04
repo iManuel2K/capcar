@@ -62,6 +62,7 @@ export function PartsBoardProvider({
 }) {
   const t = useTranslations("Expansion");
   const retail = useTranslations("Retail");
+  const lens = useTranslations("PartsLens");
   const tools = useTranslations("MarketplaceTools");
   const [wishlistOffer, setWishlistOffer] = useState<BoardEntry>();
   const [sourceFilter, setSourceFilter] = useState("all");
@@ -362,6 +363,14 @@ export function PartsBoardProvider({
                     >
                       {retail("view")}
                     </a>
+                    {tracking && (
+                      <a
+                        href={`/marketplace?view=offers&q=${encodeURIComponent(entry.title.slice(0, 80))}`}
+                        className={`${actionClass} inline-flex items-center`}
+                      >
+                        {lens("find")}
+                      </a>
+                    )}
                     {tracking && (
                       <button
                         type="button"

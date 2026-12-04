@@ -23,9 +23,11 @@ function setAccount() {
   $("disconnect").hidden = !token;
   $("web-review").hidden = !token;
   review.textContent = token
-    ? "Save to my account"
-    : "Review & save in CapCar ↗";
-  compare.textContent = token ? "Compare offers here" : "Compare in CapCar ↗";
+    ? "Save exact listing to CapCar"
+    : "Review exact listing in CapCar ↗";
+  compare.textContent = token
+    ? "Find similar offers"
+    : "Find similar in CapCar ↗";
   $("workspace-tools").hidden = !token;
   if (!token) {
     $("workspace-content").hidden = true;
@@ -172,6 +174,13 @@ async function init() {
     review.disabled = false;
     status.textContent = "Read public listing details or enter them manually.";
     amountPreview();
+    // Opening the extension grants temporary access; auto-read only exact public eBay item pages.
+    if (
+      /^(www\.)?ebay\.(de|com|co\.uk|fr|it|es|at|nl|be)$/.test(host) &&
+      /^\/itm\/(?:[^/]+\/)?\d{1,20}\/?$/.test(new URL(listing).pathname) &&
+      !tab.incognito
+    )
+      void readCurrentListing();
   } catch {
     $("source").textContent = "No supported public page";
     status.textContent =
@@ -182,7 +191,7 @@ async function init() {
     !chrome.sidePanel?.open || !Number.isInteger(windowId);
   void initAccount();
 }
-read.addEventListener("click", async () => {
+async function readCurrentListing() {
   read.disabled = true;
   status.textContent = "Reading public listing metadata…";
   try {
@@ -193,6 +202,8 @@ read.addEventListener("click", async () => {
     const current = cleanListingUrl(active?.url);
     if (active.id !== tabId || active.url !== initialUrl) {
       for (const el of Object.values(fields)) el.value = "";
+      $("search-query").value = "";
+      $("comparison-results").hidden = true;
       listing = current;
       tabId = active.id;
       initialUrl = active.url;
@@ -234,7 +245,8 @@ read.addEventListener("click", async () => {
   } finally {
     read.disabled = false;
   }
-});
+}
+read.addEventListener("click", readCurrentListing);
 async function draftValues(requireComplete = false) {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   if (
@@ -277,7 +289,7 @@ async function submit(forceWebsite = false) {
       if (result.saved !== true) throw Error("The offer was not saved.");
       status.textContent =
         "Saved to your CapCar account. You can continue shopping or open Saved Offers.";
-      review.textContent = "Saved ✓ · save again to update";
+      review.textContent = "Saved exact listing ✓";
       window.dispatchEvent?.(
         new CustomEvent("clipper-saved", { detail: result.key }),
       );
@@ -287,6 +299,11 @@ async function submit(forceWebsite = false) {
     }
   } catch (error) {
     status.textContent = error.message || "Could not save. Try again.";
+    if (
+      !normalizeAmount(fields.price.value) ||
+      !normalizeCurrency(fields.currency.value)
+    )
+      $("offer-details").open = true;
   } finally {
     review.disabled = false;
   }
@@ -451,6 +468,16 @@ function renderComparison(result) {
     "Germany delivery market. Match and checkout total not verified. Saved prices are historical.";
 }
 compare.addEventListener("click", async () => {
+  if (!$("search-query").value && listing) {
+    const [active] = await chrome.tabs.query({
+      active: true,
+      currentWindow: true,
+    });
+    if (active?.id !== tabId || active?.url !== initialUrl) {
+      status.textContent = "Page changed. Read / refresh the listing first.";
+      return;
+    }
+  }
   const query = normalizedTitle(
     $("search-query").value || fields.title.value,
   ).slice(0, 80);

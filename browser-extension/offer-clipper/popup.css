@@ -82,6 +82,7 @@ label {
   min-width: 0;
 }
 input,
+textarea,
 select {
   font:
     14px/1.4 system-ui,
@@ -141,7 +142,7 @@ button:disabled {
   opacity: 0.55;
   cursor: default;
 }
-:where(button, input, select, a):focus-visible {
+:where(button, input, textarea, select, a, summary):focus-visible {
   outline: 2px solid #fff;
   outline-offset: 3px;
 }
@@ -356,4 +357,40 @@ body.panel #side-panel {
 #lens-crop input {
   min-width: 0;
   width: 100%;
+}
+
+/* The exact listing is the first and only expanded workflow. */
+.compact-details summary,
+.assistant-tools > summary {
+  min-height: 44px;
+  cursor: pointer;
+  display: list-item;
+  padding: 12px 0;
+  color: #a7ceff;
+}
+.compact-details[open] > :not(summary) {
+  margin-bottom: 10px;
+}
+.compact-details {
+  border-top: 1px solid #455870;
+}
+.listing #title {
+  resize: vertical;
+  overflow-wrap: anywhere;
+  font-size: 15px;
+  font-weight: 650;
+}
+.listing #saved-link {
+  justify-content: center;
+}
+.account summary.account-heading {
+  justify-content: space-between;
+  gap: 8px;
+  text-decoration: none;
+}
+.account summary.account-heading::before {
+  content: "▸";
+}
+.account[open] summary.account-heading::before {
+  content: "▾";
 }
