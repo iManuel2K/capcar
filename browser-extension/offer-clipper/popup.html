@@ -19,7 +19,7 @@
           <h1>CapCar</h1>
           <span class="header-caption">Offer Clipper</span>
         </div>
-        <span class="version">v1.4</span>
+        <span class="version">v1.5</span>
       </header>
       <nav class="tool-tabs" aria-label="Clipper tools">
         <button
@@ -281,6 +281,50 @@
             <button id="lens-clear" class="quiet" type="button">Clear</button>
           </div>
           <div id="lens-frames" class="lens-frames"></div>
+          <details id="lens-visual" class="compact-details">
+            <summary>Search by image</summary>
+            <p class="note">
+              Direct image matches on eBay Germany. No AI scan required.
+            </p>
+            <label
+              >Selected image<select id="lens-visual-frame"></select
+            ></label>
+            <label class="check"
+              ><input id="lens-visual-consent" type="checkbox" />I have
+              permission to send this image to eBay and removed private
+              details.</label
+            >
+            <button
+              id="lens-visual-run"
+              type="button"
+              class="secondary"
+              disabled
+            >
+              Search eBay by image
+            </button>
+            <p
+              id="lens-visual-status"
+              class="note"
+              role="status"
+              aria-live="polite"
+            ></p>
+            <div id="lens-visual-results"></div>
+            <p class="note">
+              For wider web matches, download the image and upload it into
+              Google Lens. No automatic upload.
+            </p>
+            <div class="capture-actions">
+              <a id="lens-visual-download" download="capcar-part.jpg"
+                >Download image</a
+              >
+              <a
+                href="https://images.google.com/"
+                target="_blank"
+                rel="noopener noreferrer"
+                >Google Lens ↗</a
+              >
+            </div>
+          </details>
           <label
             >Target car (optional)<input
               id="lens-target"

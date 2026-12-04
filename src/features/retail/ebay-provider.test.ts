@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { searchEbay } from "./ebay-provider";
+import { searchEbay, searchEbayImage } from "./ebay-provider";
 import {
   ebaySearchUrl,
   safeEbayUrl,
@@ -240,4 +240,55 @@ describe("live retailer adapter", () => {
       request.mock.calls.filter(([url]) => String(url).includes("oauth2")),
     ).toHaveLength(2);
   });
+});
+
+it("searches by image directly through the eBay Germany POST endpoint and preserves visual result order", async () => {
+  const offer = {
+    itemId: "match-1",
+    title: "Multi-spoke wheel",
+    price: { value: "220", currency: "EUR" },
+    itemWebUrl: "https://www.ebay.de/itm/123",
+    image: { imageUrl: "https://i.ebayimg.com/images/g/test/s-l500.jpg" },
+  };
+  const fetcher = vi
+    .fn()
+    .mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          itemSummaries: [
+            offer,
+            {
+              ...offer,
+              itemId: "match-2",
+              price: { value: "100", currency: "EUR" },
+            },
+            {
+              ...offer,
+              itemId: "unsafe",
+              itemWebUrl: "https://example.com/evil",
+            },
+          ],
+        }),
+      ),
+    );
+  const result = await searchEbayImage(
+    "synthetic-base64",
+    { CAPCAR_EBAY_ACCESS_TOKEN: "test-only" },
+    fetcher,
+  );
+  const [url, options] = fetcher.mock.calls[0];
+  expect(new URL(String(url)).pathname).toBe(
+    "/buy/browse/v1/item_summary/search_by_image",
+  );
+  expect(new URL(String(url)).searchParams.has("q")).toBe(false);
+  expect(new URL(String(url)).searchParams.has("sort")).toBe(false);
+  expect(new URL(String(url)).searchParams.get("filter")).toContain(
+    "deliveryCountry:DE",
+  );
+  expect(options.method).toBe("POST");
+  expect(options.headers["X-EBAY-C-MARKETPLACE-ID"]).toBe("EBAY_DE");
+  expect(JSON.parse(options.body)).toEqual({ image: "synthetic-base64" });
+  expect(result.items.map((x) => x.id)).toEqual(["match-1", "match-2"]);
+  expect(result.items[0].shipping).toBeNull();
+  expect(result.items[0].vehicleMatch).toBeUndefined();
 });

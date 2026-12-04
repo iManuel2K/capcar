@@ -1,4 +1,4 @@
-/* global $, api, token, workspace, vehicle, textNode, amountPreview, compare, captureLensScreenshot, lensCropRect */
+/* global $, api, token, workspace, vehicle, textNode, amountPreview, compare, captureLensScreenshot, lensCropRect, appendResult */
 (() => {
   const frames = [];
   const video = $("lens-video");
@@ -10,6 +10,7 @@
     capturing = false,
     cancelCapture = false,
     scanning = false,
+    visualBusy = false,
     preparing = false,
     generation = 0;
   const status = $("lens-status");
@@ -27,6 +28,8 @@
     "lens-clear",
     "lens-target",
     "lens-consent",
+    "lens-visual-frame",
+    "lens-visual-consent",
   ];
   const tell = (message) => {
     status.textContent = message;
@@ -39,25 +42,34 @@
       !cropSource || !$("lens-crop").hidden || frames.length >= 4;
     $("lens-cancel").disabled = cancelCapture;
     controls.forEach((id) => {
-      $(id).disabled = scanning || preparing;
+      $(id).disabled = scanning || visualBusy || preparing;
     });
     for (const id of ["lens-capture-tab", "lens-capture-full"])
-      $(id).disabled = scanning || preparing || frames.length >= 4;
-    $("lens-file").disabled = scanning || preparing || frames.length >= 4;
+      $(id).disabled =
+        scanning || visualBusy || preparing || frames.length >= 4;
+    $("lens-file").disabled =
+      scanning || visualBusy || preparing || frames.length >= 4;
     $("lens-frame").disabled =
       scanning ||
+      visualBusy ||
       preparing ||
       frames.length >= 4 ||
       video.readyState < 2 ||
       video.seeking;
     $("lens-crop-add").disabled =
       scanning ||
+      visualBusy ||
       preparing ||
       frames.length >= 4 ||
       !cropSource ||
       !cropPreview;
+    refreshVisualSearch();
     $("lens-scan").disabled =
-      scanning || preparing || !consent.checked || frames.length === 0;
+      scanning ||
+      visualBusy ||
+      preparing ||
+      !consent.checked ||
+      frames.length === 0;
     $("lens-frames").replaceChildren();
     frames.forEach((frame, i) => {
       const item = document.createElement("figure");
@@ -76,7 +88,7 @@
       remove.className = "secondary";
       remove.textContent = "Remove";
       remove.setAttribute("aria-label", "Remove image " + (i + 1));
-      remove.disabled = scanning || preparing;
+      remove.disabled = scanning || visualBusy || preparing;
       remove.addEventListener("click", () => {
         frames.splice(i, 1);
         invalidate();
@@ -86,7 +98,89 @@
       $("lens-frames").append(item);
     });
   }
+  function refreshVisualSearch() {
+    const select = $("lens-visual-frame");
+    const index = Math.min(
+      Math.max(0, Number(select.value) || 0),
+      frames.length - 1,
+    );
+    select.replaceChildren();
+    frames.forEach((_, i) => {
+      const option = document.createElement("option");
+      option.value = String(i);
+      option.textContent = "Image " + (i + 1);
+      select.append(option);
+    });
+    if (index >= 0) select.value = String(index);
+    const image = frames[index]?.image;
+    const dl = $("lens-visual-download");
+    if (image) dl.href = image;
+    else dl.removeAttribute("href");
+    $("lens-visual-run").disabled =
+      visualBusy ||
+      scanning ||
+      visualBusy ||
+      preparing ||
+      !image ||
+      !$("lens-visual-consent").checked;
+  }
+  function resetVisualSearch() {
+    $("lens-visual-consent").checked = false;
+    $("lens-visual-status").textContent = "";
+    $("lens-visual-results").replaceChildren();
+  }
+  $("lens-visual-frame").addEventListener("change", () => {
+    resetVisualSearch();
+    refreshVisualSearch();
+  });
+  $("lens-visual-consent").addEventListener("change", refreshVisualSearch);
+  $("lens-visual-run").addEventListener("click", async () => {
+    const frame = frames[Number($("lens-visual-frame").value)];
+    if (
+      !frame ||
+      visualBusy ||
+      scanning ||
+      visualBusy ||
+      preparing ||
+      !$("lens-visual-consent").checked
+    )
+      return;
+    if (!token) {
+      $("lens-visual-status").textContent =
+        "Connect your CapCar account first.";
+      return;
+    }
+    const credential = token,
+      epoch = generation;
+    visualBusy = true;
+    resetVisualSearch();
+    update();
+    $("lens-visual-status").textContent = "Finding visual matches on eBay…";
+    try {
+      const result = await api("visual-search", "POST", {
+        consent: true,
+        image: frame.image,
+      });
+      if (token !== credential || epoch !== generation) return;
+      const matches = $("lens-visual-results");
+      for (const item of (result.items || []).slice(0, 12))
+        appendResult(matches, item, "Visual match", result.checkedAt);
+      $("lens-visual-status").textContent = (result.items || []).length
+        ? "Visual matches only. Exact identity and fitment are not verified."
+        : "No visual matches found. Try a closer crop or Google Lens.";
+    } catch (error) {
+      if (token === credential && epoch === generation)
+        $("lens-visual-status").textContent =
+          error.message || "Visual search unavailable. Try Google Lens.";
+    } finally {
+      if (token === credential && epoch === generation) {
+        visualBusy = false;
+        update();
+      }
+    }
+  });
   function invalidate() {
+    resetVisualSearch();
     consent.checked = false;
     $("lens-results").replaceChildren();
   }
@@ -187,14 +281,14 @@
       tell(e.message);
     }
     $("lens-crop-add").disabled =
-      scanning || preparing || !cropPreview || frames.length >= 4;
+      scanning || visualBusy || preparing || !cropPreview || frames.length >= 4;
   }
   cropIds.forEach((id) => $(id).addEventListener("input", previewCrop));
   $("lens-crop-reset").addEventListener("click", () =>
     setRect({ x: 0, y: 0, w: 100, h: 100 }),
   );
   $("lens-more-region").addEventListener("click", () => {
-    if (!cropSource || scanning || preparing) return;
+    if (!cropSource || scanning || visualBusy || preparing) return;
     $("lens-crop").hidden = false;
     update();
     $("lens-source-preview").scrollIntoView?.({ block: "nearest" });
@@ -217,7 +311,8 @@
     };
   }
   stage.addEventListener("pointerdown", (e) => {
-    if (!cropSource || scanning || preparing || e.button !== 0) return;
+    if (!cropSource || scanning || visualBusy || preparing || e.button !== 0)
+      return;
     e.preventDefault();
     drag = { pointer: e.pointerId, start: point(e) };
     stage.setPointerCapture?.(e.pointerId);
@@ -248,7 +343,7 @@
     setRect({ x: 0, y: 0, w: 100, h: 100 });
   }
   async function capture(mode) {
-    if (scanning || preparing || frames.length >= 4) return;
+    if (scanning || visualBusy || preparing || frames.length >= 4) return;
     const epoch = generation;
     preparing = true;
     capturing = true;
@@ -315,6 +410,7 @@
       !cropPreview ||
       frames.length >= 4 ||
       scanning ||
+      visualBusy ||
       preparing
     )
       return;
@@ -329,7 +425,7 @@
     );
   });
   async function loadMedia(f) {
-    if (!f || scanning || preparing) return;
+    if (!f || scanning || visualBusy || preparing) return;
     if (frames.length >= 4) {
       tell("Four images selected. Remove one before adding more.");
       return;
@@ -418,7 +514,13 @@
     tell("Your browser could not decode this video."),
   );
   $("lens-frame").addEventListener("click", () => {
-    if (scanning || frames.length >= 4 || video.seeking || video.readyState < 2)
+    if (
+      scanning ||
+      visualBusy ||
+      frames.length >= 4 ||
+      video.seeking ||
+      video.readyState < 2
+    )
       return;
     try {
       video.pause();
@@ -448,6 +550,7 @@
   window.addEventListener("clipper-disconnected", () => {
     generation++;
     scanning = false;
+    visualBusy = false;
     preparing = false;
     capturing = false;
     cancelCapture = true;
@@ -456,7 +559,7 @@
     tell("Connect CapCar before scanning.");
   });
   $("lens-scan").addEventListener("click", async () => {
-    if (scanning || !consent.checked || !frames.length) return;
+    if (scanning || visualBusy || !consent.checked || !frames.length) return;
     if (!token) {
       tell("Connect your CapCar account first.");
       return;

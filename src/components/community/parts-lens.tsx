@@ -5,6 +5,7 @@ import { Camera, ScanLine, Search, ShieldCheck, Images, X } from "lucide-react";
 import Link from "next/link";
 import { actionClass, fieldClass } from "./community-shell";
 import { RetailSearch } from "./retail-search";
+import { PartsLensVisualSearch } from "./parts-lens-visual-search";
 import {
   lensSearchQuery,
   lensResultSchema,
@@ -333,6 +334,9 @@ export function PartsLens({
                   </figure>
                 ))}
               </div>
+              {frames.length > 0 && (
+                <PartsLensVisualSearch owner={owner} frames={frames} />
+              )}
             </section>
             <section className={card}>
               <h3 className="text-lg font-semibold">{t("targetTitle")}</h3>
