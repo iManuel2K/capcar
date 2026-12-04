@@ -16,6 +16,16 @@ let listing,
   token = "",
   busy = false,
   windowId;
+function showClipperView(name) {
+  const lens = name === "lens";
+  $("listing-view").hidden = lens;
+  $("lens-view").hidden = !lens;
+  $("view-listing").setAttribute?.("aria-pressed", String(!lens));
+  $("view-lens").setAttribute?.("aria-pressed", String(lens));
+  if (!lens) window.dispatchEvent?.(new Event("clipper-listing-view"));
+}
+$("view-listing").addEventListener("click", () => showClipperView("listing"));
+$("view-lens").addEventListener("click", () => showClipperView("lens"));
 function setAccount() {
   $("account-badge").textContent = token ? "CONNECTED" : "NOT CONNECTED";
   $("account-badge").classList?.toggle("connected", Boolean(token));
@@ -23,7 +33,7 @@ function setAccount() {
   $("disconnect").hidden = !token;
   $("web-review").hidden = !token;
   review.textContent = token
-    ? "Save exact listing to CapCar"
+    ? "Save exact listing"
     : "Review exact listing in CapCar ↗";
   compare.textContent = token
     ? "Find similar offers"
@@ -172,7 +182,7 @@ async function init() {
     $("source").textContent = marketplaceLabel(host) + " · " + host;
     read.disabled = !Number.isInteger(tabId);
     review.disabled = false;
-    status.textContent = "Read public listing details or enter them manually.";
+    status.textContent = "Refresh to read the listing, or enter its title.";
     amountPreview();
     // Opening the extension grants temporary access; auto-read only exact public eBay item pages.
     if (
@@ -491,6 +501,7 @@ compare.addEventListener("click", async () => {
       window.close();
       return;
     }
+    showClipperView("listing");
     $("comparison-results").hidden = false;
     $("matches").replaceChildren();
     $("compare-web").href = target;

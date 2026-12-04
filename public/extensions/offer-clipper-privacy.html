@@ -28,7 +28,7 @@
     <main>
       <p><a href="https://capcar.dev/">CapCar</a> / Offer Clipper</p>
       <h1>Privacy notice for CapCar Offer Clipper</h1>
-      <p>Version 1.2.0 release candidate · 4 December 2026</p>
+      <p>Version 1.3.0 release candidate · 4 December 2026</p>
       <h2>Current-tab capture</h2>
       <p>
         The extension reads the active public HTTPS URL when opened using
@@ -100,15 +100,20 @@
       <h2>Parts Lens (optional visual scanning)</h2>
       <p>
         Choose local photos, selected video frames, or explicitly capture the
-        visible HTTPS tab. Capture and crop previews remain in the open
-        extension until you explicitly consent and request a scan. Review crops
-        to remove people, plates, and other private content, and only use images
-        you have permission to share. Up to four compressed JPEG previews and
-        optional target vehicle identity (no VIN) are sent via CapCar to your
-        connected AI provider. Full video and audio are not transferred. CapCar
-        does not persist scan images or results; provider retention and usage
-        terms apply. The extension does not capture tabs in the background and
-        does not require access to all websites. The AI may be wrong about a
+        visible area of a permitted public HTTPS tab, or choose full-page
+        capture. Full-page mode temporarily scrolls the active document and
+        stitches up to twelve screen captures locally, then attempts to restore
+        its original position. It does not read private form fields or cookies
+        but the screenshot itself contains visible page pixels; remove private
+        information before submitting. Capture and crop previews remain in the
+        open extension until you explicitly consent and request a scan. Review
+        crops to remove people, plates, and other private content, and only use
+        images you have permission to share. Up to four compressed JPEG previews
+        and optional target vehicle identity (no VIN) are sent via CapCar to
+        your connected AI provider. Full video and audio are not transferred.
+        CapCar does not persist scan images or results; provider retention and
+        usage terms apply. The extension does not capture tabs in the background
+        and does not require access to all websites. The AI may be wrong about a
         part; compatible fitment, stock and prices are not inferred from images.
         A separate requested comparison sends a search phrase and optional
         selected vehicle to authorized retailer services.

@@ -227,16 +227,52 @@ test("Parts Lens sends only a selected crop after consent and clears it on disco
     };
   };
   w.eval(
-    ["clipper.js", "popup.js", "assistant.js", "lens.js"].map(text).join("\n"),
+    ["clipper.js", "popup.js", "assistant.js", "capture.js", "lens.js"]
+      .map(text)
+      .join("\n"),
   );
   const $ = (id) => w.document.getElementById(id);
   await tick();
+  expect($("lens-view").hidden).toBe(true);
+  $("view-lens").click();
+  expect($("listing-view").hidden).toBe(true);
+  expect($("lens-view").hidden).toBe(false);
   $("lens-capture-tab").click();
   await tick();
   expect($("lens-crop").hidden).toBe(false);
+  // Keyboard-operable percentage fallback works and selected preview remains local.
+  $("lens-crop-w").value = "45";
+  $("lens-crop-w").dispatchEvent(new w.Event("input"));
+  expect($("lens-selection").style.width).toBe("45%");
+  const stage = $("lens-source-stage");
+  stage.getBoundingClientRect = () => ({
+    left: 10,
+    top: 20,
+    width: 200,
+    height: 100,
+  });
+  const pointer = (type, x, y) => {
+    const event = new w.MouseEvent(type, {
+      clientX: x,
+      clientY: y,
+      button: 0,
+      bubbles: true,
+      cancelable: true,
+    });
+    Object.defineProperty(event, "pointerId", { value: 1 });
+    stage.dispatchEvent(event);
+  };
+  pointer("pointerdown", 30, 30);
+  pointer("pointermove", 130, 80);
+  pointer("pointerup", 130, 80);
+  expect($("lens-crop-x").value).toBe("10.00");
+  expect($("lens-crop-w").value).toBe("50.00");
+  expect($("lens-crop-h").value).toBe("50.00");
   expect(requests.filter((r) => r.url.endsWith("/parts-lens"))).toHaveLength(0);
   $("lens-crop-add").click();
   expect($("lens-count").textContent).toBe("1 / 4 images");
+  expect($("lens-crop").hidden).toBe(true);
+  expect($("lens-more-region").hidden).toBe(false);
   expect($("lens-scan").disabled).toBe(true);
   $("lens-target").value = "BMW E90 2011";
   $("lens-target").dispatchEvent(new w.Event("input"));
