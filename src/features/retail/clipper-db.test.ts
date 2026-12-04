@@ -17,6 +17,12 @@ beforeAll(async () => {
       "utf8",
     ),
   );
+  await db.exec(
+    readFileSync(
+      "supabase/migrations/20261204100610_offer_clipper_shopping_assistant.sql",
+      "utf8",
+    ),
+  );
   await db.exec(`insert into public.offer_clipper_connections(user_id,token_hash,expires_at) values ('${owner}',repeat('a',64),now()+interval '1 day'),('${other}',repeat('b',64),now()-interval '1 day');
  insert into public.offer_clipper_offers(user_id,offer_key,entry) values ('${owner}',repeat('c',64),'{}'),('${other}',repeat('d',64),'{}');`);
 }, 20000);
@@ -67,6 +73,88 @@ describe("offer clipper SQL isolation", () => {
       ).rows[0]?.allowed,
     ).toBe(false);
     await db.exec("reset role;");
+  });
+  it("old connecting tokens retain offer-only permissions and AI requires explicit scope", async () => {
+    const scopes = await db.query<{
+      garage_access: boolean;
+      ai_access: boolean;
+    }>(
+      "select garage_access,ai_access from public.offer_clipper_connections where token_hash=repeat('a',64)",
+    );
+    expect(scopes.rows[0]).toEqual({ garage_access: false, ai_access: false });
+    const denied = await db.query<{ allowed: boolean }>(
+      `select public.consume_clipper_ai('${owner}',repeat('a',64)) as allowed`,
+    );
+    expect(denied.rows[0]?.allowed).toBe(false);
+    await db.exec(
+      `update public.offer_clipper_connections set garage_access=true,ai_access=true where user_id='${owner}'`,
+    );
+    expect(
+      (
+        await db.query<{ allowed: boolean }>(
+          `select public.consume_clipper_ai('${owner}',repeat('a',64)) as allowed`,
+        )
+      ).rows[0]?.allowed,
+    ).toBe(true);
+    expect(
+      (
+        await db.query<{ allowed: boolean }>(
+          `select public.consume_clipper_ai('${owner}',repeat('a',64)) as allowed`,
+        )
+      ).rows[0]?.allowed,
+    ).toBe(false);
+  });
+  it("retains history, target and watch across price observations", async () => {
+    await db.exec("set role service_role");
+    const key = "f".repeat(64);
+    const first = {
+      price: 100,
+      checkedAt: "2026-12-04T00:00:00.000Z",
+      target: null,
+      history: [{ price: 100, at: "2026-12-04T00:00:00.000Z" }],
+    };
+    const second = {
+      price: 80,
+      checkedAt: "2026-12-04T01:00:00.000Z",
+      target: null,
+      history: [{ price: 80, at: "2026-12-04T01:00:00.000Z" }],
+    };
+    await db.query("select public.save_clipper_observation($1,$2,$3,$4,$5)", [
+      owner,
+      key,
+      JSON.stringify(first),
+      first.checkedAt,
+      null,
+    ]);
+    await db.query("select public.configure_clipper_watch($1,$2,$3,$4)", [
+      owner,
+      key,
+      90,
+      true,
+    ]);
+    await db.query("select public.save_clipper_observation($1,$2,$3,$4,$5)", [
+      owner,
+      key,
+      JSON.stringify(second),
+      second.checkedAt,
+      10,
+    ]);
+    const row = (
+      await db.query(
+        "select entry,watch_enabled,alert_kind,extra_costs from public.offer_clipper_offers where user_id=$1 and offer_key=$2",
+        [owner, key],
+      )
+    ).rows[0];
+    expect(row).toMatchObject({
+      entry: { target: 90, history: [{ price: 100 }, { price: 80 }] },
+      watch_enabled: true,
+      alert_kind: "target",
+    });
+    await db.query(
+      "delete from public.offer_clipper_offers where user_id=$1 and offer_key=$2",
+      [owner, key],
+    );
+    await db.exec("reset role");
   });
   it("blocks anonymous reads and enforces account capacity", async () => {
     await db.exec("set role anon");

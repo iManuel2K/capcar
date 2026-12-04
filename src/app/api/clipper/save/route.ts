@@ -7,6 +7,7 @@ import {
   clipperDraftSchema,
   makeCloudClip,
 } from "@/features/retail/clipper-account-contract";
+import { manualAmount } from "@/features/retail/parts-board";
 import { readJsonRequest, productApiError } from "@/lib/api/guard";
 
 export async function POST(request: Request) {
@@ -34,12 +35,21 @@ export async function POST(request: Request) {
         entry.input.destination,
       ]),
     );
-    const { error } = await auth.admin
-      .from("offer_clipper_offers")
-      .upsert(
-        { user_id: auth.userId, offer_key: key, entry, saved_at: at },
-        { onConflict: "user_id,offer_key" },
+    const extra = draft.extraCosts?.trim()
+      ? manualAmount.safeParse(draft.extraCosts)
+      : null;
+    if (extra && !extra.success)
+      return clipperJson(
+        { error: "Enter valid additional charges or leave unknown." },
+        400,
       );
+    const { error } = await auth.admin.rpc("save_clipper_observation", {
+      p_user: auth.userId,
+      p_key: key,
+      p_entry: entry,
+      p_at: at,
+      p_extra: extra?.success ? extra.data : null,
+    });
     if (error)
       return clipperJson(
         {

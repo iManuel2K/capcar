@@ -172,3 +172,21 @@ function readListingMetadata() {
     currency: typeof currency === "string" ? currency.slice(0, 8) : "",
   };
 }
+function priceComparisonHint(price, currency, items) {
+  if (!Number.isFinite(price) || price < 0 || !currency) return "";
+  const values = items
+    .filter(
+      (i) =>
+        i.currency === currency &&
+        typeof i.price === "number" &&
+        Number.isFinite(i.price) &&
+        i.price > 0,
+    )
+    .map((i) => i.price)
+    .sort((a, b) => a - b);
+  if (values.length < 5) return "";
+  const median = values[Math.floor(values.length / 2)];
+  return price < median * 0.5
+    ? "Current draft item price is less than half of this search's same-currency median. Check part number, condition and included pieces. This is not evidence of fraud."
+    : "";
+}

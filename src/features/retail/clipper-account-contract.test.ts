@@ -46,8 +46,18 @@ describe("cloud clipper", () => {
     expect(
       matchingClips(
         [
-          { offer_key: "a".repeat(64), entry, saved_at: now },
-          { offer_key: "b".repeat(64), entry: other, saved_at: now },
+          {
+            offer_key: "a".repeat(64),
+            entry,
+            saved_at: now,
+            watch_enabled: false,
+          },
+          {
+            offer_key: "b".repeat(64),
+            entry: other,
+            saved_at: now,
+            watch_enabled: false,
+          },
         ],
         "BMW wheels",
       ),

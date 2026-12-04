@@ -15,13 +15,17 @@ function context(extra = {}) {
 const pure = context();
 test("uses active-tab scripts, local token storage and CapCar-only network access", () => {
   assert.equal(manifest.manifest_version, 3);
-  assert.deepEqual(manifest.permissions, ["activeTab", "scripting", "storage"]);
+  assert.deepEqual(manifest.permissions, [
+    "activeTab",
+    "scripting",
+    "storage",
+    "sidePanel",
+    "alarms",
+  ]);
+  assert.deepEqual(manifest.optional_permissions, ["notifications"]);
+  assert.equal(manifest.side_panel.default_path, "panel.html");
   assert.deepEqual(manifest.host_permissions, ["https://capcar.dev/*"]);
-  for (const key of [
-    "optional_host_permissions",
-    "background",
-    "content_scripts",
-  ])
+  for (const key of ["optional_host_permissions", "content_scripts"])
     assert.equal(manifest[key], undefined);
   for (const [size, path] of Object.entries(manifest.icons)) {
     const png = readFileSync(new URL(path, dir));
@@ -433,4 +437,16 @@ test("identifies known and unknown retailer domains without guessing affiliation
     pure.marketplaceLabel("ebay.de.example.com"),
     "ebay.de.example.com",
   );
+});
+test("price risk is based on sufficient comparable currency observations, not fraud claims", () => {
+  const items = [100, 110, 120, 130, 140].map((price) => ({
+    price,
+    currency: "EUR",
+  }));
+  assert.match(
+    pure.priceComparisonHint(30, "EUR", items),
+    /not evidence of fraud/,
+  );
+  assert.equal(pure.priceComparisonHint(30, "USD", items), "");
+  assert.equal(pure.priceComparisonHint(30, "EUR", items.slice(0, 3)), "");
 });

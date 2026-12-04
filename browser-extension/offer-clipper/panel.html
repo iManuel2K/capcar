@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>CapCar Offer Clipper</title>
+    <link href="popup.css" rel="stylesheet" />
+    <script src="clipper.js" defer></script>
+    <script src="popup.js" defer></script>
+    <script src="assistant.js" defer></script>
+  </head>
+  <body class="panel">
+    <main>
+      <header>
+        <img src="icons/icon-48.png" alt="" width="40" height="40" />
+        <div>
+          <span class="eyebrow">CAPCAR / MARKETPLACE</span>
+          <h1>Offer Clipper</h1>
+        </div>
+        <span class="beta">1.0 RC</span>
+      </header>
+      <button id="side-panel" type="button" class="secondary">
+        Open shopping side panel ↗
+      </button>
+      <section class="account">
+        <div class="account-heading">
+          <span class="eyebrow">PRIVATE CAPCAR ACCOUNT</span
+          ><span id="account-badge" class="beta">NOT CONNECTED</span>
+        </div>
+        <p id="account-status" role="status">
+          Connect once to save offers without leaving the listing.
+        </p>
+        <details id="connect-details">
+          <summary>Connect account</summary>
+          <p class="note">
+            Open CapCar, sign in and create a private connection code in Saved
+            Offers. Paste it below. Do not share the code.
+          </p>
+          <a
+            href="https://capcar.dev/marketplace?view=saved#clipper-account"
+            target="_blank"
+            rel="noopener noreferrer"
+            >Get connection code ↗</a
+          >
+          <label
+            >Connection code<input
+              id="token"
+              type="password"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="cc_…"
+              maxlength="46"
+          /></label>
+          <button id="connect" type="button" class="secondary">
+            Connect securely
+          </button>
+        </details>
+        <button id="disconnect" type="button" class="secondary" hidden>
+          Disconnect account
+        </button>
+      </section>
+      <section class="assistant-tools">
+        <h2>Search across offers</h2>
+        <label
+          >Search phrase<input
+            id="search-query"
+            maxlength="80"
+            placeholder="e.g. BMW E90 headlights"
+        /></label>
+        <button id="compare" class="secondary" type="button" disabled>
+          Compare offers
+        </button>
+        <p class="note">
+          Live authorized retailer results and your saved observations are
+          separated. No results are fabricated.
+        </p>
+      </section>
+      <section class="listing">
+        <span class="eyebrow">CURRENT PAGE</span>
+        <p id="source">Checking the active tab…</p>
+        <button id="read" class="secondary" type="button" disabled>
+          Read current listing
+        </button>
+        <p id="status" role="status" aria-live="polite">
+          Use only public listings. Read details locally or enter them yourself.
+        </p>
+      </section>
+      <form id="offer-form">
+        <label
+          >Listing title<input
+            id="title"
+            maxlength="200"
+            placeholder="e.g. E90 alloy wheels"
+        /></label>
+        <div class="fields">
+          <label
+            >Item price<input
+              id="price"
+              inputmode="decimal"
+              maxlength="10"
+              placeholder="Unknown"
+          /></label>
+          <label
+            >Currency<select id="currency">
+              <option value="">Choose</option>
+              <option>EUR</option>
+              <option>GBP</option>
+              <option>USD</option>
+            </select></label
+          >
+        </div>
+        <label
+          >Shipping (optional)<input
+            id="shipping"
+            inputmode="decimal"
+            maxlength="10"
+            placeholder="Unknown"
+        /></label>
+        <label
+          >Additional charges (tax, import, other fees)<input
+            id="extraCosts"
+            inputmode="decimal"
+            maxlength="10"
+            placeholder="Unknown"
+        /></label>
+        <div class="total">
+          <div>
+            <span class="eyebrow">OFFER TOTAL</span>
+            <p id="total-note">Enter a price to estimate the total</p>
+          </div>
+          <strong id="total">—</strong>
+        </div>
+        <button id="review" type="submit" disabled>
+          Review &amp; save in CapCar <span aria-hidden="true">↗</span>
+        </button>
+        <button id="web-review" class="secondary" type="button" hidden>
+          Review on CapCar website ↗
+        </button>
+      </form>
+      <section
+        id="comparison-results"
+        class="comparison"
+        hidden
+        aria-label="Comparison results"
+      >
+        <h2>Compare offers</h2>
+        <p id="compare-status" role="status">Results will appear here.</p>
+        <div id="matches"></div>
+        <a
+          id="compare-web"
+          href="https://capcar.dev/marketplace?view=offers"
+          target="_blank"
+          rel="noopener noreferrer"
+          >Full Marketplace search ↗</a
+        >
+      </section>
+      <section id="workspace-tools" class="assistant-tools" hidden>
+        <h2>My shopping workspace</h2>
+        <button id="load-workspace" class="secondary" type="button">
+          Load saved offers &amp; garage
+        </button>
+        <p id="workspace-status" role="status"></p>
+        <div id="workspace-content" hidden>
+          <label
+            >Selected garage vehicle<select id="garage-select">
+              <option value="">No vehicle selected</option>
+            </select></label
+          >
+          <p id="garage-note" class="note">
+            Optional garage access must be granted when creating the connection
+            code.
+          </p>
+          <label
+            >Saved offer<select id="saved-select">
+              <option value="">Select saved offer</option>
+            </select></label
+          >
+          <div id="saved-detail"></div>
+          <div id="watch-tools" hidden>
+            <label
+              >Target item price<input
+                id="watch-target"
+                inputmode="decimal"
+                placeholder="Optional"
+                maxlength="10"
+            /></label>
+            <label class="check"
+              ><input id="watch-enabled" type="checkbox" /> Enable automatic
+              eBay checks</label
+            >
+            <button id="watch-save" type="button" class="secondary">
+              Save target &amp; watch
+            </button>
+            <p class="note">
+              Checks are scheduled in batches every six hours. Exact eBay offers
+              only. Other sources have manual targets.
+            </p>
+            <button id="notify-toggle" type="button" class="secondary">
+              Enable desktop alerts
+            </button>
+          </div>
+          <label
+            >Exact manufacturer part number<input
+              id="part-number"
+              maxlength="80"
+              placeholder="Enter if known"
+          /></label>
+          <button id="fitment-check" type="button" class="secondary">
+            Check vehicle fitment
+          </button>
+          <div id="fitment-result" role="status"></div>
+          <label
+            >Planned build item<select id="build-select">
+              <option value="">Select planned item</option>
+            </select></label
+          >
+          <button id="build-queue" type="button" class="secondary">
+            Queue quote for Build Planner
+          </button>
+          <p class="note">
+            Confirm the queued quote in CapCar Saved Offers to avoid overwriting
+            unsynced garage changes.
+          </p>
+          <button id="rule-review" type="button" class="secondary">
+            Free buying checklist
+          </button>
+          <button id="ai-review" type="button" class="secondary">
+            Review with connected AI (uses provider credits)
+          </button>
+          <div id="advice-result" role="status"></div>
+        </div>
+      </section>
+      <p class="note">
+        Check detected prices and shipping before saving. The extension does not
+        certify fitment or monitor marketplace tabs in the background. Opt-in
+        price checks use authorized CapCar services.
+      </p>
+      <footer>
+        <a
+          href="https://capcar.dev/marketplace?view=saved"
+          target="_blank"
+          rel="noopener noreferrer"
+          >Saved offers ↗</a
+        ><a
+          href="https://capcar.dev/extensions/offer-clipper-privacy.html"
+          target="_blank"
+          rel="noopener noreferrer"
+          >Privacy</a
+        >
+      </footer>
+    </main>
+  </body>
+</html>

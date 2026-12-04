@@ -1,6 +1,9 @@
 const $ = (id) => document.getElementById(id);
 const fields = Object.fromEntries(
-  ["title", "price", "currency", "shipping"].map((key) => [key, $(key)]),
+  ["title", "price", "currency", "shipping", "extraCosts"].map((key) => [
+    key,
+    $(key),
+  ]),
 );
 const status = $("status");
 const review = $("review");
@@ -11,7 +14,8 @@ let listing,
   tabId,
   initialUrl,
   token = "",
-  busy = false;
+  busy = false,
+  windowId;
 function setAccount() {
   $("account-badge").textContent = token ? "CONNECTED" : "NOT CONNECTED";
   $("account-badge").classList?.toggle("connected", Boolean(token));
@@ -22,32 +26,44 @@ function setAccount() {
     ? "Save to my account"
     : "Review & save in CapCar ↗";
   compare.textContent = token ? "Compare offers here" : "Compare in CapCar ↗";
+  $("workspace-tools").hidden = !token;
+  if (!token) {
+    $("workspace-content").hidden = true;
+    window.dispatchEvent?.(new Event("clipper-disconnected"));
+  }
 }
 function amountPreview() {
-  compare.disabled = !comparisonUrl(fields.title.value) || busy;
+  compare.disabled =
+    !comparisonUrl($("search-query").value || fields.title.value) || busy;
   const price = normalizeAmount(fields.price.value),
     shipping = normalizeAmount(fields.shipping.value),
+    extra = normalizeAmount(fields.extraCosts.value),
     currency = normalizeCurrency(fields.currency.value);
   $("total").textContent =
     price && currency
       ? new Intl.NumberFormat(undefined, {
           style: "currency",
           currency,
-        }).format(Number(price) + Number(shipping || 0))
+        }).format(Number(price) + Number(shipping || 0) + Number(extra || 0))
       : "—";
   $("total-note").textContent =
     price && currency
-      ? shipping
-        ? "Includes entered shipping"
-        : "Item only · shipping unknown"
+      ? shipping && extra
+        ? "Known total including entered charges"
+        : shipping
+          ? "Subtotal · additional charges unknown"
+          : "Subtotal · shipping unknown"
       : "Enter price and currency";
 }
 for (const el of Object.values(fields))
   el.addEventListener("input", amountPreview);
+$("search-query").addEventListener("input", amountPreview);
 async function clearConnection() {
   token = "";
   try {
     await chrome.storage.local.remove(tokenKey);
+    await chrome.storage.local.remove("clipperNotifySince");
+    await chrome.alarms?.clear("capcar-price-alerts");
   } catch {
     /* unavailable storage */
   }
@@ -110,6 +126,8 @@ $("connect").addEventListener("click", async () => {
     if (session.connected !== true)
       throw Error("Connection could not be verified.");
     await chrome.storage.local.set({ [tokenKey]: candidate });
+    await chrome.storage.local.remove("clipperNotifySince");
+    await chrome.alarms?.clear("capcar-price-alerts");
     token = candidate;
     $("token").value = "";
     setAccount();
@@ -144,6 +162,7 @@ async function init() {
       active: true,
       currentWindow: true,
     });
+    windowId = tab?.windowId;
     listing = cleanListingUrl(tab?.url);
     tabId = tab.id;
     initialUrl = tab.url;
@@ -157,13 +176,29 @@ async function init() {
     $("source").textContent = "No supported public page";
     status.textContent =
       "Open a public HTTPS listing first, or enter a search title to compare.";
+    read.disabled = false;
   }
+  $("side-panel").disabled =
+    !chrome.sidePanel?.open || !Number.isInteger(windowId);
   void initAccount();
 }
 read.addEventListener("click", async () => {
   read.disabled = true;
   status.textContent = "Reading public listing metadata…";
   try {
+    const [active] = await chrome.tabs.query({
+      active: true,
+      currentWindow: true,
+    });
+    const current = cleanListingUrl(active?.url);
+    if (active.id !== tabId || active.url !== initialUrl) {
+      for (const el of Object.values(fields)) el.value = "";
+      listing = current;
+      tabId = active.id;
+      initialUrl = active.url;
+      $("source").textContent = marketplaceLabel(new URL(current).hostname);
+    }
+    review.disabled = false;
     const [entry] = await chrome.scripting.executeScript({
       target: { tabId },
       func: readListingMetadata,
@@ -195,7 +230,7 @@ read.addEventListener("click", async () => {
     amountPreview();
   } catch {
     status.textContent =
-      "Could not read listing details. Enter them manually or continue with the link.";
+      "Could not read listing details. On a new tab, click the CapCar toolbar icon first to grant temporary access. You can enter details manually.";
   } finally {
     read.disabled = false;
   }
@@ -212,10 +247,12 @@ async function draftValues(requireComplete = false) {
     Object.entries(fields).map(([key, el]) => [key, el.value]),
   );
   if (
-    ["price", "shipping"].some(
+    ["price", "shipping", "extraCosts"].some(
       (key) => values[key].trim() && !normalizeAmount(values[key]),
     ) ||
-    ((values.price.trim() || values.shipping.trim()) &&
+    ((values.price.trim() ||
+      values.shipping.trim() ||
+      values.extraCosts.trim()) &&
       !normalizeCurrency(values.currency))
   )
     throw Error("Enter valid amounts (up to 1,000,000) and select currency.");
@@ -241,6 +278,9 @@ async function submit(forceWebsite = false) {
       status.textContent =
         "Saved to your CapCar account. You can continue shopping or open Saved Offers.";
       review.textContent = "Saved ✓ · save again to update";
+      window.dispatchEvent?.(
+        new CustomEvent("clipper-saved", { detail: result.key }),
+      );
     } else {
       await chrome.tabs.create({ url: reviewUrl(listing, values) });
       window.close();
@@ -281,6 +321,22 @@ function appendResult(parent, item, source, checkedAt) {
       ? item.shipping
       : null;
   const card = document.createElement("article");
+  try {
+    const imgUrl = new URL(item.imageUrl);
+    if (
+      imgUrl.origin === "https://i.ebayimg.com" &&
+      imgUrl.pathname.startsWith("/images/")
+    ) {
+      const img = document.createElement("img");
+      img.src = imgUrl.href;
+      img.alt = "Listing image";
+      img.loading = "lazy";
+      img.referrerPolicy = "no-referrer";
+      img.className = "listing-image";
+      card.append(img);
+    }
+  } catch {}
+
   card.className = "result-card";
   const label = document.createElement("p");
   label.textContent =
@@ -312,7 +368,18 @@ function appendResult(parent, item, source, checkedAt) {
     ? "sponsored noopener noreferrer"
     : "noopener noreferrer";
   link.textContent = "Open listing ↗";
-  card.append(label, title, price, note, link);
+  card.append(label, title, price, note);
+  if (item.vehicleMatch) {
+    const p = document.createElement("p");
+    p.textContent =
+      item.vehicleMatch.status === "exact"
+        ? "Structured match · verify exact part before purchase"
+        : item.vehicleMatch.status === "mismatch"
+          ? "Structured incompatibility indicated"
+          : "Fitment not verified";
+    card.append(p);
+  }
+  card.append(link);
   parent.append(card);
 }
 function renderComparison(result) {
@@ -354,6 +421,21 @@ function renderComparison(result) {
       "No matching offers in your account yet. Clip listings from other marketplaces to compare them here.";
     parent.append(p);
   }
+  const draftPrice = normalizeAmount(fields.price.value);
+  const risk =
+    result.liveStatus === "live" && draftPrice
+      ? priceComparisonHint(
+          Number(draftPrice),
+          normalizeCurrency(fields.currency.value),
+          live,
+        )
+      : "";
+  if (risk) {
+    const warning = document.createElement("p");
+    warning.textContent = risk;
+    warning.className = "note";
+    parent.append(warning);
+  }
   const providers = Array.isArray(result.providers)
     ? result.providers
         .map(
@@ -369,7 +451,10 @@ function renderComparison(result) {
     "Germany delivery market. Match and checkout total not verified. Saved prices are historical.";
 }
 compare.addEventListener("click", async () => {
-  const target = comparisonUrl(fields.title.value);
+  const query = normalizedTitle(
+    $("search-query").value || fields.title.value,
+  ).slice(0, 80);
+  const target = comparisonUrl(query);
   if (!target) return;
   compare.disabled = true;
   busy = true;
@@ -385,7 +470,10 @@ compare.addEventListener("click", async () => {
     $("compare-status").textContent =
       "Searching connected retailers and your saved offers…";
     const result = await api("compare", "POST", {
-      query: normalizedTitle(fields.title.value).slice(0, 80),
+      query,
+      ...($("garage-select").value
+        ? { vehicleId: $("garage-select").value }
+        : {}),
     });
     renderComparison(result);
   } catch (error) {
@@ -397,5 +485,15 @@ compare.addEventListener("click", async () => {
     busy = false;
     amountPreview();
   }
+});
+$("side-panel").addEventListener("click", () => {
+  if (Number.isInteger(windowId) && chrome.sidePanel?.open)
+    chrome.sidePanel
+      .open({ windowId })
+      .then(() => window.close())
+      .catch(() => {
+        status.textContent =
+          "Side panel could not open. You can use the popup instead.";
+      });
 });
 void init();
