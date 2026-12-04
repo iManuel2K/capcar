@@ -1,0 +1,96 @@
+// @vitest-environment node
+import { PGlite } from "@electric-sql/pglite";
+import { readFileSync } from "node:fs";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+const db = new PGlite();
+const owner = "11111111-1111-4111-8111-111111111111",
+  other = "22222222-2222-4222-8222-222222222222";
+beforeAll(async () => {
+  await db.exec(`create role anon; create role authenticated;create role service_role bypassrls;create schema auth;
+ create table auth.users(id uuid primary key);
+ create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
+ grant usage on schema auth to authenticated,service_role;grant usage on schema public to authenticated,service_role,anon;
+ insert into auth.users values ('${owner}'),('${other}');`);
+  await db.exec(
+    readFileSync(
+      "supabase/migrations/20261204092934_offer_clipper_account.sql",
+      "utf8",
+    ),
+  );
+  await db.exec(`insert into public.offer_clipper_connections(user_id,token_hash,expires_at) values ('${owner}',repeat('a',64),now()+interval '1 day'),('${other}',repeat('b',64),now()-interval '1 day');
+ insert into public.offer_clipper_offers(user_id,offer_key,entry) values ('${owner}',repeat('c',64),'{}'),('${other}',repeat('d',64),'{}');`);
+}, 20000);
+afterAll(async () => {
+  await db.close();
+});
+describe("offer clipper SQL isolation", () => {
+  it("keeps hashes private and authenticated users scoped to their own rows", async () => {
+    await db.exec(
+      `set role authenticated; select set_config('request.jwt.claim.sub','${owner}',false);`,
+    );
+    const q = await db.query("select user_id from public.offer_clipper_offers");
+    expect(q.rows).toEqual([{ user_id: owner }]);
+    await expect(
+      db.query("select token_hash from public.offer_clipper_connections"),
+    ).rejects.toThrow();
+    await expect(
+      db.query(
+        "select * from public.authenticate_offer_clipper(repeat('a',64))",
+      ),
+    ).rejects.toThrow();
+    await db.exec("reset role;");
+  });
+  it("rejects expired tokens and enforces per-token request quota", async () => {
+    await db.exec("set role service_role;");
+    expect(
+      (
+        await db.query(
+          "select * from public.authenticate_offer_clipper(repeat('b',64))",
+        )
+      ).rows,
+    ).toEqual([]);
+    expect(
+      (
+        await db.query<{ allowed: boolean }>(
+          "select * from public.authenticate_offer_clipper(repeat('a',64))",
+        )
+      ).rows[0]?.allowed,
+    ).toBe(true);
+    await db.exec(
+      "update public.offer_clipper_connections set request_count=60 where token_hash=repeat('a',64)",
+    );
+    expect(
+      (
+        await db.query<{ allowed: boolean }>(
+          "select * from public.authenticate_offer_clipper(repeat('a',64))",
+        )
+      ).rows[0]?.allowed,
+    ).toBe(false);
+    await db.exec("reset role;");
+  });
+  it("blocks anonymous reads and enforces account capacity", async () => {
+    await db.exec("set role anon");
+    await expect(
+      db.query("select * from public.offer_clipper_offers"),
+    ).rejects.toThrow();
+    await db.exec("reset role; set role service_role;");
+    await db.exec(
+      `insert into public.offer_clipper_offers(user_id,offer_key,entry) select '${owner}',lpad(to_hex(n),64,'0'),'{}'::jsonb from generate_series(1,99)n;`,
+    );
+    await expect(
+      db.query(
+        `insert into public.offer_clipper_offers(user_id,offer_key,entry) values ('${owner}',repeat('e',64),'{}')`,
+      ),
+    ).rejects.toThrow(/storage is full/);
+    await db.exec(
+      `insert into public.offer_clipper_offers(user_id,offer_key,entry) values ('${owner}',repeat('c',64),'{"updated":true}') on conflict(user_id,offer_key) do update set entry=excluded.entry;`,
+    );
+    expect(
+      (
+        await db.query<{ count: number }>(
+          `select count(*)::int as count from public.offer_clipper_offers where user_id='${owner}'`,
+        )
+      ).rows[0]?.count,
+    ).toBe(100);
+  });
+});

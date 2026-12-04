@@ -1,30 +1,127 @@
 <!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CapCar Offer Clipper privacy notice</title>
-<style>
-html { color-scheme: light dark; }
-body { font: 16px/1.65 system-ui, sans-serif; max-width: 44rem; margin: 3rem auto; padding: 0 1.25rem; }
-h1 { line-height: 1.2; }
-a { overflow-wrap: anywhere; }
-</style>
-</head>
-<body>
-<main>
-<p><a href="https://capcar.dev/">CapCar</a> / Offer Clipper</p>
-<h1>Privacy notice for CapCar Offer Clipper</h1>
-<p>Version 0.1.1 · 3 December 2026</p>
-<h2>What the extension does</h2>
-<p>Offer Clipper helps you transfer an automotive offer link from the active browser tab to the CapCar marketplace, where you can review it before saving.</p>
-<h2>Information accessed and transferred</h2>
-<p>Only when you click “Review in CapCar”, the extension reads the URL of the active tab using the browser's activeTab permission. It accepts HTTPS URLs without embedded usernames or passwords. It removes the query string and fragment, except a numeric eBay variant identifier on supported eBay domains. It then opens capcar.dev with the resulting link in a URL fragment, which the website uses to prefill the offer form.</p>
-<p>Do not clip private, account-only or sensitive links: information embedded in the URL path can remain. The extension does not read page content, cookies, passwords or browsing history. It does not run in the background, monitor other tabs, inject scripts, include analytics or sell data.</p>
-<h2>Saving and checking offers on CapCar</h2>
-<p>The website removes the import fragment after reading it. If you save a listing, its information is kept on the CapCar parts board in your browser's local storage. If you request an eBay exact-offer check, the website sends the item identifier and market to its retail service for lookup. The website may also request photos for saved eBay offers. The extension itself does not automatically check or save offers. Normal website data processing is described in the CapCar privacy policy.</p>
-<h2>Control and contact</h2>
-<p>You can remove saved offers from the parts board, clear CapCar site data in your browser, or uninstall the extension to stop using it. Uninstalling the extension does not clear existing website storage.</p>
-<p>See the <a href="https://capcar.dev/privacy">CapCar privacy policy</a> and <a href="https://capcar.dev/imprint">legal notice and contact information</a> for website processing, your privacy rights and contact details.</p>
-</main>
-</body></html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>CapCar Offer Clipper privacy notice</title>
+    <style>
+      html {
+        color-scheme: light dark;
+      }
+      body {
+        font:
+          16px/1.65 system-ui,
+          sans-serif;
+        max-width: 44rem;
+        margin: 3rem auto;
+        padding: 0 1.25rem;
+      }
+      h1 {
+        line-height: 1.2;
+      }
+      a {
+        overflow-wrap: anywhere;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <p><a href="https://capcar.dev/">CapCar</a> / Offer Clipper</p>
+      <h1>Privacy notice for CapCar Offer Clipper</h1>
+      <p>Version 0.3.0 · 4 December 2026</p>
+      <h2>What the extension does</h2>
+      <p>
+        Offer Clipper helps you transfer an automotive offer link and optional
+        listing details from the active browser tab to the CapCar marketplace,
+        where you can review them before saving.
+      </p>
+      <h2>Information accessed and transferred</h2>
+      <p>
+        When you open the extension, it reads the current tab URL using the
+        browser’s activeTab permission. It accepts public HTTPS links without
+        embedded usernames or passwords. It removes the query string and
+        fragment, except a numeric eBay variant identifier on supported eBay
+        domains.
+      </p>
+      <p>
+        When you explicitly click “Read listing details”, the scripting
+        permission allows a short, local script to read the page title and
+        published product metadata (such as schema.org product name, price,
+        currency and Open Graph tags) from the active tab only. It does not read
+        forms, cookies or passwords. The results stay in the popup until you
+        choose to review them in CapCar.
+      </p>
+      <p>
+        When you click “Review &amp; save in CapCar”, the extension opens
+        capcar.dev with the cleaned URL and any selected title, price, currency
+        and shipping values in a URL fragment. You can edit these details and
+        choose whether to save them. The extension does not transmit other page
+        content or retain a browsing history. Do not use it on private,
+        account-only or sensitive pages: information embedded in URLs or
+        metadata may remain.
+      </p>
+      <p>
+        When you choose “Compare similar listings”, the current title (up to 80
+        characters) is used as the CapCar marketplace search query. Normal
+        website search processing applies. This does not save the offer.
+      </p>
+      <p>
+        The extension has no persistent access to websites, background
+        monitoring, analytics or sales of data. It does not use an external AI
+        service.
+      </p>
+      <h2>Optional account connection</h2>
+      <p>
+        After signing in on CapCar, you can issue a private connection code for
+        this extension. The code is stored locally in the extension and sent
+        only to CapCar over HTTPS as an authorization credential. CapCar stores
+        a hash of the code, its account association, expiry, and request
+        counters. The code gives access to saving and comparing offers, does not
+        provide your full account session, and expires after 30 days. Create a
+        replacement or revoke it in Saved Offers. Keep the code private.
+      </p>
+      <p>
+        When connected and you choose “Save to my account”, the cleaned listing
+        URL, confirmed title, price, currency and optional shipping are stored
+        in your private CapCar account with the observation timestamp.
+        Re-clipping the same item updates its recorded price. When you click
+        “Compare offers here”, CapCar receives your entered search phrase and
+        returns matching private account observations and available retailer
+        results through the existing authorized retail services. Saved
+        observations are not verified live prices; retailer availability, price,
+        compatibility and checkout totals may change. No background capture or
+        polling of other websites takes place.
+      </p>
+      <h2>Saving and checking offers on CapCar</h2>
+      <p>
+        The website removes the import fragment after reading it. If you save a
+        listing, its information is kept on the CapCar parts board in your
+        browser's local storage. If you request an eBay exact-offer check, the
+        website sends the item identifier and market to its retail service for
+        lookup. The website may also request photos for saved eBay offers.
+        Account-saved offers are distinct from the browser-local tracking board;
+        you can explicitly add a saved account offer to that board for local
+        price tracking. The extension itself does not automatically check or
+        save offers. Normal website data processing is described in the CapCar
+        privacy policy.
+      </p>
+      <h2>Control and contact</h2>
+      <p>
+        You can remove saved offers from the parts board, clear CapCar site data
+        in your browser, or uninstall the extension to stop using it.
+        Uninstalling the extension does not clear existing website storage or
+        account offers. Use the extension disconnect button or revoke the
+        connection in CapCar Saved Offers, and remove any account offers you no
+        longer want.
+      </p>
+      <p>
+        See the
+        <a href="https://capcar.dev/privacy">CapCar privacy policy</a> and
+        <a href="https://capcar.dev/imprint"
+          >legal notice and contact information</a
+        >
+        for website processing, your privacy rights and contact details.
+      </p>
+    </main>
+  </body>
+</html>

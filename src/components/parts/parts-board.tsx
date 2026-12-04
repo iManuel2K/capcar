@@ -35,6 +35,7 @@ import {
   type RetailResponse,
 } from "@/features/retail/retail-contracts";
 import { actionClass } from "@/components/community/community-shell";
+import { ClipperAccountPanel } from "./clipper-account-panel";
 import {
   useBrowserValue,
   writeBrowserValue,
@@ -52,10 +53,12 @@ export function PartsBoardProvider({
   children,
   tracking = false,
   garageSyncConfigured = false,
+  signedIn = false,
 }: {
   children?: ReactNode;
   tracking?: boolean;
   garageSyncConfigured?: boolean;
+  signedIn?: boolean;
 }) {
   const t = useTranslations("Expansion");
   const retail = useTranslations("Retail");
@@ -242,6 +245,7 @@ export function PartsBoardProvider({
   return (
     <Board.Provider value={{ add, observe }}>
       {children}
+      {tracking && <ClipperAccountPanel signedIn={signedIn} add={add} />}
       {tracking && <ManualOfferImport add={add} />}
       <section
         id="parts-board"

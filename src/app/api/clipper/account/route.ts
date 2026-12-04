@@ -1,0 +1,90 @@
+import { currentUser } from "@/lib/supabase/current-user";
+import { createAdminClient } from "@/lib/supabase/admin";
+import {
+  guardProductApi,
+  isSameOriginRequest,
+  productApiError,
+  readJsonRequest,
+} from "@/lib/api/guard";
+import { clipperAccountActionSchema } from "@/features/retail/clipper-account-contract";
+import {
+  clipperJson,
+  createClipperCredential,
+  readCloudClips,
+} from "@/features/retail/clipper-server";
+
+export async function GET() {
+  const user = await currentUser();
+  if (!user)
+    return clipperJson({ error: "Sign in to view account offers." }, 401);
+  try {
+    const admin = createAdminClient();
+    const { data, error } = await admin
+      .from("offer_clipper_connections")
+      .select("expires_at")
+      .eq("user_id", user.id)
+      .maybeSingle();
+    if (error) throw error;
+    return clipperJson({
+      connected: Boolean(data && Date.parse(data.expires_at) > Date.now()),
+      expiresAt: data?.expires_at ?? null,
+      offers: await readCloudClips(admin, user.id),
+    });
+  } catch {
+    return clipperJson({ error: "Account offers unavailable." }, 503);
+  }
+}
+export async function POST(request: Request) {
+  if (!isSameOriginRequest(request))
+    return clipperJson({ error: "Same-origin request required." }, 403);
+  let action;
+  try {
+    action = await readJsonRequest(request, clipperAccountActionSchema, 1024);
+  } catch (error) {
+    return productApiError(error, "Invalid connection action.");
+  }
+  const guard = await guardProductApi("community-write", { limit: 20 });
+  if (!guard.ok) return guard.response;
+  if (!guard.userId) return clipperJson({ error: "Sign in first." }, 401);
+  try {
+    const admin = createAdminClient();
+    const userId = guard.userId;
+    if (action.action === "issue") {
+      const credential = createClipperCredential();
+      const { error } = await admin
+        .from("offer_clipper_connections")
+        .upsert(
+          {
+            user_id: userId,
+            token_hash: credential.hash,
+            expires_at: credential.expiresAt,
+            window_start: new Date().toISOString(),
+            request_count: 0,
+          },
+          { onConflict: "user_id" },
+        );
+      if (error) throw error;
+      return clipperJson({
+        token: credential.token,
+        expiresAt: credential.expiresAt,
+      });
+    }
+    if (action.action === "revoke") {
+      const { error } = await admin
+        .from("offer_clipper_connections")
+        .delete()
+        .eq("user_id", userId);
+      if (error) throw error;
+      return clipperJson({ revoked: true });
+    }
+    const { error } = await admin
+      .from("offer_clipper_offers")
+      .delete()
+      .eq("user_id", userId)
+      .eq("offer_key", action.key);
+    if (error) throw error;
+    return clipperJson({ removed: true });
+  } catch {
+    return clipperJson({ error: "Could not update your account." }, 503);
+  }
+}
