@@ -4,6 +4,7 @@
   const video = $("lens-video");
   let videoUrl = "",
     cropSource = null,
+    cropObjectUrl = "",
     cropPreview = "",
     drag = null,
     capturing = false,
@@ -15,6 +16,7 @@
   const consent = $("lens-consent");
   const controls = [
     "lens-file",
+    "lens-paste",
     "lens-capture-tab",
     "lens-capture-full",
     "lens-crop-reset",
@@ -121,6 +123,8 @@
   }
   const cropIds = ["lens-crop-x", "lens-crop-y", "lens-crop-w", "lens-crop-h"];
   function discardCrop() {
+    if (cropObjectUrl) URL.revokeObjectURL(cropObjectUrl);
+    cropObjectUrl = "";
     cropSource = null;
     cropPreview = "";
     drag = null;
@@ -234,6 +238,15 @@
       previewCrop();
     }
   });
+  function openCrop(source, objectUrl = "") {
+    discardCrop();
+    cropSource = source;
+    cropObjectUrl = objectUrl;
+    $("lens-source-preview").src =
+      source.src || source.toDataURL("image/jpeg", 0.88);
+    $("lens-crop").hidden = false;
+    setRect({ x: 0, y: 0, w: 100, h: 100 });
+  }
   async function capture(mode) {
     if (scanning || preparing || frames.length >= 4) return;
     const epoch = generation;
@@ -253,28 +266,30 @@
         cancelled: () => cancelCapture || epoch !== generation,
         progress: (n, total) => {
           if (epoch === generation)
-            tell("Capturing page · " + n + " / " + total);
+            tell(
+              total
+                ? "Capturing page · " + n + " / " + total
+                : "Page changed. Retrying full capture once…",
+            );
         },
         decode,
       });
       if (epoch !== generation || cancelCapture) return;
-      cropSource = source;
-      $("lens-source-preview").src =
-        source.src || source.toDataURL("image/jpeg", 0.88);
-      $("lens-crop").hidden = false;
-      setRect({ x: 0, y: 0, w: 100, h: 100 });
+      openCrop(source);
       tell(
         mode === "full"
           ? "Full page captured. You can crop a closer section for more detail. Sticky or animated content may repeat."
           : "Drag to isolate a part, then add the selection.",
       );
     } catch (e) {
-      if (epoch === generation)
+      if (epoch === generation) {
+        if (!cancelCapture) $("lens-import").open = true;
         tell(
           cancelCapture
             ? "Capture cancelled."
             : e.message || "Unable to capture this tab.",
         );
+      }
     } finally {
       if (epoch === generation) {
         preparing = false;
@@ -313,10 +328,12 @@
       "Selection added. Select another area or identify the selected images.",
     );
   });
-  $("lens-file").addEventListener("change", async (e) => {
-    const f = e.target.files?.[0];
-    e.target.value = "";
-    if (!f) return;
+  async function loadMedia(f) {
+    if (!f || scanning || preparing) return;
+    if (frames.length >= 4) {
+      tell("Four images selected. Remove one before adding more.");
+      return;
+    }
     const epoch = generation;
     preparing = true;
     invalidate();
@@ -334,20 +351,20 @@
         tell("Seek to a useful moment, then capture the frame.");
       } else if (
         ["image/jpeg", "image/png", "image/webp"].includes(f.type) &&
-        f.size <= 20 * 1024 * 1024 &&
-        frames.length < 4
+        f.size <= 20 * 1024 * 1024
       ) {
         const url = URL.createObjectURL(f);
+        let retained = false;
         try {
           const img = await decode(url);
-          if (epoch === generation)
-            frames.push({
-              image: encode(img, 0, 0, img.naturalWidth, img.naturalHeight),
-            });
+          if (epoch === generation) {
+            openCrop(img, url);
+            retained = true;
+            tell("Screenshot ready. Drag a region or add the whole image.");
+          }
         } finally {
-          URL.revokeObjectURL(url);
+          if (!retained) URL.revokeObjectURL(url);
         }
-        if (epoch === generation) tell("Photo added.");
       } else
         throw Error(
           "Choose JPEG, PNG, WebP (≤20 MB) or MP4, WebM, MOV (≤150 MB). Maximum four images.",
@@ -360,6 +377,39 @@
         update();
       }
     }
+  }
+  $("lens-file").addEventListener("change", (e) => {
+    const f = e.target.files?.[0];
+    e.target.value = "";
+    void loadMedia(f);
+  });
+  // User-initiated paste only. No clipboard permission, no reading text/history.
+  document.addEventListener("paste", (e) => {
+    if ($("lens-view").hidden) return;
+    const target = e.target;
+    if (
+      target !== $("lens-paste") &&
+      target?.matches?.("input,textarea,select,[contenteditable]")
+    )
+      return;
+    const f =
+      Array.from(e.clipboardData?.files || []).find((f) =>
+        f.type.startsWith("image/"),
+      ) ||
+      Array.from(e.clipboardData?.items || [])
+        .find((i) => i.kind === "file" && i.type.startsWith("image/"))
+        ?.getAsFile();
+    if (f) {
+      e.preventDefault();
+      $("lens-import").open = true;
+      void loadMedia(f);
+    } else if (target === $("lens-paste")) {
+      e.preventDefault();
+      tell("No image copied. Take a screenshot, copy it, then paste here.");
+    }
+  });
+  $("lens-paste").addEventListener("input", () => {
+    $("lens-paste").value = "";
   });
   video.addEventListener("loadeddata", update);
   video.addEventListener("seeking", update);

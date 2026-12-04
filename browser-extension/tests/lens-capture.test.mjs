@@ -15,23 +15,36 @@ function harness({
   changeLayoutAt = 0,
   cancelAt = 0,
   incognito = false,
+  url = "https://example.com/authorized-test",
+  missingUrl = false,
+  missingCurrentWindow = false,
+  denyCapture = false,
+  denyScroll = false,
+  continuousLayoutChange = false,
 } = {}) {
   let x = 0,
     y = 300,
     captures = 0,
     active = true;
-  const calls = [],
+  const queries = [],
+    calls = [],
     draws = [],
     listeners = new Set();
   const tab = {
     id: 4,
     windowId: 7,
-    url: "https://example.com/authorized-test",
+    ...(missingUrl ? {} : { url }),
     incognito,
   };
   const metrics = () => ({
     width,
-    height: height + (changeLayoutAt && captures >= changeLayoutAt ? 200 : 0),
+    height:
+      height +
+      (continuousLayoutChange
+        ? captures * 30
+        : changeLayoutAt && captures >= changeLayoutAt
+          ? 200
+          : 0),
     viewWidth,
     viewHeight,
     innerWidth: viewWidth,
@@ -49,14 +62,19 @@ function harness({
     crypto: { randomUUID: () => "test-session" },
     chrome: {
       tabs: {
-        query: async () => [
-          active ? tab : { ...tab, id: 5, url: "https://example.com/other" },
-        ],
+        query: async (query) => {
+          queries.push(query);
+          if (missingCurrentWindow && query.currentWindow) return [];
+          return [
+            active ? tab : { ...tab, id: 5, url: "https://example.com/other" },
+          ];
+        },
         onActivated: {
           addListener: (fn) => listeners.add(fn),
           removeListener: (fn) => listeners.delete(fn),
         },
         captureVisibleTab: async () => {
+          if (denyCapture) throw Error("activeTab permission required");
           captures++;
           if (changePageAt === captures) active = false;
           return "image-" + captures;
@@ -66,6 +84,8 @@ function harness({
         executeScript: async ({ args }) => {
           const [action, session, newX, newY] = args;
           calls.push({ action, session, newX, newY });
+          if (denyScroll && action === "start")
+            throw Error("Cannot access the page");
           if (action === "restore") {
             x = 0;
             y = 300;
@@ -83,6 +103,7 @@ function harness({
   });
   vm.runInContext(script, ctx);
   return {
+    queries,
     calls,
     draws,
     canvas,
@@ -143,7 +164,7 @@ test("viewport capture reads one screenshot without scrolling", async () => {
   expect(h.calls).toHaveLength(0);
 });
 test("reject oversized pages without partial screenshot and restore", async () => {
-  const h = harness({ height: 12000, viewHeight: 800 });
+  const h = harness({ height: 21000, viewHeight: 800 });
   await expect(h.run()).rejects.toThrow(/too long/);
   expect(h.captures()).toBe(0);
   expect(h.calls.at(-1).action).toBe("restore");
@@ -151,7 +172,7 @@ test("reject oversized pages without partial screenshot and restore", async () =
 test("cancel and changed tab/layout discard partial captures and restore the scroll", async () => {
   for (const config of [
     { changePageAt: 1 },
-    { changeLayoutAt: 1 },
+    { continuousLayoutChange: true },
     { cancelAt: 1 },
   ]) {
     const h = harness(config);
@@ -192,6 +213,7 @@ test("page-local watchdog restores original scroll if panel closes, but respects
   let next = 0;
   const timers = new Map();
   const win = {
+    location: { protocol: "https:" },
     scrollX: 0,
     scrollY: 300,
     innerWidth: 1000,
@@ -233,4 +255,45 @@ test("page-local watchdog restores original scroll if panel closes, but respects
   win.scrollY = 400;
   [...timers.values()][0]();
   expect(win.scrollY).toBe(400);
+});
+
+test("visible area capture can attempt authorized Edge start page capture without listing metadata", async () => {
+  const h = harness({ url: "edge://newtab/" });
+  expect((await h.run("area")).src).toBe("image-1");
+  expect(h.calls).toHaveLength(0);
+  const full = harness({ url: "edge://newtab/" });
+  await expect(full.run("full")).rejects.toThrow(/browser start page/);
+  expect(full.captures()).toBe(0);
+});
+test("withheld tab URL may be captured only through browser activeTab permission", async () => {
+  const h = harness({ missingUrl: true, missingCurrentWindow: true });
+  expect((await h.run("area")).src).toBe("image-1");
+  expect(h.queries[0]).toMatchObject({ currentWindow: true });
+  expect(h.queries[1]).toMatchObject({ lastFocusedWindow: true });
+  expect(h.queries[2]).toMatchObject({ windowId: 7 });
+  const blocked = harness({ missingUrl: true, denyCapture: true });
+  await expect(blocked.run("area")).rejects.toThrow(/toolbar icon.*Upload/);
+  expect(blocked.captures()).toBe(0);
+});
+test("known privileged pages and missing full-page permission show a clear fallback", async () => {
+  const settings = harness({ url: "edge://settings/passwords" });
+  await expect(settings.run("area")).rejects.toThrow(/restricted/);
+  expect(settings.captures()).toBe(0);
+  const denied = harness({ denyScroll: true });
+  await expect(denied.run()).rejects.toThrow(/Full-page access.*paste/);
+  expect(denied.captures()).toBe(0);
+});
+test("retry once after lazy content increases height, then restore", async () => {
+  const h = harness({ changeLayoutAt: 1 });
+  const canvas = await h.run();
+  expect(canvas.height).toBe(2400);
+  expect(h.captures()).toBe(4);
+  expect(h.calls.filter((c) => c.action === "start")).toHaveLength(1);
+  expect(h.calls.at(-1).action).toBe("restore");
+  expect(h.position()).toEqual({ x: 0, y: 300 });
+});
+test("normal pages with more than the old twelve-screen limit can be captured", async () => {
+  const h = harness({ height: 12000, viewHeight: 800 });
+  await h.run();
+  expect(h.captures()).toBe(15);
 });

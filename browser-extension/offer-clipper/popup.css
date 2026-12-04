@@ -25,11 +25,19 @@
 [hidden] {
   display: none !important;
 }
+/* Browser action popups size from intrinsic document width. A 100vw clamp
+   shrinks them to the initial tiny viewport in Edge; give only the popup a
+   stable intrinsic width. Side panel stays fully responsive. */
+html.clipper-popup {
+  width: 332px;
+  min-width: 332px;
+}
 body {
-  width: 360px;
-  max-width: 100vw;
+  width: 100%;
+  min-width: 0;
   margin: 0;
 }
+html.clipper-panel,
 body.panel {
   width: auto;
   min-width: 0;
@@ -38,9 +46,10 @@ body.panel #side-panel {
   display: none;
 }
 main {
-  padding: 12px;
+  padding: 10px;
   display: grid;
-  gap: 10px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
   min-width: 0;
 }
 header {
@@ -64,8 +73,8 @@ figure {
   margin: 0;
 }
 h1 {
-  font-size: 18px;
-  line-height: 1.25;
+  font-size: 17px;
+  line-height: 1.15;
   font-weight: 600;
 }
 h2 {
@@ -90,9 +99,19 @@ h3 {
   font-weight: 600;
   white-space: nowrap;
 }
+.header-caption {
+  display: block;
+  font-size: 11px;
+  color: var(--muted-foreground);
+}
+.version {
+  font-size: 10px;
+  color: var(--muted-foreground);
+  white-space: nowrap;
+}
 .tool-tabs {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 4px;
   padding: 3px;
   border-radius: 10px;
@@ -120,7 +139,8 @@ h3 {
 #lens-view {
   min-width: 0;
   display: grid;
-  gap: 10px;
+  gap: 8px;
+  grid-template-columns: minmax(0, 1fr);
 }
 .listing {
   min-width: 0;
@@ -151,7 +171,8 @@ h3 {
 }
 form {
   display: grid;
-  gap: 8px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 7px;
 }
 label {
   display: grid;
@@ -179,8 +200,8 @@ textarea::placeholder {
   opacity: 0.8;
 }
 #title {
-  font-size: 15px;
-  font-weight: 600;
+  font-size: 14px;
+  font-weight: 550;
   overflow-wrap: anywhere;
   resize: vertical;
   field-sizing: content;
@@ -272,7 +293,7 @@ details > summary {
   font-size: 13px;
   font-weight: 550;
   color: var(--foreground);
-  overflow-wrap: anywhere;
+  overflow-wrap: normal;
 }
 details > summary::marker {
   color: var(--primary);
@@ -288,10 +309,13 @@ details[open] > :not(summary) {
 .account-heading {
   display: flex;
   align-items: center;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 .account-heading .eyebrow {
   flex: 1;
+  min-width: min-content;
+  white-space: nowrap;
   font-size: 12px;
   text-transform: none;
   letter-spacing: 0;
@@ -491,4 +515,76 @@ footer {
 .lens-source-scroll:focus-visible {
   outline: 2px solid var(--primary);
   outline-offset: 3px;
+}
+
+#listing-empty {
+  display: grid;
+  gap: 7px;
+  margin-bottom: 8px;
+  padding: 8px 0;
+}
+#lens-paste {
+  resize: vertical;
+  font-size: 12px;
+}
+#lens-file {
+  max-width: 100%;
+  min-width: 0;
+}
+.tool-tabs button,
+.capture-actions button,
+button {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+footer a,
+footer button {
+  flex-shrink: 0;
+}
+#listing-empty p {
+  margin: 0;
+}
+/* A truly narrow sidebar must reflow rather than squeezing labels into letters. */
+@media (max-width: 260px) {
+  main {
+    padding: 8px;
+    gap: 7px;
+  }
+  header {
+    gap: 7px;
+  }
+  header img {
+    width: 26px;
+    height: 26px;
+  }
+  .version {
+    display: none;
+  }
+  h1 {
+    font-size: 16px;
+  }
+  .tool-tabs button {
+    padding-inline: 4px;
+    font-size: 13px;
+  }
+  .listing-top {
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+  .fields,
+  .capture-actions,
+  .lens-crop-controls,
+  .lens-frames {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  details > summary {
+    overflow-wrap: normal;
+  }
+  footer {
+    gap: 3px;
+  }
+  footer a,
+  footer button {
+    padding-inline: 3px;
+  }
 }

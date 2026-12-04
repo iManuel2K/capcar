@@ -1,7 +1,7 @@
 // Parts Lens capture: local only, user-initiated, no new host permissions.
 // All work is bounded; a page-local watchdog restores scrolling if the popup closes.
 /* eslint-disable @typescript-eslint/no-unused-vars -- Helpers are used by the following classic script, lens.js. */
-const LENS_TILE_LIMIT = 12;
+const LENS_TILE_LIMIT = 24;
 const LENS_CAPTURE_DELAY = 650;
 
 function lensAxisStops(length, viewport) {
@@ -27,7 +27,7 @@ function lensPageTiles(metrics) {
   const ys = lensAxisStops(metrics.height, metrics.viewHeight);
   if (xs.length * ys.length > LENS_TILE_LIMIT)
     throw Error(
-      "Page is too large for a full capture. Select a visible area instead (maximum 12 screens).",
+      "Page is too large for a full capture. Select a visible area instead (maximum 24 screens).",
     );
   return ys.flatMap((y, row) =>
     xs.map((x, col) => {
@@ -80,6 +80,8 @@ function lensPageControl(action, session, x = 0, y = 0) {
     scale: window.visualViewport?.scale ?? 1,
   });
   if (action === "start") {
+    if (window.location?.protocol !== "https:")
+      throw Error("Full page is limited to HTTPS websites.");
     if (globalThis[key]) throw Error("Another capture is already running.");
     const original = metrics();
     const state = { session, original, timer: null, last: original };
@@ -118,6 +120,25 @@ function lensPageControl(action, session, x = 0, y = 0) {
   return metrics();
 }
 
+// Visible capture is deliberately independent of listing parsing. Chrome/Edge
+// may withhold tab.url on the start page or after a side panel is opened.
+// When the URL is absent, the browser's activeTab permission still decides.
+// Never capture incognito, known settings, extension or other privileged pages.
+function lensVisibleUrl(url) {
+  return (
+    !url ||
+    /^https:\/\//.test(url) ||
+    /^(?:edge|chrome):\/\/newtab(?:[/?#]|$)/i.test(url)
+  );
+}
+async function lensActiveTab() {
+  const query = async (scope) =>
+    (await chrome.tabs.query({ active: true, ...scope }))[0];
+  let tab = await query({ currentWindow: true });
+  if (!Number.isInteger(tab?.id) || !Number.isInteger(tab?.windowId))
+    tab = await query({ lastFocusedWindow: true });
+  return tab;
+}
 async function captureLensScreenshot(
   mode,
   {
@@ -127,15 +148,22 @@ async function captureLensScreenshot(
     decode,
   },
 ) {
-  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  if (
-    !Number.isInteger(tab?.id) ||
-    !Number.isInteger(tab.windowId) ||
-    !/^https:\/\//.test(tab.url || "") ||
-    tab.incognito
-  )
+  const tab = await lensActiveTab();
+  if (!Number.isInteger(tab?.id) || !Number.isInteger(tab?.windowId))
     throw Error(
-      "Open a permitted public HTTPS page and click the CapCar toolbar icon.",
+      "No active browser tab found. Open a website and click the CapCar toolbar icon.",
+    );
+  if (tab.incognito)
+    throw Error(
+      "Private browsing is not captured. Use a permitted public HTTPS page.",
+    );
+  if (!lensVisibleUrl(tab.url))
+    throw Error(
+      "This browser page is restricted. Open a normal website or paste a screenshot you have permission to share.",
+    );
+  if (mode === "full" && tab.url && !/^https:\/\//.test(tab.url))
+    throw Error(
+      "Full-page scrolling is unavailable on the browser start page. Use Select area or paste a screenshot.",
     );
   const originalUrl = tab.url;
   let switched = false;
@@ -158,12 +186,14 @@ async function captureLensScreenshot(
       throw Error("Capture cancelled because the tab changed.");
     const [active] = await chrome.tabs.query({
       active: true,
-      currentWindow: true,
+      windowId: tab.windowId,
     });
     if (
       active?.id !== tab.id ||
       active?.windowId !== tab.windowId ||
-      active?.url !== originalUrl ||
+      (originalUrl && active?.url !== originalUrl) ||
+      !lensVisibleUrl(active?.url) ||
+      (mode === "full" && active?.url && !/^https:\/\//.test(active.url)) ||
       active.incognito
     )
       throw Error("Capture cancelled because the page changed.");
@@ -171,11 +201,18 @@ async function captureLensScreenshot(
   const session = crypto.randomUUID();
   let started = false;
   async function page(action, x = 0, y = 0) {
-    const [entry] = await chrome.scripting.executeScript({
-      target: { tabId: tab.id },
-      func: lensPageControl,
-      args: [action, session, x, y],
-    });
+    let entry;
+    try {
+      [entry] = await chrome.scripting.executeScript({
+        target: { tabId: tab.id },
+        func: lensPageControl,
+        args: [action, session, x, y],
+      });
+    } catch {
+      throw Error(
+        "Full-page access is unavailable. Click the CapCar toolbar icon on the website, or paste an Edge full-page screenshot.",
+      );
+    }
     if (!entry?.result)
       throw Error(
         "Page changed or scroll access is unavailable. Reopen CapCar on the page.",
@@ -184,10 +221,17 @@ async function captureLensScreenshot(
   }
   async function snapshot() {
     await assertTab();
-    const data = await chrome.tabs.captureVisibleTab(tab.windowId, {
-      format: "jpeg",
-      quality: 92,
-    });
+    let data;
+    try {
+      data = await chrome.tabs.captureVisibleTab(tab.windowId, {
+        format: "jpeg",
+        quality: 92,
+      });
+    } catch {
+      throw Error(
+        "Screenshot access is unavailable. Click the CapCar toolbar icon on the target tab, or use Upload / paste.",
+      );
+    }
     await assertTab();
     const image = await decode(data);
     await assertTab();
@@ -198,8 +242,38 @@ async function captureLensScreenshot(
     if (mode !== "full") return await snapshot();
     const initial = await page("start");
     started = true;
+    try {
+      return await stitch(initial);
+    } catch (error) {
+      if (error.code !== "layout-changed") throw error;
+      await assertTab();
+      // One bounded retry after lazy-loaded content changes document dimensions.
+      progress(0, 0);
+      await delay(900);
+      try {
+        return await stitch(await page("measure"));
+      } catch (retryError) {
+        if (retryError.code === "layout-changed")
+          throw Error(
+            "This page keeps changing while scrolling. Select an area or paste a full-page screenshot from Edge.",
+          );
+        throw retryError;
+      }
+    }
+  } finally {
+    chrome.tabs.onActivated?.removeListener?.(activation);
+    chrome.tabs.onUpdated?.removeListener?.(navigation);
+    if (started) {
+      try {
+        await page("restore");
+      } catch {
+        /* Page was closed/navigated; watchdog restores otherwise. */
+      }
+    }
+  }
+  async function stitch(initial) {
     const tiles = lensPageTiles(initial);
-    if (initial.scale !== 1 || initial.width > 24000 || initial.height > 24000)
+    if (initial.scale !== 1 || initial.width > 40000 || initial.height > 40000)
       throw Error(
         "Page size or pinch zoom is unsupported. Select a visible area instead.",
       );
@@ -214,14 +288,15 @@ async function captureLensScreenshot(
         "scale",
       ].every((k) => m[k] === initial[k]);
     const assertPosition = (m, tile) => {
-      if (
-        !consistent(m) ||
-        Math.abs(m.x - tile.x) > 1 ||
-        Math.abs(m.y - tile.y) > 1
-      )
+      if (Math.abs(m.x - tile.x) > 1 || Math.abs(m.y - tile.y) > 1)
         throw Error(
-          "The page layout or scroll position changed. Try selecting a visible area.",
+          "Scroll position changed. Keep this panel open and do not scroll during capture.",
         );
+      if (!consistent(m)) {
+        const error = Error("Page layout changed.");
+        error.code = "layout-changed";
+        throw error;
+      }
     };
     const canvas = document.createElement("canvas");
     // Bound memory while retaining detail for crops; do not stretch or omit tiles.
@@ -267,15 +342,5 @@ async function captureLensScreenshot(
     }
     await assertTab();
     return canvas;
-  } finally {
-    chrome.tabs.onActivated?.removeListener?.(activation);
-    chrome.tabs.onUpdated?.removeListener?.(navigation);
-    if (started) {
-      try {
-        await page("restore");
-      } catch {
-        /* Page was closed/navigated; watchdog restores otherwise. */
-      }
-    }
   }
 }
