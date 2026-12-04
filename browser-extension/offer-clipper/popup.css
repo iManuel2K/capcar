@@ -316,3 +316,44 @@ body.panel #side-panel {
   background: #a7ceff;
   border-radius: 6px;
 }
+
+/* Parts Lens stays within the same compact shopping surface. */
+#lens-video,
+#lens-crop-preview {
+  width: 100%;
+  max-height: 240px;
+  object-fit: contain;
+  background: #0c0c0c;
+  border-radius: 8px;
+}
+.lens-frames,
+.lens-crop-controls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.lens-frames figure {
+  min-width: 0;
+  margin: 0;
+  border: 1px solid #49515c;
+  border-radius: 8px;
+  padding: 6px;
+}
+.lens-frames img {
+  width: 100%;
+  aspect-ratio: 4/3;
+  object-fit: contain;
+  background: #0c0c0c;
+  border-radius: 4px;
+}
+.lens-finding {
+  border: 1px solid #49515c;
+  border-radius: 10px;
+  padding: 10px;
+  margin: 8px 0;
+  overflow-wrap: anywhere;
+}
+#lens-crop input {
+  min-width: 0;
+  width: 100%;
+}

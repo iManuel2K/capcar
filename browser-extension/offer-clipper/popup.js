@@ -80,7 +80,7 @@ async function api(path, method = "GET", body, credential = token) {
       ...(body ? { "Content-Type": "application/json" } : {}),
     },
     ...(body ? { body: JSON.stringify(body) } : {}),
-    signal: AbortSignal.timeout(25000),
+    signal: AbortSignal.timeout(path === "parts-lens" ? 52000 : 25000),
   });
   const result = await response.json();
   if (!response.ok) {

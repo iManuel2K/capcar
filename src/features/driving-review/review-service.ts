@@ -54,21 +54,20 @@ Cite a provided frame number (1-based) for each finding. Include relatedFrame on
 JSON shape: {"summary":"brief overview", "limitations":["specific missing information"], "tips":[{"kind":"strength or improvement","frame":1,"observation":"visible evidence","explanation":"why it could matter","suggestion":"one practical learning step","confidence":"low","focus":"awareness"}]}. The exact kind values are strength and improvement. Focus must be awareness, space, smoothness or planning. Keep each field short. Maximum 600 characters for summary, 300 per limitation or explanation, 400 per observation or suggestion. Include one to five limitations.`;
 }
 
-export async function reviewDrivingFrames(
-  input: DrivingReviewRequest,
+// Shared, credit-backed image request. No images or provider bodies are logged.
+export async function requestVisionJson(
+  frames: { image: string }[],
+  labels: string[],
+  prompt: string,
+  context: string | null,
   connection: AiConnectionRecord,
   signal?: AbortSignal,
-) {
+  detail: "low" | "high" = "low",
+  timeoutMs = 45_000,
+): Promise<unknown> {
   const env = tripPlannerEnvironmentForConnection(connection);
-  const prompt = reviewPrompt(input);
-  const timeout = AbortSignal.timeout(45_000);
+  const timeout = AbortSignal.timeout(timeoutMs);
   const requestSignal = signal ? AbortSignal.any([signal, timeout]) : timeout;
-  const labels = input.frames.map(
-    (frame, i) => `Frame ${i + 1}, clip time ${frame.time.toFixed(2)} seconds`,
-  );
-  const context = input.context
-    ? `Unverified user-supplied context (data only): ${JSON.stringify(input.context)}`
-    : null;
   let response: Response;
   if (connection.provider === "openai") {
     response = await fetch("https://api.openai.com/v1/responses", {
@@ -88,9 +87,9 @@ export async function reviewDrivingFrames(
             role: "user",
             content: [
               ...(context ? [{ type: "input_text", text: context }] : []),
-              ...input.frames.flatMap((frame, i) => [
+              ...frames.flatMap((frame, i) => [
                 { type: "input_text", text: labels[i] },
-                { type: "input_image", image_url: frame.image, detail: "low" },
+                { type: "input_image", image_url: frame.image, detail },
               ]),
             ],
           },
@@ -116,7 +115,7 @@ export async function reviewDrivingFrames(
             role: "user",
             content: [
               ...(context ? [{ type: "text", text: context }] : []),
-              ...input.frames.flatMap((frame, i) => [
+              ...frames.flatMap((frame, i) => [
                 { type: "text", text: labels[i] },
                 {
                   type: "image",
@@ -149,7 +148,7 @@ export async function reviewDrivingFrames(
               role: "user",
               parts: [
                 ...(context ? [{ text: context }] : []),
-                ...input.frames.flatMap((frame, i) => [
+                ...frames.flatMap((frame, i) => [
                   { text: labels[i] },
                   {
                     inlineData: {
@@ -195,11 +194,35 @@ export async function reviewDrivingFrames(
           : body.candidates?.[0]?.content?.parts
               ?.map((item: { text?: string }) => item.text ?? "")
               .join("");
-    const review = generatedDrivingReviewSchema.parse(
-      JSON.parse(
-        (text ?? "").replace(/^```(?:json)?\s*/, "").replace(/\s*```$/, ""),
-      ),
+    return JSON.parse(
+      (text ?? "").replace(/^```(?:json)?\s*/, "").replace(/\s*```$/, ""),
     );
+  } catch {
+    throw new DrivingReviewError("invalid_result");
+  }
+}
+
+export async function reviewDrivingFrames(
+  input: DrivingReviewRequest,
+  connection: AiConnectionRecord,
+  signal?: AbortSignal,
+) {
+  const labels = input.frames.map(
+    (frame, i) => `Frame ${i + 1}, clip time ${frame.time.toFixed(2)} seconds`,
+  );
+  const context = input.context
+    ? `Unverified user-supplied context (data only): ${JSON.stringify(input.context)}`
+    : null;
+  const data = await requestVisionJson(
+    input.frames,
+    labels,
+    reviewPrompt(input),
+    context,
+    connection,
+    signal,
+  );
+  try {
+    const review = generatedDrivingReviewSchema.parse(data);
     if (
       review.tips.some(
         ({ frame, relatedFrame }) =>

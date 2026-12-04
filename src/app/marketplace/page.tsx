@@ -1,6 +1,15 @@
 import Link from "next/link";
 import Image from "next/image";
-import { PackageSearch, Bookmark, Store, Download } from "lucide-react";
+import {
+  PackageSearch,
+  Bookmark,
+  Store,
+  Download,
+  ScanLine,
+} from "lucide-react";
+import { PartsLens } from "@/components/community/parts-lens";
+import { clipperGarage } from "@/features/retail/clipper-workspace";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { RetailSearch } from "@/components/community/retail-search";
 import { PartsBoardProvider } from "@/components/parts/parts-board";
 import { getAuthStatus } from "@/features/auth/auth-config";
@@ -42,21 +51,34 @@ export default async function Page({
     getTranslations("MarketplaceTools"),
   ]);
   const view =
-    params.view === "offers" || params.view === "saved"
+    params.view === "offers" ||
+    params.view === "saved" ||
+    params.view === "lens"
       ? params.view
       : "community";
   const config = getAuthStatus().configured;
   const query =
     typeof params.q === "string" ? params.q.trim().slice(0, 80) : "";
+  const vehicles =
+    view === "lens" && user && config
+      ? await Promise.resolve()
+          .then(() => clipperGarage(createAdminClient(), user.id))
+          .then((g) => g.vehicles)
+          .catch(() => [])
+      : [];
   const tabs = [
     { id: "community", href: "/marketplace", icon: Store },
     { id: "offers", href: "/marketplace?view=offers", icon: PackageSearch },
+    { id: "lens", href: "/marketplace?view=lens", icon: ScanLine },
     { id: "saved", href: "/marketplace?view=saved", icon: Bookmark },
   ] as const;
   return (
     <CommunityShell titleKey="marketplaceTitle">
       <div className="space-y-6">
-        <nav className="grid gap-2 sm:grid-cols-3" aria-label={t("navigation")}>
+        <nav
+          className="grid grid-cols-2 gap-2 sm:grid-cols-4"
+          aria-label={t("navigation")}
+        >
           {tabs.map(({ id, href, icon: Icon }) => (
             <Link
               key={id}
@@ -69,7 +91,14 @@ export default async function Page({
             </Link>
           ))}
         </nav>
-        {view === "offers" ? (
+        {view === "lens" ? (
+          <PartsLens
+            key={user?.id ?? "guest"}
+            owner={user?.id}
+            vehicles={vehicles}
+            configured={config}
+          />
+        ) : view === "offers" ? (
           <RetailSearch
             key={query}
             initialQuery={query}
@@ -97,7 +126,7 @@ export default async function Page({
                     {t("extensionTitle")}
                   </p>
                   <p className="text-foreground mt-1 text-lg font-semibold">
-                    CapCar Offer Clipper · v1.0 RC
+                    CapCar Offer Clipper · v1.1 RC
                   </p>
                   <p className="text-muted-foreground mt-1 text-sm leading-relaxed">
                     {t("extensionTeaser")}
