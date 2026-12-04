@@ -1,3 +1,5 @@
+// User-initiated, optional Google Lens handoff.
+importScripts("google-lens-worker.js");
 // Optional account alert polling; never reads tabs or marketplace pages.
 const NAME = "capcar-price-alerts";
 chrome.alarms.onAlarm.addListener(async (alarm) => {

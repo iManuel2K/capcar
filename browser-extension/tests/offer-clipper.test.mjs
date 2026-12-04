@@ -13,7 +13,7 @@ function context(extra = {}) {
   return ctx;
 }
 const pure = context();
-test("uses active-tab scripts, local token storage and CapCar-only network access", () => {
+test("uses active-tab scripts, local token storage and optional Google-only handoff permission", () => {
   assert.equal(manifest.manifest_version, 3);
   assert.deepEqual(manifest.permissions, [
     "activeTab",
@@ -25,8 +25,10 @@ test("uses active-tab scripts, local token storage and CapCar-only network acces
   assert.deepEqual(manifest.optional_permissions, ["notifications"]);
   assert.equal(manifest.side_panel.default_path, "panel.html");
   assert.deepEqual(manifest.host_permissions, ["https://capcar.dev/*"]);
-  for (const key of ["optional_host_permissions", "content_scripts"])
-    assert.equal(manifest[key], undefined);
+  assert.deepEqual(manifest.optional_host_permissions, [
+    "https://www.google.com/*",
+  ]);
+  assert.equal(manifest.content_scripts, undefined);
   for (const [size, path] of Object.entries(manifest.icons)) {
     const png = readFileSync(new URL(path, dir));
     assert.equal(png.readUInt32BE(16), Number(size));

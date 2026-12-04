@@ -6,6 +6,7 @@
 - Account pairing: 30-day opaque scope-limited code, optional garage and connected-AI grants, revoke/rotate. Existing codes are offer-only.
 - Garage: minimal synchronized vehicle and planned build summaries; provider fitment requires an exact part number and explicit request. No inferred fitment. Build quotes are staged in an owner's account and confirmed in the existing GarageAccountBoundary, deliberately not written directly into a stale garage snapshot. Selecting a complete quote in Build Planner updates the estimated budget.
 - Persistent last 30 changed item prices, item-price targets, optional exact eBay watch (10/account, queue of 8 checks per six-hour worker run); manual targets for other retailers; optional local browser notification permission. Schedule is best effort, not guaranteed every six hours for every listing. Website allows stopping a watch or removing the offer.
+- Parts Lens: eBay visual search and optional Google Lens one-click image handoff, with manual copy/download fallback if Google changes its interface or permission is denied.
 - Rules-based buying checks plus explicit connected AI review using the user's provider (10 per day, one per minute); unknown fitment, shipping, taxes and import fees remain unknown. No automatic purchasing.
 
 ## Retailer source expansion
@@ -18,7 +19,7 @@ The website zip is an unpacked desktop beta. Do not label an unapproved listing 
 
 ## Permission justifications
 
-activeTab + scripting: temporary user-triggered public listing metadata capture. storage: stores scoped CapCar code and local notification settings. sidePanel: persistent shopping UI, no new website access. alarms: poll CapCar account alerts only if explicitly enabled. notifications: optional user-granted notification permission. host_permissions: CapCar origin only, scoped account API. No background browsing, no remote code or content scripts.
+activeTab + scripting: temporary user-triggered public listing metadata capture. storage: stores scoped CapCar code and local notification settings. sidePanel: persistent shopping UI, no new website access. alarms: poll CapCar account alerts only if explicitly enabled. notifications: optional user-granted notification permission. host_permissions: CapCar origin only, scoped account API. Optional www.google.com host permission: user-initiated selected-image handoff to the visible Google Images upload control on a newly opened tab; no background browsing, no remote code or persistent content scripts.
 
 ## Submission description
 
