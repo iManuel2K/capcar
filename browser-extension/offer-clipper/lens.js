@@ -1,9 +1,13 @@
-/* global $, api, token, workspace, vehicle, textNode, amountPreview, compare */
+/* global $, api, token, workspace, vehicle, textNode, amountPreview, compare, captureLensScreenshot, lensCropRect */
 (() => {
   const frames = [];
   const video = $("lens-video");
   let videoUrl = "",
     cropSource = null,
+    cropPreview = "",
+    drag = null,
+    capturing = false,
+    cancelCapture = false,
     scanning = false,
     preparing = false,
     generation = 0;
@@ -12,6 +16,11 @@
   const controls = [
     "lens-file",
     "lens-capture-tab",
+    "lens-capture-full",
+    "lens-crop-reset",
+    "lens-crop-discard",
+    "lens-more-region",
+    "lens-video-close",
     "lens-crop-add",
     "lens-clear",
     "lens-target",
@@ -22,9 +31,17 @@
   };
   function update() {
     $("lens-count").textContent = frames.length + " / 4 images";
+    $("lens-scan-tools").hidden = frames.length === 0;
+    $("lens-cancel").hidden = !capturing;
+    $("lens-more-region").hidden =
+      !cropSource || !$("lens-crop").hidden || frames.length >= 4;
+    $("lens-cancel").disabled = cancelCapture;
     controls.forEach((id) => {
       $(id).disabled = scanning || preparing;
     });
+    for (const id of ["lens-capture-tab", "lens-capture-full"])
+      $(id).disabled = scanning || preparing || frames.length >= 4;
+    $("lens-file").disabled = scanning || preparing || frames.length >= 4;
     $("lens-frame").disabled =
       scanning ||
       preparing ||
@@ -32,7 +49,11 @@
       video.readyState < 2 ||
       video.seeking;
     $("lens-crop-add").disabled =
-      scanning || preparing || frames.length >= 4 || !cropSource;
+      scanning ||
+      preparing ||
+      frames.length >= 4 ||
+      !cropSource ||
+      !cropPreview;
     $("lens-scan").disabled =
       scanning || preparing || !consent.checked || frames.length === 0;
     $("lens-frames").replaceChildren();
@@ -69,15 +90,8 @@
   }
   function clearMedia() {
     frames.length = 0;
-    cropSource = null;
-    $("lens-crop").hidden = true;
-    $("lens-crop-preview").removeAttribute("src");
-    if (videoUrl) URL.revokeObjectURL(videoUrl);
-    videoUrl = "";
-    video.pause();
-    video.removeAttribute("src");
-    video.load();
-    video.hidden = true;
+    discardCrop();
+    closeVideo();
     invalidate();
     update();
   }
@@ -105,89 +119,199 @@
     await img.decode();
     return img;
   }
-  function cropImage() {
-    if (!cropSource) return;
-    const cw = cropSource.naturalWidth,
-      ch = cropSource.naturalHeight;
+  const cropIds = ["lens-crop-x", "lens-crop-y", "lens-crop-w", "lens-crop-h"];
+  function discardCrop() {
+    cropSource = null;
+    cropPreview = "";
+    drag = null;
+    $("lens-crop").hidden = true;
+    $("lens-source-preview").removeAttribute("src");
+    $("lens-crop-preview").removeAttribute("src");
+  }
+  function closeVideo() {
+    if (videoUrl) URL.revokeObjectURL(videoUrl);
+    videoUrl = "";
+    video.pause();
+    video.removeAttribute("src");
+    video.load();
+    video.hidden = true;
+    $("lens-video-tools").hidden = true;
+  }
+  function getRect() {
     const bounded = (id, min, max) =>
       Math.min(max, Math.max(min, Number($(id).value) || min));
     const x = bounded("lens-crop-x", 0, 99),
       y = bounded("lens-crop-y", 0, 99);
-    const w = bounded("lens-crop-w", 1, 100 - x),
-      h = bounded("lens-crop-h", 1, 100 - y);
-    return encode(
-      cropSource,
-      (cw * x) / 100,
-      (ch * y) / 100,
-      (cw * w) / 100,
-      (ch * h) / 100,
-    );
+    return {
+      x,
+      y,
+      w: bounded("lens-crop-w", 1, 100 - x),
+      h: bounded("lens-crop-h", 1, 100 - y),
+    };
+  }
+  function setRect(rect) {
+    cropIds.forEach((id, i) => {
+      $(id).value = [rect.x, rect.y, rect.w, rect.h][i].toFixed(2);
+    });
+    previewCrop();
+  }
+  function selectionOutline({ x, y, w, h }) {
+    const style = $("lens-selection").style;
+    style.left = x + "%";
+    style.top = y + "%";
+    style.width = w + "%";
+    style.height = h + "%";
   }
   function previewCrop() {
+    if (!cropSource) return;
+    const rect = getRect();
+    selectionOutline(rect);
+    const cw = cropSource.naturalWidth || cropSource.width;
+    const ch = cropSource.naturalHeight || cropSource.height;
+    cropPreview = "";
     try {
-      $("lens-crop-preview").src = cropImage();
+      cropPreview = encode(
+        cropSource,
+        (cw * rect.x) / 100,
+        (ch * rect.y) / 100,
+        (cw * rect.w) / 100,
+        (ch * rect.h) / 100,
+      );
+      $("lens-crop-preview").src = cropPreview;
     } catch (e) {
+      $("lens-crop-preview").removeAttribute("src");
       tell(e.message);
     }
+    $("lens-crop-add").disabled =
+      scanning || preparing || !cropPreview || frames.length >= 4;
   }
-  for (const id of ["lens-crop-x", "lens-crop-y", "lens-crop-w", "lens-crop-h"])
-    $(id).addEventListener("input", previewCrop);
-  $("lens-capture-tab").addEventListener("click", async () => {
+  cropIds.forEach((id) => $(id).addEventListener("input", previewCrop));
+  $("lens-crop-reset").addEventListener("click", () =>
+    setRect({ x: 0, y: 0, w: 100, h: 100 }),
+  );
+  $("lens-more-region").addEventListener("click", () => {
+    if (!cropSource || scanning || preparing) return;
+    $("lens-crop").hidden = false;
+    update();
+    $("lens-source-preview").scrollIntoView?.({ block: "nearest" });
+  });
+  $("lens-crop-discard").addEventListener("click", () => {
+    discardCrop();
+    update();
+    tell("");
+  });
+  $("lens-video-close").addEventListener("click", () => {
+    closeVideo();
+    update();
+  });
+  const stage = $("lens-source-stage");
+  function point(e) {
+    const r = stage.getBoundingClientRect();
+    return {
+      x: ((e.clientX - r.left) / r.width) * 100,
+      y: ((e.clientY - r.top) / r.height) * 100,
+    };
+  }
+  stage.addEventListener("pointerdown", (e) => {
+    if (!cropSource || scanning || preparing || e.button !== 0) return;
+    e.preventDefault();
+    drag = { pointer: e.pointerId, start: point(e) };
+    stage.setPointerCapture?.(e.pointerId);
+  });
+  stage.addEventListener("pointermove", (e) => {
+    if (drag?.pointer !== e.pointerId) return;
+    selectionOutline(lensCropRect(drag.start, point(e)));
+  });
+  stage.addEventListener("pointerup", (e) => {
+    if (drag?.pointer !== e.pointerId) return;
+    const rect = lensCropRect(drag.start, point(e));
+    drag = null;
+    setRect(rect);
+  });
+  stage.addEventListener("pointercancel", () => {
+    if (drag) {
+      drag = null;
+      previewCrop();
+    }
+  });
+  async function capture(mode) {
+    if (scanning || preparing || frames.length >= 4) return;
     const epoch = generation;
     preparing = true;
+    capturing = true;
+    cancelCapture = false;
+    discardCrop();
     invalidate();
     update();
+    tell(
+      mode === "full"
+        ? "Preparing full-page capture. Keep this panel open; the page may scroll."
+        : "Capturing the visible page…",
+    );
     try {
-      const [tab] = await chrome.tabs.query({
-        active: true,
-        currentWindow: true,
+      const source = await captureLensScreenshot(mode, {
+        cancelled: () => cancelCapture || epoch !== generation,
+        progress: (n, total) => {
+          if (epoch === generation)
+            tell("Capturing page · " + n + " / " + total);
+        },
+        decode,
       });
-      if (!tab || !/^https:\/\//.test(tab.url || "") || tab.incognito)
-        throw Error(
-          "Open a public HTTPS photo first, then reopen the extension.",
-        );
-      const data = await chrome.tabs.captureVisibleTab(tab.windowId, {
-        format: "jpeg",
-        quality: 90,
-      });
-      const image = await decode(data);
-      if (epoch !== generation) return;
-      cropSource = image;
-      for (const [id, value] of [
-        ["lens-crop-x", 0],
-        ["lens-crop-y", 0],
-        ["lens-crop-w", 100],
-        ["lens-crop-h", 100],
-      ])
-        $(id).value = value;
+      if (epoch !== generation || cancelCapture) return;
+      cropSource = source;
+      $("lens-source-preview").src =
+        source.src || source.toDataURL("image/jpeg", 0.88);
       $("lens-crop").hidden = false;
-      previewCrop();
+      setRect({ x: 0, y: 0, w: 100, h: 100 });
       tell(
-        "Crop to the car or part. Remove people, plates and private information before adding.",
+        mode === "full"
+          ? "Full page captured. You can crop a closer section for more detail. Sticky or animated content may repeat."
+          : "Drag to isolate a part, then add the selection.",
       );
     } catch (e) {
       if (epoch === generation)
-        tell(e.message || "Unable to capture this tab.");
+        tell(
+          cancelCapture
+            ? "Capture cancelled."
+            : e.message || "Unable to capture this tab.",
+        );
     } finally {
       if (epoch === generation) {
         preparing = false;
+        capturing = false;
+        cancelCapture = false;
         update();
       }
     }
-  });
+  }
+  $("lens-capture-tab").addEventListener("click", () => capture("area"));
+  $("lens-capture-full").addEventListener("click", () => capture("full"));
+  function requestCancel() {
+    if (!capturing) return;
+    cancelCapture = true;
+    update();
+    tell("Cancelling capture…");
+  }
+  $("lens-cancel").addEventListener("click", requestCancel);
+  window.addEventListener("clipper-listing-view", requestCancel);
   $("lens-crop-add").addEventListener("click", () => {
-    if (!cropSource || frames.length >= 4 || scanning) return;
-    try {
-      frames.push({ image: cropImage() });
-      cropSource = null;
-      $("lens-crop").hidden = true;
-      $("lens-crop-preview").removeAttribute("src");
-      invalidate();
-      update();
-      tell("Crop added. Review the selected images below.");
-    } catch (e) {
-      tell(e.message);
-    }
+    if (
+      !cropSource ||
+      !cropPreview ||
+      frames.length >= 4 ||
+      scanning ||
+      preparing
+    )
+      return;
+    frames.push({ image: cropPreview });
+    // Keep the original screenshot available for choosing another part,
+    // but close the editor so consent and scanning are now the next action.
+    $("lens-crop").hidden = true;
+    invalidate();
+    update();
+    tell(
+      "Selection added. Select another area or identify the selected images.",
+    );
   });
   $("lens-file").addEventListener("change", async (e) => {
     const f = e.target.files?.[0];
@@ -206,6 +330,7 @@
         videoUrl = URL.createObjectURL(f);
         video.src = videoUrl;
         video.hidden = false;
+        $("lens-video-tools").hidden = false;
         tell("Seek to a useful moment, then capture the frame.");
       } else if (
         ["image/jpeg", "image/png", "image/webp"].includes(f.type) &&
@@ -274,6 +399,8 @@
     generation++;
     scanning = false;
     preparing = false;
+    capturing = false;
+    cancelCapture = true;
     $("lens-target").value = "";
     clearMedia();
     tell("Connect CapCar before scanning.");
