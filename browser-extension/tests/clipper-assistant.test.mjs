@@ -159,9 +159,16 @@ test("Parts Lens sends only a selected crop after consent and clears it on disco
     runScripts: "outside-only",
   });
   const w = dom.window,
-    requests = [];
+    requests = [],
+    handoffs = [];
   const token = "cc_" + "A".repeat(43);
   w.chrome = {
+    runtime: {
+      sendMessage: async (message) => {
+        handoffs.push(message);
+        return { status: "opened" };
+      },
+    },
     tabs: {
       query: async () => [
         { id: 1, windowId: 4, url: "https://example.com/car.jpg" },
@@ -293,6 +300,14 @@ test("Parts Lens sends only a selected crop after consent and clears it on disco
   expect($("lens-visual-download").getAttribute("href")).toBe(
     "data:image/jpeg;base64,ONLYCROP",
   );
+  expect($("lens-google").disabled).toBe(false);
+  expect(handoffs).toHaveLength(0);
+  $("lens-google").click();
+  await tick();
+  expect(handoffs).toEqual([
+    { type: "google-lens-stage", image: "data:image/jpeg;base64,ONLYCROP" },
+  ]);
+  expect($("lens-visual-consent").checked).toBe(false);
   $("lens-visual-consent").click();
   $("lens-visual-run").click();
   await tick();

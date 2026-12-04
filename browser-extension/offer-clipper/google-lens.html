@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>CapCar · Google Lens</title>
+    <link rel="stylesheet" href="popup.css" />
+    <link rel="stylesheet" href="google-lens.css" />
+    <script src="google-lens-page.js" defer></script>
+  </head>
+  <body class="google-handoff">
+    <main>
+      <header>
+        <img src="icons/icon-48.png" width="40" height="40" alt="" />
+        <div>
+          <h1>CapCar</h1>
+          <span class="header-caption">Google Lens</span>
+        </div>
+      </header>
+      <img id="google-preview" alt="Your selected crop" hidden />
+      <p id="google-status" role="status" aria-live="polite">
+        Preparing your selected image…
+      </p>
+      <p class="note" id="google-help">
+        Only this preview is sent to Google when you continue. Remove private
+        details and use an image you have permission to share.
+      </p>
+      <button id="google-allow" type="button" hidden>
+        Allow Google access &amp; search
+      </button>
+      <button id="google-retry" type="button" class="secondary" hidden>
+        Try automatic search again
+      </button>
+      <details class="compact-details" id="google-fallback" hidden>
+        <summary>Manual fallback</summary>
+        <p class="note">
+          Copy or download the image, then use Google's Search by image upload
+          control. Google receives the image only when you submit it.
+        </p>
+        <button id="google-copy" type="button" class="secondary">
+          Copy image
+        </button>
+        <a id="google-download" download="capcar-part.jpg">Download image</a>
+        <a
+          href="https://www.google.com/imghp?hl=en"
+          target="_blank"
+          rel="noopener noreferrer"
+          >Open Google Images ↗</a
+        >
+        <button id="google-focus" type="button" class="quiet" hidden>
+          Return to Google tab ↗
+        </button>
+        <p id="google-copy-status" role="status" class="note"></p>
+      </details>
+    </main>
+  </body>
+</html>

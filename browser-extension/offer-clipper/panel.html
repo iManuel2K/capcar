@@ -19,7 +19,7 @@
           <h1>CapCar</h1>
           <span class="header-caption">Offer Clipper</span>
         </div>
-        <span class="version">v1.5</span>
+        <span class="version">v1.6</span>
       </header>
       <nav class="tool-tabs" aria-label="Clipper tools">
         <button
@@ -310,18 +310,22 @@
             ></p>
             <div id="lens-visual-results"></div>
             <p class="note">
-              For wider web matches, download the image and upload it into
-              Google Lens. No automatic upload.
+              Search the wider web with your selected image. Use only permitted
+              images without private details. First use may ask for Google-site
+              access.
             </p>
+            <button id="lens-google" type="button" class="secondary" disabled>
+              Search with Google Lens ↗
+            </button>
+            <p
+              id="lens-google-status"
+              class="note"
+              role="status"
+              aria-live="polite"
+            ></p>
             <div class="capture-actions">
               <a id="lens-visual-download" download="capcar-part.jpg"
                 >Download image</a
-              >
-              <a
-                href="https://images.google.com/"
-                target="_blank"
-                rel="noopener noreferrer"
-                >Google Lens ↗</a
               >
             </div>
           </details>

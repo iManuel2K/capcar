@@ -11,6 +11,7 @@
     cancelCapture = false,
     scanning = false,
     visualBusy = false,
+    googleBusy = false,
     preparing = false,
     generation = 0;
   const status = $("lens-status");
@@ -116,6 +117,8 @@
     const dl = $("lens-visual-download");
     if (image) dl.href = image;
     else dl.removeAttribute("href");
+    $("lens-google").disabled =
+      !image || scanning || visualBusy || preparing || googleBusy;
     $("lens-visual-run").disabled =
       visualBusy ||
       scanning ||
@@ -127,6 +130,7 @@
   function resetVisualSearch() {
     $("lens-visual-consent").checked = false;
     $("lens-visual-status").textContent = "";
+    $("lens-google-status").textContent = "";
     $("lens-visual-results").replaceChildren();
   }
   $("lens-visual-frame").addEventListener("change", () => {
@@ -134,6 +138,26 @@
     refreshVisualSearch();
   });
   $("lens-visual-consent").addEventListener("change", refreshVisualSearch);
+  $("lens-google").addEventListener("click", async () => {
+    const image = frames[Number($("lens-visual-frame").value)]?.image;
+    if (!image || scanning || visualBusy || preparing || googleBusy) return;
+    googleBusy = true;
+    refreshVisualSearch();
+    try {
+      const result = await chrome.runtime.sendMessage({
+        type: "google-lens-stage",
+        image,
+      });
+      if (result?.status !== "opened") throw Error("Handoff unavailable");
+      $("lens-google-status").textContent = "Google Lens handoff opened.";
+    } catch {
+      $("lens-google-status").textContent =
+        "Could not open Google Lens. Download the selected image and use Google Images manually.";
+    } finally {
+      googleBusy = false;
+      refreshVisualSearch();
+    }
+  });
   $("lens-visual-run").addEventListener("click", async () => {
     const frame = frames[Number($("lens-visual-frame").value)];
     if (

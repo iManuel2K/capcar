@@ -28,7 +28,7 @@
     <main>
       <p><a href="https://capcar.dev/">CapCar</a> / Offer Clipper</p>
       <h1>Privacy notice for CapCar Offer Clipper</h1>
-      <p>Version 1.5.0 release candidate · 4 December 2026</p>
+      <p>Version 1.6.0 release candidate · 4 December 2026</p>
       <h2>Current-tab capture</h2>
       <p>
         The extension reads the active public HTTPS URL when opened using
@@ -129,10 +129,16 @@
         eBay image search, only that compressed JPEG is sent through CapCar to
         eBay's authorized visual search API. It is not sent automatically, or
         persisted by CapCar. Image similarity is not exact identity or fitment.
-        You can also download a preview locally and open Google Images; you
-        choose whether to upload it to Google. Google and eBay process submitted
-        images under their own terms. These actions do not invoke the connected
-        AI provider.
+        When you click Search with Google Lens, the selected JPEG is handed
+        directly to Google's visible image upload control. The browser may ask
+        for optional access to www.google.com on first use. This permission is
+        used only for the explicitly requested handoff on a newly opened Google
+        Images page; it does not enable background browsing. The temporary
+        preview stays in extension memory (not in a public URL, account storage,
+        or CapCar's servers). If automatic insertion is unavailable, you can
+        explicitly copy or download it and upload it yourself. Google and eBay
+        process submitted images under their own terms. These actions do not
+        invoke the connected AI provider.
       </p>
       <h2>Control and contact</h2>
       <p>
