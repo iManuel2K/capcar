@@ -23,16 +23,22 @@
       </p>
       <p class="note" id="google-help">
         Only this preview is sent to Google when you continue. Remove private
-        details and use an image you have permission to share.
+        details and use an image you have permission to share. Optional Google
+        site access remains granted until you revoke it in browser extension
+        settings.
       </p>
       <button id="google-allow" type="button" hidden>
         Allow Google access &amp; search
       </button>
       <button id="google-retry" type="button" class="secondary" hidden>
-        Try automatic search again
+        Try again
       </button>
-      <details class="compact-details" id="google-fallback" hidden>
-        <summary>Manual fallback</summary>
+      <button id="google-focus" type="button" class="secondary" hidden>
+        Return to Google tab ↗
+      </button>
+      <p id="google-focus-note" role="status" class="note"></p>
+      <details class="compact-details" id="google-fallback" open hidden>
+        <summary>Copy or download image (manual search)</summary>
         <p class="note">
           Copy or download the image, then use Google's Search by image upload
           control. Google receives the image only when you submit it.
@@ -47,9 +53,6 @@
           rel="noopener noreferrer"
           >Open Google Images ↗</a
         >
-        <button id="google-focus" type="button" class="quiet" hidden>
-          Return to Google tab ↗
-        </button>
         <p id="google-copy-status" role="status" class="note"></p>
       </details>
     </main>

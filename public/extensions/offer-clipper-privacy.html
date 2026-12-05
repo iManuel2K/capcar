@@ -28,7 +28,7 @@
     <main>
       <p><a href="https://capcar.dev/">CapCar</a> / Offer Clipper</p>
       <h1>Privacy notice for CapCar Offer Clipper</h1>
-      <p>Version 1.7.0 release candidate · 5 December 2026</p>
+      <p>Version 1.7.1 release candidate · 5 December 2026</p>
       <h2>Current-tab capture</h2>
       <p>
         The extension reads the active public HTTPS URL when opened using
@@ -133,16 +133,23 @@
         directly to Google's visible image upload control. The browser may ask
         for optional access to www.google.com on first use. This permission is
         used only for the explicitly requested handoff on a newly opened Google
-        Images page; it does not enable background browsing. An isolated script
-        runs on capcar.dev so that the handoff also works after navigation in
-        the app. It responds only to a real click on the Marketplace Google Lens
-        button and reads only the selected preview, not account data, other page
-        content or clipboard contents. The temporary preview stays in extension
-        memory (not in a public URL, account storage, or CapCar's servers). If
-        automatic insertion is unavailable, you can explicitly copy or download
-        it and upload it yourself. Google and eBay process submitted images
-        under their own terms. These actions do not invoke the connected AI
-        provider.
+        Images page; it does not enable background browsing. This optional
+        site-access grant persists until you revoke it through Chrome or Edge
+        extension site-access settings or uninstall the extension. During a
+        handoff, session-only storage makes the associated browser tab ID
+        available for up to two hours, to return to Google after the extension
+        worker sleeps. It is removed when either tab closes or an expired entry
+        is accessed, and is also cleared on extension reload or browser restart;
+        no screenshot, URL or search results are stored in that session record.
+        An isolated script runs on capcar.dev so that the handoff also works
+        after navigation in the app. It responds only to a real click on the
+        Marketplace Google Lens button and reads only the selected preview, not
+        account data, other page content or clipboard contents. The temporary
+        preview stays in extension memory (not in a public URL, account storage,
+        or CapCar's servers). If automatic insertion is unavailable, you can
+        explicitly copy or download it and upload it yourself. Google and eBay
+        process submitted images under their own terms. These actions do not
+        invoke the connected AI provider.
       </p>
       <h2>Control and contact</h2>
       <p>

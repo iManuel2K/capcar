@@ -588,3 +588,8 @@ footer button {
     padding-inline: 3px;
   }
 }
+
+/* Pair visible errors with the amount validation message. */
+input[aria-invalid="true"] {
+  border-color: #f3a7a1;
+}

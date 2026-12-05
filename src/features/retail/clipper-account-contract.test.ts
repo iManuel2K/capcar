@@ -40,6 +40,23 @@ describe("cloud clipper", () => {
       clipperDraftSchema.safeParse({ ...draft, userId: "other" }).success,
     ).toBe(false);
   });
+  it("rejects unsafe literal/internal listing hosts at the account contract", () => {
+    for (const url of [
+      "https://x.localhost/",
+      "https://x.localhost./",
+      "https://0.0.0.0/",
+      "https://100.64.1.2/",
+      "https://metadata.google.internal/",
+      "https://[::1]/",
+      "https://0x7f000001/",
+      "https://shop.example.com:8443/",
+    ]) {
+      expect(sanitizedClipperUrl(url)).toBeNull();
+      expect(clipperDraftSchema.safeParse({ ...draft, url }).success).toBe(
+        false,
+      );
+    }
+  });
   it("matches previously captured observations, not unrelated listings", () => {
     const entry = makeCloudClip(draft, now)!;
     const other = makeCloudClip({ ...draft, title: "Porsche brakes" }, now)!;

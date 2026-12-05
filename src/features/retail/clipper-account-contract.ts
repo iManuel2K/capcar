@@ -81,13 +81,6 @@ export type CloudClip = z.infer<typeof cloudClipSchema>;
 export function sanitizedClipperUrl(raw: string) {
   if (!safeRetailUrl(raw)) return null;
   const url = new URL(raw);
-  if (
-    url.port ||
-    /^(172\.(1[6-9]|2\d|3[01])\.|0\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.)/.test(
-      url.hostname,
-    )
-  )
-    return null;
   const variant = url.searchParams.get("var");
   url.search = "";
   url.hash = "";

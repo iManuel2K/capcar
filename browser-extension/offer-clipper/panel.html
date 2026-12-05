@@ -19,7 +19,7 @@
           <h1>CapCar</h1>
           <span class="header-caption">Offer Clipper</span>
         </div>
-        <span class="version">v1.7</span>
+        <span class="version">v1.7.1</span>
       </header>
       <nav class="tool-tabs" aria-label="Clipper tools">
         <button
@@ -85,7 +85,7 @@
                   >Item price<input
                     id="price"
                     inputmode="decimal"
-                    maxlength="10"
+                    maxlength="16"
                     placeholder="Unknown"
                 /></label>
                 <label
@@ -101,20 +101,22 @@
                 >Shipping (optional)<input
                   id="shipping"
                   inputmode="decimal"
-                  maxlength="10"
+                  maxlength="16"
                   placeholder="Unknown"
               /></label>
               <label
                 >Additional charges (tax, import, other fees)<input
                   id="extraCosts"
                   inputmode="decimal"
-                  maxlength="10"
+                  maxlength="16"
                   placeholder="Unknown"
               /></label>
               <div class="total">
                 <div>
                   <span class="eyebrow">OFFER TOTAL</span>
-                  <p id="total-note">Enter a price to estimate the total</p>
+                  <p id="total-note" role="status" aria-live="polite">
+                    Enter a price to estimate the total
+                  </p>
                 </div>
                 <strong id="total">—</strong>
               </div>
@@ -428,7 +430,7 @@
                 id="watch-target"
                 inputmode="decimal"
                 placeholder="Optional"
-                maxlength="10"
+                maxlength="16"
             /></label>
             <label class="check"
               ><input id="watch-enabled" type="checkbox" /> Enable automatic

@@ -13,8 +13,10 @@ const google = "https://www.google.com/imghp?hl=en";
 const extension = "chrome-extension://example/";
 const nonce = "f61522cd-6486-475c-a427-af9d223a6200";
 
-function setup(granted = true) {
-  let listener;
+function setup(granted = true, session = {}) {
+  let listener,
+    removed,
+    clock = 100000;
   const chrome = {
     runtime: {
       id: "example",
@@ -26,20 +28,57 @@ function setup(granted = true) {
       },
     },
     permissions: { contains: vi.fn(async () => granted) },
+    storage: {
+      session: {
+        get: vi.fn(async (key) =>
+          key === null ? { ...session } : { [key]: session[key] },
+        ),
+        set: vi.fn(async (entries) => Object.assign(session, entries)),
+        remove: vi.fn(async (keys) => {
+          for (const key of [].concat(keys)) delete session[key];
+        }),
+      },
+    },
     tabs: {
       create: vi.fn(async () => ({ id: 7 })),
       get: vi.fn(async (id) => ({ id, url: google, status: "complete" })),
-      update: vi.fn(async () => {}),
-      onRemoved: { addListener: vi.fn() },
+      update: vi.fn(async (id) => ({ id, url: google, status: "complete" })),
+      onRemoved: {
+        addListener: vi.fn((fn) => {
+          removed = fn;
+        }),
+      },
     },
-    scripting: { executeScript: vi.fn(async () => [{ result: "inserted" }]) },
+    scripting: {
+      executeScript: vi.fn(async () => [
+        {
+          result: {
+            status: "inserted",
+            counts: {
+              search: 1,
+              upload: 1,
+              namedInputs: 1,
+              imageInputs: 1,
+              opened: true,
+            },
+          },
+        },
+      ]),
+    },
   };
   const ctx = vm.createContext({
     chrome,
     URL,
     crypto: { randomUUID: () => nonce },
-    Date,
-    setTimeout: () => {},
+    Date: { now: () => clock },
+    // Advance bounded poll waits immediately, but not the stage expiry timer.
+    setTimeout: (fn, ms) => {
+      if (ms < 60000) {
+        clock += ms;
+        queueMicrotask(fn);
+      }
+    },
+    console: { info: vi.fn() },
   });
   vm.runInContext(worker, ctx);
   const sender = (path, tab) => ({
@@ -49,7 +88,15 @@ function setup(granted = true) {
   });
   const send = (message, from) =>
     new Promise((resolve) => listener(message, from, resolve));
-  return { ctx, chrome, send, sender };
+  return {
+    ctx,
+    chrome,
+    send,
+    sender,
+    session,
+    removed: (id) => removed(id),
+    now: () => clock,
+  };
 }
 test("one-use local crop handoff contains no image in URL and rejects untrusted senders", async () => {
   const { chrome, send, sender } = setup();
@@ -117,13 +164,17 @@ test("granted handoff opens dedicated Google tab and passes exactly selected JPE
   expect(chrome.scripting.executeScript).toHaveBeenCalledWith({
     target: { tabId: 7 },
     func: expect.any(Function),
-    args: [image],
+    args: [image, 12000],
   });
 });
 function simulateUpload({
   wrongPage = false,
   alreadySelected = false,
   obscured = false,
+  localized = false,
+  fallback = false,
+  ambiguous = false,
+  unrelated = false,
 } = {}) {
   const { ctx } = setup();
   const uploaded = [],
@@ -132,21 +183,35 @@ function simulateUpload({
     now = 0;
   const control = (label) => ({
     disabled: false,
-    getAttribute: (name) => (name === "aria-label" ? label : null),
+    getAttribute: (name) =>
+      name === (localized ? "title" : "aria-label") ? label : null,
     getBoundingClientRect: () => ({ x: 10, y: 10, width: 100, height: 30 }),
     contains: () => false,
     click: () => {
       opened = true;
     },
   });
-  const search = control("Search by image"),
-    upload = control("Upload a file");
+  const search = control(
+      localized ? "Suche anhand von Bildern" : "Search by image",
+    ),
+    upload = control(localized ? "lade eine Datei hoch" : "Upload a file");
   const input = {
     disabled: false,
     isConnected: true,
+    getAttribute: (name) =>
+      name === "name"
+        ? fallback
+          ? "image-file"
+          : "encoded_image"
+        : name === "accept"
+          ? "image/avif,image/bmp,image/heic,image/heif,image/jpeg,image/png,image/tiff,image/webp,.heic,.heif"
+          : null,
     files: alreadySelected ? [{ name: "other.jpg" }] : [],
     dispatchEvent: (e) => events.push(e.type),
   };
+  upload.closest = () => ({
+    contains: (el) => !unrelated && (el === input || ambiguous),
+  });
   Object.assign(ctx, {
     Date: { now: () => (now += 1000) },
     setTimeout: (fn) => fn(),
@@ -156,12 +221,14 @@ function simulateUpload({
     },
     document: {
       querySelectorAll: (selector) =>
-        selector === "button,[role=button]"
+        selector.startsWith("button,")
           ? opened
             ? [upload]
             : [search]
           : opened
-            ? [input]
+            ? ambiguous
+              ? [input, { ...input, files: [] }]
+              : [input]
             : [],
       elementFromPoint: () => (obscured ? {} : opened ? upload : search),
     },
@@ -190,7 +257,16 @@ function simulateUpload({
 }
 test("opens visible image search, inserts the exact file and triggers native change once", async () => {
   const { result, uploaded, events } = simulateUpload();
-  expect(await result).toBe("inserted");
+  expect(await result).toMatchObject({
+    status: "inserted",
+    counts: {
+      search: 0,
+      upload: 1,
+      namedInputs: 1,
+      imageInputs: 1,
+      opened: true,
+    },
+  });
   expect(uploaded).toHaveLength(1);
   expect(uploaded[0].type).toBe("image/jpeg");
   expect(Buffer.from(await uploaded[0].arrayBuffer()).toString("base64")).toBe(
@@ -200,13 +276,15 @@ test("opens visible image search, inserts the exact file and triggers native cha
 });
 test.each([
   [{ wrongPage: true }, "wrong-page"],
+  [{ ambiguous: true }, "not-ready"],
+  [{ fallback: true, unrelated: true }, "not-ready"],
   [{ alreadySelected: true }, "already-selected"],
-  [{ obscured: true }, "unavailable"],
+  [{ obscured: true }, "not-ready"],
 ])(
   "does not insert on an unexpected, prefilled or obscured upload control: %j",
   async (options, expected) => {
     const { result, uploaded, events } = simulateUpload(options);
-    expect(await result).toBe(expected);
+    expect(await result).toMatchObject({ status: expected });
     expect(uploaded).toHaveLength(0);
     expect(events).toHaveLength(0);
   },
@@ -315,4 +393,204 @@ test("site bridge ignores programmatic clicks and other pages, handing off only 
     },
   ]);
   dom.window.close();
+});
+
+test("German title labels and a unique image-only field inside the upload dialog work without exact encoded_image name", async () => {
+  const { result, uploaded } = simulateUpload({
+    localized: true,
+    fallback: true,
+  });
+  expect(await result).toMatchObject({
+    status: "inserted",
+    counts: { upload: 1, namedInputs: 0, imageInputs: 1 },
+  });
+  expect(uploaded).toHaveLength(1);
+});
+
+test("recognizes actual Lens navigation but not a cookie, sign-in or ordinary search redirect", async () => {
+  const { chrome, send, sender, ctx } = setup();
+  chrome.tabs.get.mockImplementation(async (id) => ({
+    id,
+    status: "complete",
+    url:
+      id === 7 && chrome.scripting.executeScript.mock.calls.length
+        ? "https://www.google.com/search?udm=26&vsrid=fixture"
+        : google,
+  }));
+  expect(
+    await send(
+      { type: "google-lens-upload", image },
+      sender("google-lens.html", 6),
+    ),
+  ).toEqual({ status: "submitted", tabId: 7 });
+  expect(chrome.scripting.executeScript).toHaveBeenCalledTimes(1);
+  for (const url of [
+    "https://consent.google.com/m",
+    "https://accounts.google.com/signin",
+    "https://www.google.com/search?q=car",
+    "https://evil.example/search?udm=26",
+    "https://www.google.com/imghp",
+    "https://www.google.com.evil.example/search?udm=26",
+  ])
+    expect(ctx.isGoogleLensResult(url)).toBe(false);
+  expect(
+    ctx.isGoogleLensResult("https://lens.google.com/search?p=fixture"),
+  ).toBe(true);
+  // Only counts & outcomes, never image or URL, are logged.
+  const logs = JSON.stringify(ctx.console.info.mock.calls);
+  expect(logs).toContain("namedInputs");
+  expect(logs).not.toContain(image);
+  expect(logs).not.toContain("vsrid=fixture");
+});
+
+test("can wait beyond 18 seconds for user consent and has a bounded 60 second timeout", async () => {
+  const first = setup();
+  let checks = 0;
+  first.chrome.tabs.get.mockImplementation(async (id) => ({
+    id,
+    status: "complete",
+    url: id === 7 && ++checks <= 35 ? undefined : google,
+  }));
+  expect(
+    await first.send(
+      { type: "google-lens-upload", image },
+      first.sender("google-lens.html", 6),
+    ),
+  ).toEqual({ status: "inserted", tabId: 7 });
+  expect(first.now()).toBeGreaterThan(118000);
+  expect(first.chrome.scripting.executeScript).toHaveBeenCalledTimes(1);
+  const second = setup();
+  second.chrome.tabs.get.mockImplementation(async (id) => ({
+    id,
+    status: "complete",
+    url: id === 7 ? undefined : google,
+  }));
+  expect(
+    await second.send(
+      { type: "google-lens-upload", image },
+      second.sender("google-lens.html", 6),
+    ),
+  ).toEqual({ status: "timeout", tabId: 7 });
+  expect(second.now()).toBeGreaterThanOrEqual(160000);
+  expect(second.now()).toBeLessThan(161000);
+  expect(second.chrome.scripting.executeScript).not.toHaveBeenCalled();
+});
+
+test("return-to-Google survives worker restart using session-only tab IDs, then removes closed mapping", async () => {
+  const a = setup();
+  await a.send(
+    { type: "google-lens-upload", image },
+    a.sender("google-lens.html", 6),
+  );
+  expect(a.session["capcarGoogleLensTab:6"]).toMatchObject({ tabId: 7 });
+  expect(JSON.stringify(a.session)).not.toContain(image);
+  const b = setup(true, a.session);
+  expect(
+    await b.send(
+      { type: "google-lens-focus" },
+      b.sender("google-lens.html", 6),
+    ),
+  ).toEqual({ status: "focused" });
+  expect(b.chrome.tabs.update).toHaveBeenCalledWith(7, { active: true });
+  b.removed(7);
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  expect(a.session["capcarGoogleLensTab:6"]).toBeUndefined();
+  expect(
+    await b.send(
+      { type: "google-lens-focus" },
+      b.sender("google-lens.html", 6),
+    ),
+  ).toEqual({ status: "unavailable" });
+});
+
+test("explicit retry reuses the prior Google Images tab instead of creating another", async () => {
+  const a = setup();
+  await a.send(
+    { type: "google-lens-upload", image },
+    a.sender("google-lens.html", 6),
+  );
+  const b = setup(true, a.session);
+  expect(
+    await b.send(
+      { type: "google-lens-upload", image },
+      b.sender("google-lens.html", 6),
+    ),
+  ).toMatchObject({ status: "inserted", tabId: 7 });
+  expect(b.chrome.tabs.create).not.toHaveBeenCalled();
+  expect(b.chrome.tabs.update).toHaveBeenCalledWith(7, { active: true });
+});
+
+test.each([
+  ["submitted", "results page opened", true],
+  ["inserted", "has not confirmed a results page", true],
+  ["timeout", "press Try again", false],
+  ["unconfirmed", "Automatic search was not confirmed", false],
+])(
+  "handoff page distinguishes %s and keeps manual fallback visible",
+  async (outcome, message, retryHidden) => {
+    const dom = new JSDOM(html, {
+      url: extension + "google-lens.html#" + nonce,
+      runScripts: "outside-only",
+    });
+    const w = dom.window;
+    w.chrome = {
+      runtime: {
+        sendMessage: async (msg) =>
+          msg.type === "google-lens-take"
+            ? { status: "ready", image }
+            : { status: outcome, tabId: 7 },
+      },
+      permissions: { contains: async () => true },
+    };
+    w.eval(handoffPage);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    const $ = (id) => w.document.getElementById(id);
+    expect($("google-status").textContent).toContain(message);
+    expect($("google-fallback").open).toBe(true);
+    expect($("google-fallback").hidden).toBe(false);
+    expect($("google-focus").hidden).toBe(false);
+    expect($("google-retry").hidden).toBe(retryHidden);
+    dom.window.close();
+  },
+);
+
+test("same-page consent overlays can clear within the 60 second budget without duplicating an insertion", async () => {
+  const a = setup();
+  let attempts = 0;
+  a.chrome.scripting.executeScript.mockImplementation(async () => [
+    {
+      result: {
+        status: ++attempts <= 30 ? "not-ready" : "inserted",
+        counts: {
+          search: 0,
+          upload: 0,
+          namedInputs: 0,
+          imageInputs: 0,
+          opened: false,
+        },
+      },
+    },
+  ]);
+  expect(
+    await a.send(
+      { type: "google-lens-upload", image },
+      a.sender("google-lens.html", 6),
+    ),
+  ).toEqual({ status: "inserted", tabId: 7 });
+  expect(a.now()).toBeGreaterThan(118000);
+  expect(attempts).toBe(31);
+});
+
+test("ambiguous script failure does not trigger a second image insertion", async () => {
+  const a = setup();
+  a.chrome.scripting.executeScript.mockRejectedValue(
+    new Error("execution interrupted"),
+  );
+  expect(
+    await a.send(
+      { type: "google-lens-upload", image },
+      a.sender("google-lens.html", 6),
+    ),
+  ).toEqual({ status: "unconfirmed", tabId: 7 });
+  expect(a.chrome.scripting.executeScript).toHaveBeenCalledTimes(1);
 });

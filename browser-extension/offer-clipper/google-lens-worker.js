@@ -3,9 +3,9 @@
 // public image URLs, or persistent screenshot storage.
 const GOOGLE_LENS_PAGE = "https://www.google.com/imghp?hl=en";
 const GOOGLE_LENS_ORIGIN = "https://www.google.com/*";
+const GOOGLE_LENS_TAB_PREFIX = "capcarGoogleLensTab:";
 const googleLensPending = new Map();
 const googleLensActive = new Set();
-const googleLensTabs = new Map();
 
 function validGoogleLensCrop(image) {
   return (
@@ -25,14 +25,70 @@ function isGoogleLensPage(url) {
     return false;
   }
 }
+function isGoogleLensResult(url) {
+  try {
+    const page = new URL(url);
+    // A departure from /imghp is not evidence of search (e.g. consent,
+    // login, a normal text search). Only recognize Lens-specific routes.
+    return (
+      (page.origin === "https://lens.google.com" &&
+        page.pathname === "/search") ||
+      (page.origin === "https://www.google.com" &&
+        page.pathname === "/search" &&
+        (page.searchParams.get("udm") === "26" ||
+          page.searchParams.has("vsrid") ||
+          page.searchParams.has("lns_mode")))
+    );
+  } catch {
+    return false;
+  }
+}
+const googleLensTabKey = (owner) => GOOGLE_LENS_TAB_PREFIX + owner;
+async function rememberGoogleLensTab(owner, target, dependencies = chrome) {
+  try {
+    await dependencies.storage.session.set({
+      [googleLensTabKey(owner)]: {
+        tabId: target,
+        expires: Date.now() + 2 * 60 * 60 * 1000,
+      },
+    });
+  } catch {
+    console.info("[CapCar Lens] Tab recovery storage unavailable.");
+  }
+}
+async function rememberedGoogleLensTab(owner, dependencies = chrome) {
+  try {
+    const key = googleLensTabKey(owner);
+    const value = (await dependencies.storage.session.get(key))[key];
+    if (Number.isInteger(value?.tabId) && value.expires > Date.now()) {
+      try {
+        return await dependencies.tabs.get(value.tabId);
+      } catch {
+        /* closed */
+      }
+    }
+    await dependencies.storage.session.remove(key);
+  } catch {
+    /* unsupported or cleared storage */
+  }
+  return null;
+}
 
-// Serialized by scripting.executeScript in the newly opened, explicitly
-// permissioned Google Images tab. Only use the observed upload control.
-async function insertGoogleLensCrop(image) {
+// Serialized into Google's page. Only interact with narrowly identified,
+// unobscured controls. An input can legitimately be hidden behind a button.
+async function insertGoogleLensCrop(image, waitMs = 12000) {
   const exactPage = () =>
     location.origin === "https://www.google.com" &&
     location.pathname === "/imghp";
-  if (!exactPage()) return "wrong-page";
+  const counts = {
+    search: 0,
+    upload: 0,
+    namedInputs: 0,
+    imageInputs: 0,
+    opened: false,
+  };
+  const result = (status) => ({ status, counts: { ...counts } });
+  if (!exactPage()) return result("wrong-page");
   const visible = (el) => {
     if (!el || el.disabled || el.getAttribute("aria-disabled") === "true")
       return false;
@@ -44,26 +100,93 @@ async function insertGoogleLensCrop(image) {
     );
     return !!target && (target === el || el.contains(target));
   };
-  const label = (el) =>
-    (el.getAttribute("aria-label") || el.textContent || "")
-      .trim()
-      .toLowerCase();
-  let opened = false;
-  const deadline = Date.now() + 12000;
+  const labels = (el) =>
+    [
+      el.getAttribute("aria-label"),
+      el.getAttribute("title"),
+      el.getAttribute("data-tooltip"),
+      el.textContent,
+    ]
+      .filter(Boolean)
+      .map((value) => value.trim().replace(/\s+/g, " ").toLowerCase());
+  const searchLabels = new Set([
+    "search by image",
+    "search with google lens",
+    "search with an image",
+    "bildersuche",
+    "mit google lens suchen",
+    "nach bild suchen",
+    "mit einem bild suchen",
+    "suche anhand von bildern",
+    "anhand eines bildes suchen",
+  ]);
+  const uploadLabels = new Set([
+    "upload a file",
+    "upload an image",
+    "upload image",
+    "datei hochladen",
+    "eine datei hochladen",
+    "lade eine datei hoch",
+    "bild hochladen",
+    "ein bild hochladen",
+    "lade ein bild hoch",
+  ]);
+  const imageAccept = (input) => {
+    const formats = (input.getAttribute("accept") || "")
+      .split(",")
+      .map((value) => value.trim())
+      .filter(Boolean);
+    return (
+      formats.length > 0 &&
+      formats.every(
+        (format) =>
+          /^image\/(?:[a-z0-9.+-]+|\*)$/i.test(format) ||
+          /^\.(?:jpe?g|png|webp|gif|bmp|avif|heic|heif|tiff?)$/i.test(format),
+      )
+    );
+  };
+  const related = (upload, input) => {
+    const id = input.getAttribute("id");
+    if (id && upload.getAttribute("for") === id) return true;
+    const dialog = upload.closest?.('[role="dialog"],dialog,form');
+    return !!dialog && dialog.contains(input);
+  };
+  const deadline = Date.now() + Math.min(12000, Math.max(250, waitMs));
   while (Date.now() < deadline && exactPage()) {
     const controls = Array.from(
-      document.querySelectorAll("button,[role=button]"),
+      document.querySelectorAll(
+        "button,[role=button],[aria-label][tabindex],[title][tabindex],label[for]",
+      ),
     );
-    const uploadButtons = controls.filter(
-      (el) => label(el) === "upload a file" && visible(el),
+    const uploads = controls.filter(
+      (el) =>
+        labels(el).some((label) => uploadLabels.has(label)) && visible(el),
+    );
+    const searches = controls.filter(
+      (el) =>
+        labels(el).some((label) => searchLabels.has(label)) && visible(el),
     );
     const inputs = Array.from(
-      document.querySelectorAll('input[type="file"][name="encoded_image"]'),
+      document.querySelectorAll('input[type="file"]'),
     ).filter((el) => !el.disabled && el.isConnected);
-    // Do not interact with an obscured control or dismiss Google's consent UI.
-    if (uploadButtons.length === 1 && inputs.length === 1) {
-      const input = inputs[0];
-      if (input.files?.length) return "already-selected";
+    const named = inputs.filter(
+      (input) => input.getAttribute("name") === "encoded_image",
+    );
+    const imageInputs = inputs.filter(imageAccept);
+    counts.search = searches.length;
+    counts.upload = uploads.length;
+    counts.namedInputs = named.length;
+    counts.imageInputs = imageInputs.length;
+    // Fallback is limited to image-only fields explicitly related to one
+    // visible upload control, never arbitrary hidden inputs. Fail on ambiguity.
+    const eligible = named.length
+      ? named
+      : uploads.length === 1
+        ? imageInputs.filter((input) => related(uploads[0], input))
+        : [];
+    if (uploads.length === 1 && eligible.length === 1) {
+      const input = eligible[0];
+      if (input.files?.length) return result("already-selected");
       const bytes = Uint8Array.from(atob(image.split(",")[1]), (c) =>
         c.charCodeAt(0),
       );
@@ -72,24 +195,20 @@ async function insertGoogleLensCrop(image) {
       transfer.items.add(file);
       input.files = transfer.files;
       if (input.files?.length !== 1 || input.files[0].name !== file.name)
-        return "unavailable";
-      // The standard file selection path; Google alone handles upload/search.
+        return result("unavailable");
       input.dispatchEvent(new Event("input", { bubbles: true }));
       input.dispatchEvent(new Event("change", { bubbles: true }));
-      return "inserted";
+      return result("inserted");
     }
-    if (!opened) {
-      const buttons = controls.filter(
-        (el) => label(el) === "search by image" && visible(el),
-      );
-      if (buttons.length === 1) {
-        buttons[0].click();
-        opened = true;
-      }
+    if (!counts.opened && searches.length === 1 && uploads.length === 0) {
+      searches[0].click();
+      counts.opened = true;
     }
     await new Promise((resolve) => setTimeout(resolve, 250));
   }
-  return "unavailable";
+  // No insertion was attempted. The caller can safely wait for an overlay
+  // or consent page to clear before trying the visible controls again.
+  return result(exactPage() ? "not-ready" : "wrong-page");
 }
 
 async function googleLensHandoff(image, senderTab, dependencies = chrome) {
@@ -99,48 +218,101 @@ async function googleLensHandoff(image, senderTab, dependencies = chrome) {
     }))
   )
     return { status: "permission" };
-  const tab = await dependencies.tabs.create({
-    url: GOOGLE_LENS_PAGE,
-    active: true,
-  });
-  if (!Number.isInteger(tab.id)) return { status: "unavailable" };
-  const started = Date.now();
-  const result = () => ({ status: "unavailable", tabId: tab.id });
-  while (Date.now() - started < 18000) {
-    // If the handoff was closed, do not upload its screenshot later.
+  // Reuse a prior unsubmitted Google Images page after the user finishes
+  // consent and explicitly retries. Never retry automatically after insertion.
+  const previous = await rememberedGoogleLensTab(senderTab, dependencies);
+  const tab =
+    previous && isGoogleLensPage(previous.url)
+      ? await dependencies.tabs.update(previous.id, { active: true })
+      : await dependencies.tabs.create({ url: GOOGLE_LENS_PAGE, active: true });
+  if (!Number.isInteger(tab?.id)) return { status: "unavailable" };
+  await rememberGoogleLensTab(senderTab, tab.id, dependencies);
+  const result = (status) => ({ status, tabId: tab.id });
+  const getTab = async () => {
     try {
       await dependencies.tabs.get(senderTab);
+      return await dependencies.tabs.get(tab.id);
     } catch {
-      return result();
+      return null;
     }
-    let current;
-    try {
-      current = await dependencies.tabs.get(tab.id);
-    } catch {
-      return result();
-    }
+  };
+  // Extension API calls keep the worker active only during the bounded
+  // user-requested handoff. Google's consent choice is never automated.
+  const started = Date.now();
+  while (Date.now() - started < 60000) {
+    const current = await getTab();
+    if (!current) return result("unavailable");
     if (isGoogleLensPage(current.url) && current.status === "complete") {
+      let outcome;
       try {
         const [entry] = await dependencies.scripting.executeScript({
           target: { tabId: tab.id },
           func: insertGoogleLensCrop,
-          args: [image],
+          args: [
+            image,
+            Math.min(12000, Math.max(250, 60000 - (Date.now() - started))),
+          ],
         });
-        if (entry?.result === "inserted")
-          return { status: "inserted", tabId: tab.id };
-        if (entry?.result === "already-selected")
-          return { status: "already-selected", tabId: tab.id };
+        outcome = entry?.result;
+        // Privacy-safe diagnostics: no URL, file, screenshot, input values,
+        // page labels, account data or cookies in the console.
+        const c = outcome?.counts;
+        console.info("[CapCar Lens] Upload control candidates", {
+          search: Number(c?.search) || 0,
+          upload: Number(c?.upload) || 0,
+          namedInputs: Number(c?.namedInputs) || 0,
+          imageInputs: Number(c?.imageInputs) || 0,
+          opened: c?.opened === true,
+          outcome: [
+            "inserted",
+            "already-selected",
+            "unavailable",
+            "wrong-page",
+            "not-ready",
+          ].includes(outcome?.status)
+            ? outcome.status
+            : "unknown",
+        });
+        if (outcome?.status === "already-selected")
+          return result("already-selected");
+        if (
+          outcome?.status === "not-ready" ||
+          outcome?.status === "wrong-page"
+        ) {
+          // Explicit pre-insertion outcome only. Do not repeat an ambiguous
+          // failed submission. Allows same-page consent overlays to clear.
+          await new Promise((resolve) => setTimeout(resolve, 800));
+          continue;
+        }
+        if (outcome?.status !== "inserted") return result("unavailable");
       } catch {
-        // Navigation during Google's own upload is possible. Never retry the
-        // file insertion automatically; the user can check the Google tab.
+        // Navigation during Google's own upload may interrupt script response.
+        // Never resubmit the screenshot automatically.
+        console.info(
+          "[CapCar Lens] Upload response unavailable; checking for a results page.",
+        );
       }
-      return result();
+      const until = Date.now() + 10000;
+      while (Date.now() < until) {
+        const latest = await getTab();
+        if (!latest) break;
+        if (latest.status === "complete" && isGoogleLensResult(latest.url)) {
+          console.info("[CapCar Lens] Lens results navigation observed.");
+          return result("submitted");
+        }
+        await new Promise((resolve) => setTimeout(resolve, 400));
+      }
+      console.info(
+        "[CapCar Lens] No recognizable results navigation; upload not confirmed.",
+      );
+      return result(
+        outcome?.status === "inserted" ? "inserted" : "unconfirmed",
+      );
     }
-    // Only the originally opened Google Images path is ever scriptable here.
-    // A consent page may return to it; leave consent to the user.
-    await new Promise((resolve) => setTimeout(resolve, 300));
+    await new Promise((resolve) => setTimeout(resolve, 800));
   }
-  return result();
+  console.info("[CapCar Lens] Google Images readiness timed out.");
+  return result("timeout");
 }
 function googleLensSender(sender, paths) {
   if (sender.id !== chrome.runtime.id) return false;
@@ -238,9 +410,9 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       return { status: "ready", image: pending.image };
     }
     if (message.type === "google-lens-focus") {
-      const tabId = googleLensTabs.get(sender.tab.id);
-      if (Number.isInteger(tabId)) {
-        await chrome.tabs.update(tabId, { active: true });
+      const tab = await rememberedGoogleLensTab(sender.tab.id);
+      if (Number.isInteger(tab?.id)) {
+        await chrome.tabs.update(tab.id, { active: true });
         return { status: "focused" };
       }
       return { status: "unavailable" };
@@ -252,10 +424,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       return { status: "invalid" };
     googleLensActive.add(sender.tab.id);
     try {
-      const result = await googleLensHandoff(message.image, sender.tab.id);
-      if (Number.isInteger(result.tabId))
-        googleLensTabs.set(sender.tab.id, result.tabId);
-      return result;
+      return await googleLensHandoff(message.image, sender.tab.id);
     } finally {
       googleLensActive.delete(sender.tab.id);
     }
@@ -264,7 +433,22 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 });
 
 chrome.tabs.onRemoved.addListener((tabId) => {
-  googleLensTabs.delete(tabId);
-  for (const [owner, target] of googleLensTabs)
-    if (target === tabId) googleLensTabs.delete(owner);
+  // Only tab identifiers live in session storage; remove closed mappings.
+  void (async () => {
+    try {
+      const entries = await chrome.storage.session.get(null);
+      const keys = Object.entries(entries)
+        .filter(
+          ([key, value]) =>
+            key.startsWith(GOOGLE_LENS_TAB_PREFIX) &&
+            (key === googleLensTabKey(tabId) ||
+              value?.tabId === tabId ||
+              value?.expires <= Date.now()),
+        )
+        .map(([key]) => key);
+      if (keys.length) await chrome.storage.session.remove(keys);
+    } catch {
+      /* session storage unavailable */
+    }
+  })();
 });

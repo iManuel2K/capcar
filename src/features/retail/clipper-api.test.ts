@@ -129,6 +129,45 @@ it("direct save derives owner from token, strips tracking values, and rejects sp
     },
   });
 });
+it("rejects non-public literal and internal host URLs at the authenticated save boundary, and never fetches a listing URL", async () => {
+  const fetcher = vi
+    .spyOn(globalThis, "fetch")
+    .mockRejectedValue(new Error("Listing URLs must never be fetched"));
+  try {
+    for (const url of [
+      "https://foo.localhost/",
+      "https://foo.localhost./",
+      "https://0.0.0.0/",
+      "https://100.64.12.4/",
+      "https://172.16.0.1/",
+      "https://metadata.google.internal/",
+      "https://127.1/",
+      "https://2130706433/",
+      "https://[::ffff:192.168.1.2]/",
+      "https://www.ebay.de:1234/itm/123",
+      "https://router.home.arpa/",
+    ]) {
+      expect((await save(req("save", { ...draft, url }))).status).toBe(400);
+    }
+    expect(
+      db.rpc.mock.calls.some((c) => c[0] === "save_clipper_observation"),
+    ).toBe(false);
+    expect(
+      (
+        await save(
+          req("save", {
+            ...draft,
+            url: "https://shop.example.com/offer",
+            price: "1234.50",
+          }),
+        )
+      ).status,
+    ).toBe(200);
+    expect(fetcher).not.toHaveBeenCalled();
+  } finally {
+    fetcher.mockRestore();
+  }
+});
 it("comparison respects existing public provider quota", async () => {
   providers.budget.mockResolvedValueOnce(new Response(null, { status: 429 }));
   const response = await compare(req("compare", { query: "BMW wheels" }));

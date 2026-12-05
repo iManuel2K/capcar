@@ -67,7 +67,7 @@ function lensCropRect(a, b) {
 function lensPageControl(action, session, x = 0, y = 0) {
   const key = "__capcarLensCaptureV1";
   const root = document.scrollingElement;
-  if (!root) return null;
+  if (!root) return action === "start" ? { error: "no-scroll-root" } : null;
   const metrics = () => ({
     width: Math.max(root.scrollWidth, root.clientWidth),
     height: Math.max(root.scrollHeight, root.clientHeight),
@@ -80,9 +80,8 @@ function lensPageControl(action, session, x = 0, y = 0) {
     scale: window.visualViewport?.scale ?? 1,
   });
   if (action === "start") {
-    if (window.location?.protocol !== "https:")
-      throw Error("Full page is limited to HTTPS websites.");
-    if (globalThis[key]) throw Error("Another capture is already running.");
+    if (window.location?.protocol !== "https:") return { error: "https-only" };
+    if (globalThis[key]) return { error: "already-running" };
     const original = metrics();
     const state = { session, original, timer: null, last: original };
     globalThis[key] = state;
@@ -213,11 +212,25 @@ async function captureLensScreenshot(
         "Full-page access is unavailable. Click the CapCar toolbar icon on the website, or paste an Edge full-page screenshot.",
       );
     }
-    if (!entry?.result)
+    const result = entry?.result;
+    // Structured, allowlisted errors survive executeScript serialization.
+    if (result?.error === "https-only")
+      throw Error(
+        "Full page is limited to HTTPS websites. Use Select area or paste a screenshot.",
+      );
+    if (result?.error === "already-running")
+      throw Error(
+        "Another capture is already running. Wait for it to finish or cancel it, then retry.",
+      );
+    if (result?.error === "no-scroll-root")
+      throw Error(
+        "This page has no accessible scroll area. Use Select area or paste a screenshot.",
+      );
+    if (result?.error || !result)
       throw Error(
         "Page changed or scroll access is unavailable. Reopen CapCar on the page.",
       );
-    return entry.result;
+    return result;
   }
   async function snapshot() {
     await assertTab();

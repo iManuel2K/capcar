@@ -2,16 +2,20 @@
 /* eslint-disable @typescript-eslint/no-unused-vars -- Helpers are used by the following classic script, popup.js. */
 function cleanListingUrl(value) {
   const url = new URL(value);
+  // Listing URLs are navigation/storage references, not fetch targets.
+  // Reject IP literals, special-use hostnames and nonstandard ports.
+  const host = url.hostname;
   if (
     url.protocol !== "https:" ||
     url.username ||
     url.password ||
+    url.port ||
     url.href.length > 2048 ||
-    !url.hostname.includes(".") ||
-    url.hostname.endsWith(".local") ||
-    /^(127\.|10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.)/.test(
-      url.hostname,
-    )
+    !/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(
+      host,
+    ) ||
+    /^\d+(?:\.\d+){3}$/.test(host) ||
+    /(?:^|\.)(?:localhost|local|internal|lan|home|onion|home\.arpa)$/.test(host)
   )
     throw new Error("Open a public HTTPS listing first.");
   const variant = url.searchParams.get("var");
@@ -39,12 +43,22 @@ function marketplaceLabel(hostname) {
 }
 function normalizeAmount(value) {
   const text = String(value ?? "").trim();
-  if (
-    !/^\d{1,7}([.,]\d{1,2})?$/.test(text) ||
-    Number(text.replace(",", ".")) > 1e6
-  )
+  let normalized;
+  // Decimal separator may be a dot or comma; thousands separators must
+  // follow an exact three-digit grouping pattern. No currency symbols,
+  // signs, scientific notation, or malformed/ambiguous groups.
+  if (/^\d{1,7}(?:[.,]\d{1,2})?$/.test(text))
+    normalized = text.replace(",", ".");
+  else if (/^[1-9]\d{0,2}(?:\.\d{3})+(?:,\d{1,2})?$/.test(text))
+    normalized = text.replaceAll(".", "").replace(",", ".");
+  else if (/^[1-9]\d{0,2}(?:,\d{3})+(?:\.\d{1,2})?$/.test(text))
+    normalized = text.replaceAll(",", "");
+  else if (/^[1-9]\d{0,2}(?:[ \u00a0\u202f]\d{3})+(?:[.,]\d{1,2})?$/.test(text))
+    normalized = text.replace(/[ \u00a0\u202f]/g, "").replace(",", ".");
+  else return "";
+  if (!/^\d{1,7}(?:\.\d{1,2})?$/.test(normalized) || Number(normalized) > 1e6)
     return "";
-  return text.replace(",", ".");
+  return normalized;
 }
 function normalizeCurrency(value) {
   const currency = String(value ?? "")
