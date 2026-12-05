@@ -20,6 +20,7 @@ function harness({
   missingCurrentWindow = false,
   denyCapture = false,
   denyScroll = false,
+  startError,
   continuousLayoutChange = false,
 } = {}) {
   let x = 0,
@@ -84,6 +85,8 @@ function harness({
         executeScript: async ({ args }) => {
           const [action, session, newX, newY] = args;
           calls.push({ action, session, newX, newY });
+          if (startError && action === "start")
+            return [{ result: { error: startError } }];
           if (denyScroll && action === "start")
             throw Error("Cannot access the page");
           if (action === "restore") {
@@ -243,7 +246,15 @@ test("page-local watchdog restores original scroll if panel closes, but respects
     },
   });
   vm.runInContext(script, ctx);
+  win.location.protocol = "http:";
+  expect(ctx.lensPageControl("start", "session")).toEqual({
+    error: "https-only",
+  });
+  win.location.protocol = "https:";
   expect(ctx.lensPageControl("start", "session").y).toBe(300);
+  expect(ctx.lensPageControl("start", "duplicate")).toEqual({
+    error: "already-running",
+  });
   ctx.lensPageControl("scroll", "session", 0, 800);
   expect(win.scrollY).toBe(800);
   expect(timers.size).toBe(1);
@@ -297,3 +308,17 @@ test("normal pages with more than the old twelve-screen limit can be captured", 
   await h.run();
   expect(h.captures()).toBe(15);
 });
+
+test.each([
+  ["https-only", /limited to HTTPS/],
+  ["already-running", /Another capture is already running/],
+  ["no-scroll-root", /no accessible scroll area/],
+])(
+  "propagates a structured page-start error %s without generic permission masking",
+  async (startError, message) => {
+    const h = harness({ startError });
+    await expect(h.run()).rejects.toThrow(message);
+    expect(h.captures()).toBe(0);
+    expect(h.listeners.size).toBe(0);
+  },
+);

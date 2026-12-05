@@ -58,15 +58,26 @@ function amountPreview() {
     shipping = normalizeAmount(fields.shipping.value),
     extra = normalizeAmount(fields.extraCosts.value),
     currency = normalizeCurrency(fields.currency.value);
+  const invalid = [
+    ["price", price],
+    ["shipping", shipping],
+    ["extraCosts", extra],
+  ].filter(([key, amount]) => fields[key].value.trim() && !amount);
+  for (const key of ["price", "shipping", "extraCosts"])
+    fields[key].setAttribute?.(
+      "aria-invalid",
+      String(invalid.some(([field]) => field === key)),
+    );
   $("total").textContent =
-    price && currency
+    !invalid.length && price && currency
       ? new Intl.NumberFormat(undefined, {
           style: "currency",
           currency,
         }).format(Number(price) + Number(shipping || 0) + Number(extra || 0))
       : "—";
-  $("total-note").textContent =
-    price && currency
+  $("total-note").textContent = invalid.length
+    ? "Check the entered amounts (e.g. 1.234,50 or 1,234.50; maximum 1,000,000)."
+    : price && currency
       ? shipping && extra
         ? "Known total including entered charges"
         : shipping
@@ -324,7 +335,14 @@ async function draftValues(requireComplete = false) {
     throw Error(
       "Enter the listing title, item price and currency before saving.",
     );
-  return values;
+  // The API expects canonical decimal strings, not locale-formatted input.
+  return {
+    ...values,
+    price: normalizeAmount(values.price),
+    shipping: normalizeAmount(values.shipping),
+    extraCosts: normalizeAmount(values.extraCosts),
+    currency: normalizeCurrency(values.currency),
+  };
 }
 async function submit(forceWebsite = false) {
   review.disabled = true;

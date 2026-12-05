@@ -41,6 +41,14 @@ describe("Offer Clipper import", () => {
       "http://example.com/a",
       "https://user:pass@example.com/a",
       "https://127.0.0.1/a",
+      "https://foo.localhost/",
+      "https://foo.localhost./",
+      "https://0.0.0.0/",
+      "https://100.64.10.1/",
+      "https://metadata.google.internal/",
+      "https://172.16.0.1/",
+      "https://[::1]/",
+      "https://shop.example.com:8443/",
     ]) {
       expect(
         parseClipperFragment(

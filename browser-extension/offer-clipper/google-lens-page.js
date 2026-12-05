@@ -12,24 +12,39 @@
     running = true;
     $("google-allow").hidden = true;
     $("google-retry").hidden = true;
-    status("Opening Google Lens and inserting your selected image…");
+    $("google-focus").hidden = false;
+    $("google-focus-note").textContent = "";
+    status(
+      "Waiting for Google Images (up to 60 seconds). If Google asks about cookies, finish that choice in its tab.",
+    );
     try {
       const result = await chrome.runtime.sendMessage({
         type: "google-lens-upload",
         image,
       });
       googleTab = result?.tabId;
-      if (result?.status === "inserted") {
+      if (result?.status === "submitted") {
         status(
-          "Image inserted in Google's upload control. Check the Google tab for results.",
+          "Google Lens results page opened. Switch to Google to check the visual matches.",
         );
-        // Keep local preview available if Google's UI does not complete the search.
+      } else if (result?.status === "inserted") {
+        status(
+          "Image inserted, but Google has not confirmed a results page. Finish the search in its tab if needed, or copy/download your image below.",
+        );
+        $("google-fallback").open = true;
+      } else if (result?.status === "already-selected") {
+        status(
+          "Google already has an image selected. Finish the search there or use the manual copy/download option. CapCar did not replace it.",
+        );
+        $("google-fallback").open = true;
       } else if (result?.status === "permission") {
         status("Google-site permission is needed for automatic insertion.");
         $("google-allow").hidden = false;
       } else {
         status(
-          "Google did not confirm image insertion. If a cookie choice is showing, complete it there. You can also copy or download the image below.",
+          result?.status === "timeout"
+            ? "Google did not become ready within 60 seconds. Complete any cookie choice in Google, return here, and press Try again."
+            : "Automatic search was not confirmed. Check the Google tab. If it is still waiting for consent, finish that choice and retry; otherwise use copy/download below.",
         );
         $("google-retry").hidden = false;
         $("google-fallback").open = true;
@@ -37,7 +52,7 @@
       $("google-focus").hidden = !Number.isInteger(googleTab);
     } catch {
       status(
-        "Automatic insertion could not complete. Use the manual fallback.",
+        "Automatic insertion could not complete. Check the Google tab or use the manual fallback.",
       );
       $("google-retry").hidden = false;
       $("google-fallback").open = true;
@@ -62,14 +77,25 @@
   $("google-retry").addEventListener("click", () => void upload());
   $("google-focus").addEventListener("click", async () => {
     try {
-      await chrome.runtime.sendMessage({ type: "google-lens-focus" });
-    } catch {}
+      const result = await chrome.runtime.sendMessage({
+        type: "google-lens-focus",
+      });
+      $("google-focus-note").textContent =
+        result?.status === "focused"
+          ? ""
+          : "The Google tab is not available. Open Google Images manually below.";
+    } catch {
+      $("google-focus-note").textContent =
+        "Could not return to Google. Open Google Images manually below.";
+    }
   });
   $("google-copy").addEventListener("click", async () => {
     if (!image) return;
     try {
       // Clipboard writes support PNG reliably in Chromium. Start the request
       // from the user's click and pass the conversion as a Promise.
+      if (!navigator.clipboard?.write || typeof ClipboardItem === "undefined")
+        throw Error("Clipboard unavailable");
       const png = new Promise((resolve, reject) => {
         const img = new Image();
         img.onload = () => {
@@ -91,6 +117,7 @@
         img.onerror = reject;
         img.src = image;
       });
+      void png.catch(() => {});
       await navigator.clipboard.write([
         new ClipboardItem({ "image/png": png }),
       ]);

@@ -71,6 +71,19 @@ for (const input of [
   undefined,
   "https://example.com/" + "x".repeat(2048),
   "https://192.168.1.2/admin",
+  "https://foo.localhost/",
+  "https://foo.localhost./",
+  "https://0.0.0.0/",
+  "https://100.64.0.1/",
+  "https://metadata.google.internal/",
+  "https://172.16.2.1/",
+  "https://[::1]/",
+  "https://[::ffff:192.168.1.2]/",
+  "https://2130706433/",
+  "https://8.8.8.8/",
+  "https://www.ebay.de:8443/itm/123",
+  "https://foo.local/",
+  "https://router.home.arpa/",
 ]) {
   test("rejects invalid or local link " + String(input).slice(0, 30), () => {
     assert.throws(() => pure.cleanListingUrl(input));
@@ -103,7 +116,7 @@ test("only normalized draft details are transferred in fragment", () => {
 test("never sends prices with unknown currency or invalid amounts", () => {
   for (const fields of [
     { price: "100", currency: "JPY" },
-    { price: "1.000,00", currency: "EUR" },
+    { price: "1.00,00", currency: "EUR" },
     { price: "-1", currency: "EUR" },
     { price: "1000001", currency: "EUR" },
   ]) {
@@ -502,4 +515,63 @@ test("unsupported browser page has a compact empty state with no save action", a
   assert.equal(h.el("compare").disabled, false);
   await h.compare();
   assert.equal(h.opened().searchParams.get("q"), "BMW E90 wheels");
+});
+
+test("accepts valid localized decimal and grouped amounts, rejects malformed or excessive values", () => {
+  for (const [raw, normalized] of [
+    ["1.234,50", "1234.50"],
+    ["1,000.50", "1000.50"],
+    ["12,5", "12.5"],
+    ["1.000.000,00", "1000000.00"],
+    ["1,000,000.00", "1000000.00"],
+    ["1 234,50", "1234.50"],
+    ["1\u202f234,50", "1234.50"],
+    ["1.234", "1234"],
+    ["0", "0"],
+  ])
+    assert.equal(pure.normalizeAmount(raw), normalized, raw);
+  for (const raw of [
+    "1.23,45",
+    "12,34.5",
+    "1,23,456",
+    "1.000.001",
+    "1.000.000,01",
+    "0.123",
+    "1e3",
+    "-20",
+    "EUR 12",
+    "1,234.567",
+    "2.3.4",
+  ])
+    assert.equal(pure.normalizeAmount(raw), "", raw);
+});
+
+test("grouped amounts render a total and are normalized before direct save", async () => {
+  const h = await popupHarness(
+    "https://www.ebay.de/itm/123",
+    { title: "BMW wheels", price: "1234.50", currency: "EUR" },
+    { token: accountToken },
+  );
+  h.el("price").value = "1.234,50";
+  h.el("shipping").value = "1,000.50";
+  h.el("extraCosts").value = "12,5";
+  h.el("price").handler.input();
+  assert.equal(
+    h.el("total").textContent,
+    new Intl.NumberFormat(undefined, {
+      style: "currency",
+      currency: "EUR",
+    }).format(2247.5),
+  );
+  await h.submit();
+  const posted = JSON.parse(
+    h.requests.find((r) => r.url.endsWith("/save")).options.body,
+  );
+  assert.equal(posted.price, "1234.50");
+  assert.equal(posted.shipping, "1000.50");
+  assert.equal(posted.extraCosts, "12.5");
+  h.el("shipping").value = "12,34.5";
+  h.el("shipping").handler.input();
+  assert.equal(h.el("total").textContent, "—");
+  assert.match(h.el("total-note").textContent, /Check the entered amounts/);
 });

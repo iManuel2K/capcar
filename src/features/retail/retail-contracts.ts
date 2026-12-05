@@ -158,14 +158,22 @@ export type RetailSearchEvent =
 export function safeRetailUrl(value: string): boolean {
   try {
     const url = new URL(value);
+    const host = url.hostname;
+    // This is syntax validation for listing links, not a DNS/SSRF guarantee.
+    // Never fetch arbitrary user-supplied listing URLs server-side.
     return (
       url.protocol === "https:" &&
       !url.username &&
       !url.password &&
-      url.hostname.includes(".") &&
-      url.hostname !== "localhost" &&
-      !url.hostname.endsWith(".local") &&
-      !/^(127\.|10\.|192\.168\.|169\.254\.)/.test(url.hostname)
+      !url.port &&
+      url.href.length <= 2048 &&
+      /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(
+        host,
+      ) &&
+      !/^\d+(?:\.\d+){3}$/.test(host) &&
+      !/(?:^|\.)(?:localhost|local|internal|lan|home|onion|home\.arpa)$/.test(
+        host,
+      )
     );
   } catch {
     return false;
@@ -175,9 +183,7 @@ export function safeEbayUrl(value: string): boolean {
   try {
     const url = new URL(value);
     return (
-      url.protocol === "https:" &&
-      !url.username &&
-      !url.password &&
+      safeRetailUrl(value) &&
       [
         "ebay.de",
         "ebay.com",
