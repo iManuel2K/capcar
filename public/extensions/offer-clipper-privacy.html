@@ -28,33 +28,39 @@
     <main>
       <p><a href="https://capcar.dev/">CapCar</a> / Offer Clipper</p>
       <h1>Privacy notice for CapCar Offer Clipper</h1>
-      <p>Version 1.8.1 release candidate · 5 December 2026</p>
+      <p>Version 2.0.0 release candidate · 5 December 2026</p>
       <h2>Current-tab capture</h2>
       <p>
         The extension reads the active public HTTPS URL when opened using
         activeTab. Opening on an exact public eBay item (outside incognito), or
         clicking “Read / refresh listing”, runs a local script on that tab to
-        read its title and published product metadata (price and currency). It
-        does not read forms, passwords, cookies or browsing history, and does
-        not monitor tabs or scan other websites in the background. The side
-        panel uses the same temporary access; on a new tab you may need to click
-        the toolbar icon. Query strings and fragments are removed except
-        supported numeric eBay variants. Do not use it on account-only or
-        private links because sensitive path or metadata values might remain.
+        read its title and published product metadata (price, currency and
+        manufacturer part number if provided). The optional “Read visible search
+        results” action reads public listing cards on the current eBay or
+        Kleinanzeigen results page only. Nothing is saved until you pick offers
+        and confirm. It does not read forms, passwords, cookies or browsing
+        history, and does not monitor tabs or scan other websites in the
+        background. The side panel uses the same temporary access; on a new tab
+        you may need to click the toolbar icon. Query strings and fragments are
+        removed except supported numeric eBay variants. Do not use it on
+        account-only or private links because sensitive path or metadata values
+        might remain.
       </p>
       <h2>Account connection and permissions</h2>
       <p>
         Use without an account to prepare a draft in CapCar. If you choose to
-        connect, sign in on CapCar and generate a private 30-day code. The
-        extension stores it locally and sends it only to capcar.dev over HTTPS.
-        CapCar stores its digest, account association, expiry and rate-limit
-        counters. Revoke or replace it in Saved Offers. Old codes have
-        offer-only access. Optional garage access, and optional AI access, must
-        be selected when generating a new code. Garage access returns limited
-        synchronized vehicle identity and planned build summaries, not VIN,
-        photos, diagnostics, maintenance or the full garage snapshot. It does
-        not directly modify the garage. A queued build quote can be explicitly
-        confirmed in your CapCar account.
+        connect, approve a 30-day connection on a signed-in CapCar tab or use a
+        private connection code. The browser-generated pairing credential is
+        never placed in the website or its address; the page receives its digest
+        only. The extension stores the credential locally and sends it only to
+        capcar.dev over HTTPS. CapCar stores its digest, account association,
+        expiry and rate-limit counters. Revoke or replace it in Saved Offers.
+        Old codes have offer-only access. Optional garage access, and optional
+        AI access, must be selected when generating a new code. Garage access
+        returns limited synchronized vehicle identity and planned build
+        summaries, not VIN, photos, diagnostics, maintenance or the full garage
+        snapshot. It does not directly modify the garage. A queued build quote
+        can be explicitly confirmed in your CapCar account.
       </p>
       <h2>Offers, prices and comparison</h2>
       <p>
@@ -66,24 +72,27 @@
         CapCar code or the source-page referrer. An explicit comparison uses the
         entered query and, if granted and selected, limited vehicle identity
         (without VIN) with CapCar's authorized retailer services. Previously
-        captured observations and current provider results are separated. A
+        captured observations and current provider results are separated.
+        Optional automatic comparison sends only the detected public title or
+        manufacturer part number while the extension is open, not images.
+        Retailer links send the search phrase to the chosen site on click. A
         retailer result is not proof of fitment or a guaranteed checkout price.
       </p>
       <h2>Price watches and browser alerts</h2>
       <p>
         If you explicitly enable automatic checking for an exact supported eBay
-        offer, CapCar stores the target, watch setting, next check and result,
-        and checks in bounded scheduled batches. It does not remotely access
-        your browser or other marketplaces. Manual targets are available for
-        other offers. Price alerts refer to item prices in the same currency,
-        not total delivered costs. Optional desktop notifications require your
-        browser's permission. If enabled, a background alarm periodically reads
-        recent price alerts from CapCar and displays them on this device. It
-        does not access browsing activity. Disable desktop alerts in the
-        extension and stop automatic server checks in Saved Offers; deleting an
-        account offer also stops its watch. Uninstalling or disconnecting the
-        extension does not by itself delete saved account offers or disable
-        server-side watches.
+        or authorized retailer offer, CapCar stores the target, watch setting,
+        next check and result, and checks in bounded scheduled batches. It does
+        not remotely access your browser or other marketplaces. Manual targets
+        are available for other offers. Price alerts refer to item prices in the
+        same currency, not total delivered costs. Optional desktop notifications
+        require your browser's permission. If enabled, a background alarm
+        periodically reads recent price alerts from CapCar and displays them on
+        this device. It does not access browsing activity. Disable desktop
+        alerts in the extension and stop automatic server checks in Saved
+        Offers; deleting an account offer also stops its watch. Uninstalling or
+        disconnecting the extension does not by itself delete saved account
+        offers or disable server-side watches.
       </p>
       <h2>Buying guidance</h2>
       <p>
@@ -158,15 +167,18 @@
         asks for access to only the selected website. Alternatively, choose
         “Enable Lens on all websites” to explicitly request optional access to
         all HTTPS websites. This broader grant is never requested automatically.
-        The global registration excludes CapCar and Google pages; the overlay
-        does not operate in incognito or on restricted and internal URLs.
-        Disabling all-sites mode stops the global registration and requests
-        removal of the broad grant; prior individual sites may need access
-        renewed. The content script observes hover and focus locally; it does
-        not scan the page, capture the screen or send image data while you
-        browse. Only when you click CapCar Lens, or select “Search image with
-        CapCar Lens” in the browser's image context menu, does the extension
-        prepare the selected image in a private extension tab.
+        The global registration excludes CapCar and Google pages by default, and
+        you can add site exclusions in extension settings. The overlay does not
+        operate in incognito or on restricted and internal URLs. Disabling
+        all-sites mode stops the global registration and requests removal of the
+        broad grant; prior individual sites may need access renewed. The content
+        script observes hover and focus locally; it does not scan the page,
+        capture the screen or send image data while you browse. Only when you
+        click CapCar Lens, or select “Search image with CapCar Lens” in the
+        browser's image context menu, does the extension prepare the selected
+        image in a private extension tab after you pick a quick action. On
+        supported, paused videos the action captures one available frame; it
+        does not read or download the video stream.
       </p>
       <p>
         If browser image isolation prevents local copying, the current selected
@@ -180,6 +192,40 @@
         image-host grants persist until revoked. Disable the button on that
         website or disable all-sites mode from the extension, or revoke site
         access in your browser's extension settings.
+      </p>
+      <h2>Local wishlist and optional search history</h2>
+      <p>
+        The extension settings page lets you save and remove named wishlist
+        items or opt into keeping the last 30 searches. The wishlist stores
+        titles only; history stores the action, date and text query if present.
+        Neither stores images, video, source URLs, or external results. History
+        is off by default and can be cleared or disabled in settings.
+      </p>
+      <h2>3.0 preview: private research and selected video moments</h2>
+      <p>
+        When you enable private research access during account connection, you
+        can explicitly copy local wishlist names to CapCar and save new named
+        wishes. Optional future search-history sync stores the action and query
+        only for the currently authorized connection, is disabled by default,
+        and retains the last 50 account entries. You can clear account history
+        separately from this device. Existing offer-only connections do not gain
+        research access. Your private research library is accessible from
+        Marketplace; you can remove saved entries individually. New wishlist
+        entries, search history and inspiration drafts live in a separate
+        account collection, not your garage snapshot.
+      </p>
+      <p>
+        Choosing a video time range prepares no more than four still frames on
+        your device; review them and explicitly approve before contacting your
+        connected AI. Full video, audio and captured images are not stored in
+        the research library. A draft stores selected part titles, observed
+        clues, category confidence, candidate printed number, checks, intended
+        build stage, selected vehicle ID and your optional budget. It does not
+        create or purchase any part until you explicitly create a planned build
+        in your own garage. Part-catalog queries send a confirmed part number
+        and optional manufacturer to a separately authorized provider; the
+        catalog call does not include VIN or vehicle or account IDs.
+        Cross-references are not evidence of fitment.
       </p>
       <h2>Control and contact</h2>
       <p>

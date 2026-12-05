@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>CapCar settings</title>
+    <link rel="stylesheet" href="popup.css" />
+    <script defer src="image-hover-shared.js"></script>
+    <script defer src="shopping-shared.js"></script>
+    <script defer src="research.js"></script>
+    <script defer src="options.js"></script>
+  </head>
+  <body class="settings-page">
+    <main>
+      <header>
+        <img src="icons/icon-48.png" width="40" height="40" alt="" />
+        <div>
+          <h1>CapCar settings</h1>
+          <p>Offer Clipper &amp; Parts Lens</p>
+        </div>
+      </header>
+      <section class="card">
+        <h2>Search preferences</h2>
+        <label class="choice"
+          ><input type="checkbox" id="auto" /> Automatically compare exact
+          listings while the extension is open</label
+        >
+        <p class="note">
+          When connected, sends the detected part number or public title to
+          CapCar. It never uploads photos.
+        </p>
+        <label class="choice"
+          ><input type="checkbox" id="history" /> Keep local search
+          history</label
+        >
+        <p class="note">
+          Stores the last 30 text search phrases or image-search actions on this
+          browser. No images or source URLs.
+        </p>
+        <p class="note">
+          Open Parts Lens with <kbd>Alt</kbd> + <kbd>Shift</kbd> +
+          <kbd>L</kbd> if assigned. Change the shortcut under your browser’s
+          extension keyboard shortcuts.
+        </p>
+      </section>
+      <section class="card">
+        <h2>Hidden websites</h2>
+        <p class="note">
+          Hide the in-image button on specific HTTPS sites, even in all-sites
+          mode. Manual capture still works.
+        </p>
+        <form id="hide-form">
+          <label
+            >Website address
+            <input
+              id="host"
+              type="text"
+              placeholder="example.com"
+              required /></label
+          ><button type="submit">Hide image buttons</button>
+        </form>
+        <ul id="exclusions"></ul>
+      </section>
+      <section class="card">
+        <h2>Parts wishlist</h2>
+        <p class="note">
+          A local shortlist across sites. Saving a research item here does not
+          create an offer or start a watch.
+        </p>
+        <ul id="wishlist"></ul>
+        <button type="button" class="secondary" id="wishlist-upload">
+          Copy local wishlist to account
+        </button>
+        <button type="button" class="secondary" id="cloud-refresh">
+          Refresh private research library
+        </button>
+        <p id="cloud-status" role="status"></p>
+        <ul id="cloud-wishlist"></ul>
+        <ul id="cloud-history"></ul>
+        <a
+          href="https://capcar.dev/marketplace?view=research"
+          target="_blank"
+          rel="noopener noreferrer"
+          >Open research library &amp; build drafts ↗</a
+        >
+      </section>
+      <section class="card">
+        <h2>Search history</h2>
+        <label class="choice"
+          ><input id="sync-history" type="checkbox" /> Sync future searches to
+          my connected account</label
+        >
+        <p class="note">
+          Off by default. Only action and query text; no photos or browsing
+          history. Re-enable after changing account. Clear account history
+          separately.
+        </p>
+        <button id="cloud-history-clear" class="secondary" type="button">
+          Clear account search history
+        </button>
+        <ul id="recent"></ul>
+        <button type="button" class="secondary" id="clear">
+          Clear search history
+        </button>
+      </section>
+      <p id="settings-status" role="status"></p>
+    </main>
+  </body>
+</html>

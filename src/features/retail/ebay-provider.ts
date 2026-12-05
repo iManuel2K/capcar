@@ -30,7 +30,19 @@ const responseSchema = z.object({
         condition: z.string().optional(),
         itemLocation: z.object({ country: z.string().optional() }).optional(),
         shippingOptions: z
-          .array(z.object({ shippingCost: money.optional() }))
+          .array(
+            z.object({
+              shippingCost: money.optional(),
+              minEstimatedDeliveryDate: z.iso
+                .datetime({ offset: true })
+                .optional()
+                .catch(undefined),
+              maxEstimatedDeliveryDate: z.iso
+                .datetime({ offset: true })
+                .optional()
+                .catch(undefined),
+            }),
+          )
           .optional(),
       }),
     )
@@ -314,7 +326,10 @@ async function browseEbay(
       );
       const target = affiliate ? item.itemAffiliateWebUrl! : item.itemWebUrl;
       if (!safeEbayUrl(target)) return [];
-      const shipping = item.shippingOptions?.[0]?.shippingCost;
+      const selectedShipping = item.shippingOptions?.[0];
+      const shipping = selectedShipping?.shippingCost;
+      const earliest = selectedShipping?.minEstimatedDeliveryDate;
+      const latest = selectedShipping?.maxEstimatedDeliveryDate;
       const imageUrl = item.image?.imageUrl;
       return [
         {
@@ -328,6 +343,7 @@ async function browseEbay(
               : null,
           country: item.itemLocation?.country ?? null,
           condition: item.condition ?? "Not specified",
+          ...(earliest || latest ? { delivery: { earliest, latest } } : {}),
           url: target,
           ...(imageUrl &&
           imageUrl.length <= 2048 &&

@@ -1,3 +1,4 @@
+/* global capcarUniqueOffers, capcarDealSummary */
 const $ = (id) => document.getElementById(id);
 const fields = Object.fromEntries(
   ["title", "price", "currency", "shipping", "extraCosts"].map((key) => [
@@ -15,7 +16,9 @@ let listing,
   initialUrl,
   token = "",
   busy = false,
-  windowId;
+  windowId,
+  exactQuote = false,
+  detectedPartNumber = "";
 function showClipperView(name) {
   const lens = name === "lens";
   $("listing-view").hidden = lens;
@@ -51,9 +54,11 @@ function setAccount() {
     window.dispatchEvent?.(new Event("clipper-disconnected"));
   }
 }
+function priceCompareQuery() {
+  return $("search-query").value || detectedPartNumber || fields.title.value;
+}
 function amountPreview() {
-  compare.disabled =
-    !comparisonUrl($("search-query").value || fields.title.value) || busy;
+  compare.disabled = !comparisonUrl(priceCompareQuery()) || busy;
   const price = normalizeAmount(fields.price.value),
     shipping = normalizeAmount(fields.shipping.value),
     extra = normalizeAmount(fields.extraCosts.value),
@@ -88,6 +93,10 @@ function amountPreview() {
 for (const el of Object.values(fields))
   el.addEventListener("input", amountPreview);
 $("search-query").addEventListener("input", amountPreview);
+fields.title.addEventListener("input", () => {
+  detectedPartNumber = "";
+  amountPreview();
+});
 async function clearConnection() {
   token = "";
   try {
@@ -215,13 +224,19 @@ async function init() {
     review.disabled = false;
     status.textContent = "Refresh to read the listing, or enter its title.";
     amountPreview();
-    // Opening the extension grants temporary access; auto-read only exact public eBay item pages.
-    if (
+    // Read exact eBay by default. Other recognized retailers require auto-compare opt-in.
+    const exactEbay =
       /^(www\.)?ebay\.(de|com|co\.uk|fr|it|es|at|nl|be)$/.test(host) &&
-      /^\/itm\/(?:[^/]+\/)?\d{1,20}\/?$/.test(new URL(listing).pathname) &&
-      !tab.incognito
-    )
-      void readCurrentListing();
+      /^\/itm\/(?:[^/]+\/)?\d{1,20}\/?$/.test(new URL(listing).pathname);
+    if (
+      !tab.incognito &&
+      (exactEbay ||
+        (marketplaceLabel(host) !== host &&
+          (await chrome.storage.local.get("capcarAutoCompare"))
+            ?.capcarAutoCompare === true))
+    ) {
+      void readCurrentListing(exactEbay ? undefined : "auto");
+    }
   } catch {
     $("source").textContent = "No listing detected";
     status.textContent = "";
@@ -230,9 +245,11 @@ async function init() {
   }
   $("side-panel").disabled =
     !chrome.sidePanel?.open || !Number.isInteger(windowId);
-  void initAccount();
+  await initAccount();
+  if (listing && exactQuote && fields.title.value)
+    void window.capcarShopping?.maybeCompare(priceCompareQuery(), listing);
 }
-async function readCurrentListing() {
+async function readCurrentListing(mode) {
   read.disabled = true;
   status.textContent = "Reading public listing metadata…";
   try {
@@ -244,6 +261,8 @@ async function readCurrentListing() {
     try {
       current = cleanListingUrl(active?.url);
     } catch {
+      exactQuote = false;
+      detectedPartNumber = "";
       listing = undefined;
       tabId = undefined;
       initialUrl = undefined;
@@ -259,6 +278,8 @@ async function readCurrentListing() {
       for (const el of Object.values(fields)) el.value = "";
       $("search-query").value = "";
       $("comparison-results").hidden = true;
+      exactQuote = false;
+      detectedPartNumber = "";
       listing = current;
       tabId = active.id;
       initialUrl = active.url;
@@ -280,7 +301,21 @@ async function readCurrentListing() {
     const title = normalizedTitle(data.title),
       currency = normalizeCurrency(data.currency),
       price = normalizeAmount(data.price);
+    if (mode === "auto" && !data.structuredQuote) {
+      status.textContent =
+        "No exact product quote on this page. Search by title or read it manually.";
+      return;
+    }
+    exactQuote = Boolean(
+      price &&
+      currency &&
+      (data.structuredQuote || /^\/itm\//.test(new URL(listing).pathname)),
+    );
     if (!fields.title.value && title) fields.title.value = title;
+    detectedPartNumber =
+      window.capcarShopping?.partNumber(data.partNumber) || "";
+    if (detectedPartNumber && !$("part-number").value)
+      $("part-number").value = detectedPartNumber;
     if (
       price &&
       currency &&
@@ -295,6 +330,9 @@ async function readCurrentListing() {
         ? "Page price found. Confirm the amount, currency and shipping."
         : "No reliable price found. Enter it manually if available.";
     amountPreview();
+    window.capcarShopping?.directLinks(priceCompareQuery());
+    if (exactQuote)
+      void window.capcarShopping?.maybeCompare(priceCompareQuery(), listing);
   } catch {
     status.textContent =
       "Could not read details. Click CapCar on the listing, or enter them manually.";
@@ -461,14 +499,109 @@ function appendResult(parent, item, source, checkedAt) {
           : "Fitment not verified";
     card.append(p);
   }
+  if (window.capcarShopping) {
+    for (const detail of window.capcarShopping.details(
+      { ...item, shipping },
+      item.extra,
+    )) {
+      const p = document.createElement("p");
+      p.textContent = detail;
+      card.append(p);
+    }
+    window.capcarShopping.offerActions(card, { ...item, source, shipping });
+  }
   card.append(link);
   parent.append(card);
 }
-function renderComparison(result) {
+let latestComparison;
+function renderComparison(result, preserve = false) {
+  latestComparison = result;
   const parent = $("matches");
   parent.replaceChildren();
   const saved = Array.isArray(result.saved) ? result.saved.slice(0, 8) : [];
-  const live = Array.isArray(result.live) ? result.live.slice(0, 12) : [];
+  const original = Array.isArray(result.live) ? result.live.slice(0, 12) : [];
+  let live =
+    typeof capcarUniqueOffers === "function"
+      ? capcarUniqueOffers(original)
+      : original;
+  const retailer = $("deal-retailer"),
+    condition = $("deal-condition"),
+    order = $("deal-order");
+  if (
+    retailer &&
+    typeof retailer.replaceChildren === "function" &&
+    typeof retailer.append === "function" &&
+    typeof retailer.options !== "undefined"
+  ) {
+    const options = (select, values, label) => {
+      const previous = preserve ? select.value : "";
+      select.replaceChildren();
+      for (const entry of ["", ...new Set(values.filter(Boolean))]) {
+        const opt = document.createElement("option");
+        opt.value = entry;
+        opt.textContent = entry || label;
+        select.append(opt);
+      }
+      select.value = [...select.options].some((o) => o.value === previous)
+        ? previous
+        : "";
+    };
+    options(
+      retailer,
+      live.map((i) => i.retailer || i.provider),
+      "All retailers",
+    );
+    options(
+      condition,
+      live.map((i) => i.condition),
+      "All conditions",
+    );
+    live = live.filter(
+      (i) =>
+        (!retailer.value || (i.retailer || i.provider) === retailer.value) &&
+        (!condition.value || i.condition === condition.value),
+    );
+    if (order.value === "price") {
+      const groups = new Map();
+      for (const item of live) {
+        const list = groups.get(item.currency) || [];
+        list.push(item);
+        groups.set(item.currency, list);
+      }
+      live = [...groups.values()].flatMap((list) =>
+        list.sort(
+          (a, b) =>
+            (a.shipping == null ? Infinity : a.price + a.shipping) -
+            (b.shipping == null ? Infinity : b.price + b.shipping),
+        ),
+      );
+    }
+    const summary = $("deal-summary");
+    summary.replaceChildren();
+    if (result.liveStatus === "live" && typeof capcarDealSummary === "function")
+      for (const group of capcarDealSummary(live)) {
+        const line = document.createElement("p");
+        line.className = "note";
+        line.textContent =
+          "Lowest known subtotal in " +
+          group.best.condition +
+          " / " +
+          group.best.currency +
+          " (" +
+          group.count +
+          " results): " +
+          group.best.title +
+          " · Different quantities or parts may not be equivalent.";
+        summary.append(line);
+      }
+    if (original.length !== live.length) {
+      const note = document.createElement("p");
+      note.className = "note";
+      note.textContent =
+        live.length + " unique results shown of " + original.length;
+      summary.append(note);
+    }
+  }
   const title = (str) => {
     const heading = document.createElement("h3");
     heading.textContent = str;
@@ -496,7 +629,12 @@ function renderComparison(result) {
   }
   title("Your saved observations");
   for (const clip of saved)
-    appendResult(parent, clip.entry, "Previously captured", clip.saved_at);
+    appendResult(
+      parent,
+      { ...clip.entry, extra: clip.extra_costs },
+      "Previously captured",
+      clip.saved_at,
+    );
   if (!saved.length) {
     const p = document.createElement("p");
     p.textContent =
@@ -532,7 +670,11 @@ function renderComparison(result) {
     (providers ? providers + " · " : "") +
     "Germany delivery market. Match and checkout total not verified. Saved prices are historical.";
 }
-compare.addEventListener("click", async () => {
+for (const id of ["deal-retailer", "deal-condition", "deal-order"])
+  $(id)?.addEventListener?.("change", () => {
+    if (latestComparison) renderComparison(latestComparison, true);
+  });
+compare.addEventListener("click", async (event = {}) => {
   if (!$("search-query").value && listing) {
     const [active] = await chrome.tabs.query({
       active: true,
@@ -543,11 +685,12 @@ compare.addEventListener("click", async () => {
       return;
     }
   }
-  const query = normalizedTitle(
-    $("search-query").value || fields.title.value,
-  ).slice(0, 80);
+  const query = normalizedTitle(priceCompareQuery()).slice(0, 80);
   const target = comparisonUrl(query);
   if (!target) return;
+  window.capcarShopping?.directLinks(query);
+  if (event.isTrusted)
+    void window.capcarShopping?.remember("Compare offers", query);
   compare.disabled = true;
   busy = true;
   try {
@@ -590,3 +733,8 @@ $("side-panel").addEventListener("click", () => {
       });
 });
 void init();
+
+document.addEventListener("clipper-open-account", () => {
+  const account = $("account-status")?.closest("details");
+  if (account && !token) account.open = true;
+});

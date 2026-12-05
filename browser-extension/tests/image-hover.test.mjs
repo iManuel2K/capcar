@@ -174,11 +174,13 @@ function hoverHarness({
   collision = false,
   tainted = false,
   small = false,
+  video = false,
+  excluded = false,
 } = {}) {
   const dom = new JSDOM(
     "<img id='wheel' src='" +
       source +
-      "'><img id='other' src='https://other.example/other.jpg'><button id='buffer'>Buffer</button><p id='elsewhere'>Other content</p>",
+      "'><img id='other' src='https://other.example/other.jpg'><button id='buffer'>Buffer</button><p id='elsewhere'>Other content</p><video id='movie'></video>",
     { url: site, runScripts: "outside-only" },
   );
   const w = dom.window,
@@ -186,12 +188,12 @@ function hoverHarness({
     img = doc.getElementById("wheel"),
     other = doc.getElementById("other");
   const listeners = {},
-    buttons = {};
+    buttons = new Map();
   const original = w.EventTarget.prototype.addEventListener;
   w.EventTarget.prototype.addEventListener = function (type, fn, opts) {
     if (this === doc) listeners[type] = fn;
     if (this instanceof w.HTMLButtonElement && type === "click")
-      buttons.click = fn;
+      buttons.set(this, fn);
     return original.call(this, type, fn, opts);
   };
   let shadow;
@@ -216,8 +218,20 @@ function hoverHarness({
     });
     photo.getBoundingClientRect = () => rect;
   }
+  const movie = doc.getElementById("movie");
+  Object.defineProperties(movie, {
+    videoWidth: { value: 600 },
+    videoHeight: { value: 500 },
+    paused: { value: true, configurable: true },
+    readyState: { value: 2 },
+  });
+  movie.getBoundingClientRect = () => rect;
   doc.elementFromPoint = (x, y) =>
-    collision && x > 450 && y > 440 ? doc.getElementById("buffer") : img;
+    collision && x > 450 && y > 440
+      ? doc.getElementById("buffer")
+      : video
+        ? movie
+        : img;
   w.HTMLCanvasElement.prototype.getContext = () => ({
     fillRect() {},
     drawImage: vi.fn(),
@@ -227,8 +241,11 @@ function hoverHarness({
     return image;
   };
   let messageListener;
-  const send = vi.fn(async () => ({ status: "opened" }));
+  const send = vi.fn(async (m) =>
+    m.type === "image-hover-excluded" ? excluded : { status: "opened" },
+  );
   w.chrome = {
+    ...(excluded ? { storage: {} } : {}),
     runtime: {
       sendMessage: send,
       onMessage: {
@@ -239,19 +256,26 @@ function hoverHarness({
   };
   w.eval(text("image-hover-shared.js") + "\n" + text("image-hover.js"));
   const host = doc.querySelector("[data-capcar-image-hover]"),
-    hover = (photo = img) =>
+    hover = (photo = video ? movie : img) =>
       listeners.pointermove({ isTrusted: true, composedPath: () => [photo] }),
-    click = () =>
-      buttons.click({
+    trusted = (target) =>
+      buttons.get(target)({
         isTrusted: true,
         preventDefault() {},
         stopPropagation() {},
-      });
+      }),
+    open = () => trusted(shadow.querySelector("button")),
+    click = (choice = 0) => {
+      if (shadow.querySelector(".menu").hidden) open();
+      return trusted(shadow.querySelectorAll(".menu button")[choice]);
+    };
   return {
     dom,
     w,
     doc,
     img,
+    movie,
+    open,
     other,
     host,
     shadow,
@@ -275,9 +299,13 @@ test("hover badge appears bottom-right, performs no search or network until clic
   expect(h.send).not.toHaveBeenCalled();
   h.shadow.querySelector("button").click(); // untrusted programmatic click
   expect(h.send).not.toHaveBeenCalled();
+  h.open();
+  expect(h.shadow.querySelector(".menu").hidden).toBe(false);
+  expect(h.send).not.toHaveBeenCalled();
   await h.click();
   expect(h.send).toHaveBeenCalledExactlyOnceWith({
     type: "image-hover-stage",
+    intent: "google",
     image,
   });
   h.disable();
@@ -311,6 +339,7 @@ test("tainted image stages only its selected source, not other images or the pag
   await h.click();
   expect(h.send).toHaveBeenCalledExactlyOnceWith({
     type: "image-hover-stage",
+    intent: "google",
     url: source,
   });
   expect(JSON.stringify(h.send.mock.calls)).not.toContain("other.example");
@@ -357,7 +386,9 @@ test("one-time site opt-in requests exact origin, registers persisted isolated s
   };
   w.chrome = chrome;
   w.eval(
-    text("image-hover-shared.js") + "\n" + text("image-hover-settings.js"),
+    ["image-hover-shared.js", "shopping-shared.js", "image-hover-settings.js"]
+      .map(text)
+      .join("\n"),
   );
   await tick();
   expect(w.$("hover-settings").hidden).toBe(false);
@@ -448,7 +479,14 @@ function panelHarness(payload, remoteGranted = false) {
       "assistant.js",
       "capture.js",
       "image-hover-shared.js",
+      "video-sampling.js",
       "lens.js",
+      "research.js",
+      "shopping-shared.js",
+      "deals.js",
+      "shopping.js",
+      "catalog.js",
+      "inspiration.js",
     ]
       .map(text)
       .join("\n"),
@@ -509,6 +547,7 @@ test("a changed image source requires a fresh click instead of searching the sta
   await h.click();
   expect(h.send).toHaveBeenCalledExactlyOnceWith({
     type: "image-hover-stage",
+    intent: "google",
     url: "https://images.example.com/new-wheel.jpg",
   });
   h.dom.window.close();
@@ -676,7 +715,9 @@ function globalSettingsHarness({
   };
   w.chrome = chrome;
   w.eval(
-    text("image-hover-shared.js") + "\n" + text("image-hover-settings.js"),
+    ["image-hover-shared.js", "shopping-shared.js", "image-hover-settings.js"]
+      .map(text)
+      .join("\n"),
   );
   return { dom, w, chrome, regs, grants, $: w.$, localId };
 }
@@ -787,4 +828,54 @@ test("the content script itself never renders an incognito badge", () => {
   w.eval(text("image-hover-shared.js") + "\n" + text("image-hover.js"));
   expect(w.document.querySelector("[data-capcar-image-hover]")).toBeNull();
   w.close();
+});
+
+test("paused on-page videos stage pixels, never a video source URL", async () => {
+  const h = hoverHarness({ video: true });
+  h.hover();
+  expect(h.shadow.querySelector("button").textContent).toContain(
+    "Lens this frame",
+  );
+  await h.click(2);
+  await tick();
+  expect(h.send).toHaveBeenCalledExactlyOnceWith({
+    type: "image-hover-stage",
+    intent: "ai",
+    image,
+  });
+  Object.defineProperty(h.movie, "paused", { value: false });
+  h.listeners.play({ target: h.movie });
+  h.hover();
+  expect(h.host.style.display).toBe("none");
+  h.dom.window.close();
+});
+
+test("a hidden website never gets the badge even with an injected script", async () => {
+  const h = hoverHarness({ excluded: true });
+  await tick();
+  h.hover();
+  expect(h.host.style.display).toBe("none");
+  expect(h.send).toHaveBeenCalledExactlyOnceWith({
+    type: "image-hover-excluded",
+  });
+  h.dom.window.close();
+});
+
+test("wishlist intent opens a named local save without sending the image", async () => {
+  const h = panelHarness({ image, intent: "wishlist" });
+  const put = vi.fn(async () => {});
+  h.w.chrome.storage.local.set = put;
+  await tick();
+  expect(h.$("lens-quick").open).toBe(true);
+  h.$("wishlist-title").value = "BMW 193 wheel";
+  h.$("wishlist-form").dispatchEvent(
+    new h.w.Event("submit", { cancelable: true }),
+  );
+  await tick();
+  expect(put).toHaveBeenCalledExactlyOnceWith({
+    capcarWishlist: [{ title: "BMW 193 wheel" }],
+  });
+  expect(h.w.fetch).not.toHaveBeenCalled();
+  expect(h.send).toHaveBeenCalledTimes(1);
+  h.dom.window.close();
 });

@@ -3,6 +3,7 @@ import { getPriceWatchEnvironment } from "./environment";
 import { cloudClipsSchema } from "../../../../src/features/retail/clipper-account-contract";
 import { ebayOfferIdentity } from "../../../../src/features/retail/retail-contracts";
 import { getExactEbayOffer } from "../../../../src/features/retail/ebay-provider";
+import { searchPartnerRetailer } from "../../../../src/features/retail/partner-retail-provider";
 import { observePrice } from "../../../../src/features/retail/parts-board";
 
 // An additional bounded queue per six-hour run. No marketplace page scraping.
@@ -28,7 +29,11 @@ export async function runClipperWatches(now = new Date()) {
     if (!parsed.success) continue;
     const clip = parsed.data,
       identity = ebayOfferIdentity(clip.entry.url);
-    if (!identity || !clip.next_check_at) continue;
+    const partner =
+      clip.entry.provider === "partner" &&
+      clip.entry.observation === "provider" &&
+      clip.entry.providerItemId;
+    if ((!identity && !partner) || !clip.next_check_at) continue;
     const next = new Date(now.getTime() + 6 * 3600000).toISOString();
     // Claim only this due version; a concurrent reconfiguration invalidates this claim.
     const { data: claim, error: claimError } = await db
@@ -48,17 +53,35 @@ export async function runClipperWatches(now = new Date()) {
       watch_status: "unavailable",
     };
     try {
-      const result = await getExactEbayOffer(
-        {
-          itemId: identity.itemId,
-          market: identity.market,
-          destination: clip.entry.input.destination,
-        },
-        AbortSignal.timeout(12000),
-        env.providers,
-      );
-      if (result.status === "notFound") update.watch_status = "missing";
+      const result = partner
+        ? await searchPartnerRetailer(clip.entry.input, env.providers).then(
+            (response) => {
+              const item = response?.items.find(
+                (offer) =>
+                  offer.provider === "partner" &&
+                  offer.providerItemId === partner &&
+                  offer.id === clip.entry.id &&
+                  offer.currency === clip.entry.currency,
+              );
+              return item && response
+                ? { status: "available" as const, item, at: response.checkedAt }
+                : null;
+            },
+          )
+        : identity
+          ? await getExactEbayOffer(
+              {
+                itemId: identity.itemId,
+                market: identity.market,
+                destination: clip.entry.input.destination,
+              },
+              AbortSignal.timeout(12000),
+              env.providers,
+            )
+          : null;
+      if (result?.status === "notFound") update.watch_status = "missing";
       else if (
+        result &&
         result.item.currency === clip.entry.currency &&
         result.item.id === clip.entry.id
       ) {

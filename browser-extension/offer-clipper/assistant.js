@@ -128,11 +128,14 @@ function showSaved() {
   }
   $("watch-target").value = e.target === null ? "" : String(e.target);
   $("watch-enabled").checked = clip.watch_enabled === true;
-  // Explicit exact eBay item paths only, consistent with server eligibility.
-  let canWatch = false;
+  // Exact eBay item URLs or authenticated partner-feed observations only.
+  let canWatch =
+    e.provider === "partner" &&
+    e.observation === "provider" &&
+    Boolean(e.providerItemId);
   try {
     const u = new URL(e.url);
-    canWatch =
+    canWatch ||=
       /^(www\.)?ebay\.(de|com|co\.uk|fr|it|es|at|nl|be)$/.test(u.hostname) &&
       /^\/itm\/(?:[^/]+\/)?\d{1,20}\/?$/.test(u.pathname);
   } catch {}

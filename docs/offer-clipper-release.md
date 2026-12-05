@@ -1,4 +1,4 @@
-# Offer Clipper shopping assistant — release candidate
+# Offer Clipper shopping assistant — v2.0.0 release candidate
 
 ## Features
 
@@ -7,9 +7,27 @@
 - Chrome/Edge Manifest V3, popup plus side panel (requires browser support for sidePanel.open), independent search, eBay API thumbnails with no referrer, public active-tab capture only.
 - Account pairing: 30-day opaque scope-limited code, optional garage and connected-AI grants, revoke/rotate. Existing codes are offer-only.
 - Garage: minimal synchronized vehicle and planned build summaries; provider fitment requires an exact part number and explicit request. No inferred fitment. Build quotes are staged in an owner's account and confirmed in the existing GarageAccountBoundary, deliberately not written directly into a stale garage snapshot. Selecting a complete quote in Build Planner updates the estimated budget.
-- Persistent last 30 changed item prices, item-price targets, optional exact eBay watch (10/account, queue of 8 checks per six-hour worker run); manual targets for other retailers; optional local browser notification permission. Schedule is best effort, not guaranteed every six hours for every listing. Website allows stopping a watch or removing the offer.
+- Persistent last 30 changed item prices, item-price targets, optional exact retailer watch (10/account, queue of 8 checks per six-hour worker run); manual targets for other retailers; optional local browser notification permission. Schedule is best effort, not guaranteed every six hours for every listing. Website allows stopping a watch or removing the offer.
 - Parts Lens: eBay visual search and optional Google Lens one-click image handoff from the crop editor or CapCar Marketplace, with a visible manual copy/download fallback. Google Lens uses a best-effort visible-control handoff (not a supported Lens API), waits up to 60 seconds for Google Images/consent, and distinguishes file insertion from a recognizable results page. The live Google result still needs real Edge/Chrome testing; candidate counts and outcomes only are logged, without URLs or images.
 - Rules-based buying checks plus explicit connected AI review using the user's provider (10 per day, one per minute); unknown fitment, shipping, taxes and import fees remain unknown. No automatic purchasing.
+
+## What's new in 2.0.0
+
+- Pick a Google Lens, eBay, AI, wishlist or fitment action directly on a photo. Supported paused videos expose the same menu for one frame. Tainted/protected video frames stay on the page; capture or upload the authorized content manually instead.
+- Parts Lens can return multiple distinct findings, approximate crop regions and transcriptions of legible part numbers. A visual category, a transcribed marking and authorized catalog evidence are separate. A missing catalog record is not a mismatch.
+- Exact public quote auto-comparison and local history are off until enabled. Pin up to three offers to compare item price, shipping, additional charges, delivery estimate (when supplied), condition, observed price changes and source. Localized formats are parsed without guessing currency.
+- Public eBay and Kleinanzeigen search pages offer bounded, explicitly confirmed multi-save (up to five already-present single quotes). Direct Germany-market retailer links do not imply API access, stock or prices. Unrecognized page structures fail closed.
+- Explicit watch selection from live retailer comparison uses a short-lived account-bound signed quote and exact feed ID. The scheduled job checks authorized partner feeds for the same provider ID and currency; missing search results do not prove an offer was sold. Retailer indexes outside authorized feeds are never scraped. Reuse existing database limits, tables, RPCs and alert scheduler.
+- Connect with an approval on a CapCar tab, or use the existing manual code. Pairing is bound to the initiating browser tab and expires in 10 minutes. Browser credential never passes through the website or its URL.
+- Extension settings: site exceptions, local named wishlist, optional history and auto-compare. Alt+Shift+L opens Lens where assigned; the browser can change an occupied shortcut.
+
+## QA before submission
+
+1. Load the unpacked ZIP in current Edge and Chrome. Check no manifest error, 332px popup and narrow side panel, settings, and shortcut.
+2. Connect from an existing CapCar session; also try signed out, approve after signing in, reconnection, expired requests and manual fallback. Check desktop notifications require opt-in.
+3. On a permitted eBay/Kleinanzeigen results page test multiple prices, ranges and missing shipping; select no more than five and verify only selected offers appear in Saved Offers. Compare up to three offers and open the retailer links.
+4. On licensed/demo media, test photo and paused-video actions, protected/cross-origin fallback, all-sites and individual exclusion, a multi-part crop and a readable part number. Check unknown fitment does not display as compatible. Run Google Lens in a clean-profile EU consent flow; manual copy/upload must remain usable.
+5. Where an authorized partner feed is configured, watch a stable SKU and verify a qualifying price drop on a later refresh. Never change a real retailer price; use a test feed. Review popup, panel, locale unaffected, fresh and stale provider results.
 
 ## Retailer source expansion
 
@@ -25,4 +43,15 @@ activeTab + scripting: temporary user-triggered public listing metadata capture.
 
 ## Submission description
 
-CapCar Offer Clipper helps automotive enthusiasts capture and save public offers, compare available authorized retailer results and recorded observations, check recorded costs, and organize offers with their vehicle and planned build. Account pairing is optional. Automatic price checks are limited to supported exact eBay offers. Fitment and AI guidance depend on authorized evidence and connected provider availability; always verify before buying.
+CapCar Offer Clipper helps automotive enthusiasts capture and save public offers, compare available authorized retailer results and recorded observations, check recorded costs, and organize offers with their vehicle and planned build. Account pairing is optional. Automatic price checks are limited to exact supported retailer offers from authorized sources. Fitment and AI guidance depend on authorized evidence and connected provider availability; always verify before buying.
+
+## Versions 2.1–3.0 developer preview (separate from 2.0 RC)
+
+2.0 remains the original ZIP and test baseline. The independent developer preview is `public/extensions/capcar-offer-clipper-v3-preview.zip`. Do not publish to stores or merge to production until 2.0 smoke testing and preview backend staging are complete.
+
+- 2.1 private research library: migration `20261205174002_clipper_private_research.sql`; new optional research_access credential scope. Existing credentials remain offer-only. Future history sync is explicit and credential-bound (50 per account, no prior-history import); wishlist copy is explicit (100); drafts capped at 20. No images retained. The website uses signed-in owner identity and extension uses scoped bearer credential. Read/write service-only rows through account-filtered API. Local settings remain local.
+- 2.2: direct specialist-shop links (DAPARTO and AUTODOC catalogs and domain-scoped searches, not live prices), exact listing/variant deduplication, filters, same-currency/condition known-subtotal comparison, explicit confirmed quantity field and per-piece cost, recorded history graph and optional target price. Existing authorized partner feed contract remains; no new retailer credentials are presumed.
+- 2.3: server-only `CAPCAR_PART_CATALOG_NAME`, `CAPCAR_PART_CATALOG_ENDPOINT`, `CAPCAR_PART_CATALOG_API_KEY`. Only configure an authorized licensed source. Contract: POST JSON {partNumber,manufacturer}; response {records:[{matchedNumber,matchedManufacturer,number,manufacturer,relation,title,sourceUrl,note}],checkedAt?}. relation = original-equipment | supersession | aftermarket-reference. Exact normalized part number and optional manufacturer filters; malformed/private identifiers, unrelated records and unsafe links rejected. No fitment inference from cross-reference. Existing `CAPCAR_FITMENT_PROVIDER_*` remains separate. TecAlliance/TecDoc is an integration candidate subject to a marketplace-compatible license; see official https://www.tecalliance.net/our-customer-contracts-faqs and https://www.tecalliance.net/products/cards/tecdoc-catalogue.
+- 2.4: select start/end time and sample 2–4 moments, retaining the overall maximum of four still frames per AI request (existing cost/consent limits). Local seek timeout, cancellation, preview and timestamp citations; does not perform continuous motion recognition or access protected streams.
+- 3.0: image-menu Build from inspiration opens a selected-media workflow. After identifying parts and explicitly selecting garage vehicle, eligible visible parts, and stage, save a named draft. My research → Build drafts → Review → Confirm & create garage build. Atomic local build write routed through existing garage sync, idempotent import, planned items with unknown costs, no implicit fitment or purchase. Find alternatives links to marketplace; use Build Planner to select quotes and budgets. Website also accepts manually uploaded photo/video with the same draft workflow.
+- New permission scope requires reconnecting once after preview deployment. The extension currently points at capcar.dev; backend/migration must both be deployed for sync/catalog/drafts. Before release, run end-to-end pairing, consent, account switch, catalog feed fixtures, real retailer authorized staging, actual video file decode, narrow side panel and garage synchronization in Chrome/Edge.

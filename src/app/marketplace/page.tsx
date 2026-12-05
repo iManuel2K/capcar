@@ -7,6 +7,11 @@ import {
   Download,
   ScanLine,
 } from "lucide-react";
+import {
+  researchRowSchema,
+  type ResearchRow,
+} from "@/features/retail/clipper-research";
+import { ResearchLibrary } from "@/components/parts/research-library";
 import { PartsLens } from "@/components/community/parts-lens";
 import { clipperGarage } from "@/features/retail/clipper-workspace";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -53,7 +58,8 @@ export default async function Page({
   const view =
     params.view === "offers" ||
     params.view === "saved" ||
-    params.view === "lens"
+    params.view === "lens" ||
+    params.view === "research"
       ? params.view
       : "community";
   const config = getAuthStatus().configured;
@@ -66,6 +72,21 @@ export default async function Page({
           .then((g) => g.vehicles)
           .catch(() => [])
       : [];
+  let research: ResearchRow[] | null = null;
+  if (view === "research" && user && config) {
+    try {
+      const { data, error } = await createAdminClient()
+        .from("offer_clipper_research")
+        .select("id,kind,payload,created_at")
+        .eq("user_id", user.id)
+        .order("created_at", { ascending: false })
+        .limit(170);
+      if (!error)
+        research = (data || []).map((row) => researchRowSchema.parse(row));
+    } catch {
+      /* allow a manual retry */
+    }
+  }
   const tabs = [
     { id: "community", href: "/marketplace", icon: Store },
     { id: "offers", href: "/marketplace?view=offers", icon: PackageSearch },
@@ -91,7 +112,23 @@ export default async function Page({
             </Link>
           ))}
         </nav>
-        {view === "lens" ? (
+        <div className="flex justify-end">
+          <Link
+            className="inline-flex min-h-11 items-center gap-2 text-sm underline"
+            href="/marketplace?view=research"
+            aria-current={view === "research" ? "page" : undefined}
+          >
+            <Bookmark size={16} /> My research &amp; build drafts
+          </Link>
+        </div>
+        {view === "research" ? (
+          <ResearchLibrary
+            key={user?.id ?? "guest"}
+            owner={user?.id}
+            configured={config}
+            initialItems={research}
+          />
+        ) : view === "lens" ? (
           <PartsLens
             key={user?.id ?? "guest"}
             owner={user?.id}
@@ -126,7 +163,7 @@ export default async function Page({
                     {t("extensionTitle")}
                   </p>
                   <p className="text-foreground mt-1 text-lg font-semibold">
-                    CapCar Offer Clipper · v1.8.1 RC
+                    CapCar Offer Clipper · v2.0.0 RC
                   </p>
                   <p className="text-muted-foreground mt-1 text-sm leading-relaxed">
                     {t("extensionTeaser")}
@@ -136,6 +173,14 @@ export default async function Page({
                   <Download size={18} aria-hidden="true" />
                   {t("extensionDownload")}
                 </span>
+              </a>
+              <a
+                href="/extensions/capcar-offer-clipper-v3-preview.zip"
+                download
+                className="inline-flex min-h-11 items-center gap-2 text-sm underline"
+              >
+                <Download size={16} /> Try 3.0 developer preview (requires
+                updated backend)
               </a>
               <details className="text-muted-foreground rounded-xl px-2 text-sm">
                 <summary className="text-primary min-h-11 cursor-pointer py-3 font-medium">

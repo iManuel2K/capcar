@@ -3,6 +3,7 @@ importScripts(
   "google-lens-worker.js",
   "image-hover-shared.js",
   "image-hover-worker.js",
+  "pair-worker.js",
 );
 // Optional account alert polling; never reads tabs or marketplace pages.
 const NAME = "capcar-price-alerts";
@@ -108,4 +109,11 @@ chrome.runtime.onStartup.addListener(async () => {
     )
       await chrome.alarms.create(NAME, { periodInMinutes: 360 });
   } catch {}
+});
+
+chrome.commands?.onCommand.addListener((command, tab) => {
+  if (command === "open-parts-lens" && !tab?.incognito)
+    void chrome.tabs
+      .create({ url: chrome.runtime.getURL("panel.html#lens") })
+      .catch(() => {});
 });

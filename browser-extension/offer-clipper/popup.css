@@ -611,3 +611,84 @@ body.lens-prefill main {
 body.lens-prefill #lens-capture-actions {
   display: none;
 }
+
+.settings-page {
+  width: auto;
+  min-width: 0;
+  max-width: 600px;
+  margin: auto;
+  padding: 18px;
+}
+.settings-page ul {
+  padding-inline-start: 1.3rem;
+}
+.settings-page li {
+  margin-block: 8px;
+  overflow-wrap: anywhere;
+}
+.settings-page li button {
+  width: auto;
+  min-height: 32px;
+}
+.clipper-shortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.7rem;
+  margin-block: 0.6rem;
+}
+.clipper-shortcuts a {
+  display: inline-block;
+  padding-block: 0.25rem;
+}
+.clipper-compare-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+  gap: 0.5rem;
+}
+.clipper-compare-grid > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.shopping-panel {
+  margin-block: 0.7rem;
+}
+.lens-region-preview {
+  position: relative;
+  display: block;
+  width: min(100%, 420px);
+}
+.lens-region-preview img {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.lens-region-preview span {
+  position: absolute;
+  border: 2px solid #efbd88;
+  background: #efbd8827;
+  pointer-events: none;
+}
+.deal-history {
+  display: grid;
+  gap: 5px;
+  margin-block: 8px;
+}
+.deal-history-row {
+  display: grid;
+  grid-template-columns: minmax(0, 4.5rem) minmax(14px, 1fr) minmax(0, 5rem);
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+.deal-history-meter {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--secondary);
+}
+.deal-history-meter span {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--primary);
+}

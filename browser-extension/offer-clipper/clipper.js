@@ -175,6 +175,11 @@ function readListingMetadata() {
     offer?.price != null ? offer.priceCurrency : (fallback?.[1] ?? "");
   return {
     url: location.href,
+    structuredQuote: Boolean(
+      product && offer?.price != null && offer.priceCurrency,
+    ),
+    partNumber:
+      typeof product?.mpn === "string" ? product.mpn.slice(0, 32) : "",
     title:
       typeof product?.name === "string"
         ? product.name.slice(0, 200)
@@ -203,4 +208,64 @@ function priceComparisonHint(price, currency, items) {
   return price < median * 0.5
     ? "Current draft item price is less than half of this search's same-currency median. Check part number, condition and included pieces. This is not evidence of fraud."
     : "";
+}
+
+// Read only already-rendered structured cards on supported search pages.
+function readVisibleListings() {
+  const host = location.hostname.replace(/^www\./, "");
+  const ebay = /^ebay\.(de|com|co\.uk|fr|it|es|at|nl|be)$/.test(host);
+  const klein = host === "kleinanzeigen.de";
+  const items = [];
+  if (
+    !(ebay && /^\/sch\//.test(location.pathname)) &&
+    !(klein && /^\/s-(?!anzeige\/)/.test(location.pathname))
+  )
+    return { url: location.href, items };
+  const cards = ebay ? "li.s-item,li.s-card" : "article.aditem";
+  for (const card of Array.from(document.querySelectorAll(cards)).slice(
+    0,
+    80,
+  )) {
+    if (items.length >= 15) break;
+    const rect = card.getBoundingClientRect();
+    if (rect.height <= 0 || rect.width <= 0) continue;
+    const text = (selector) =>
+      card.querySelector(selector)?.textContent?.trim() || "";
+    const anchor = card.querySelector(
+      ebay ? "a.s-item__link,a.s-card__link" : 'a[href^="/s-anzeige/"]',
+    );
+    if (!anchor) continue;
+    const url = new URL(anchor.href);
+    if (
+      url.protocol !== "https:" ||
+      url.hostname.replace(/^www\./, "") !== host ||
+      !(ebay
+        ? /^\/itm\/(?:[^/]+\/)?\d{1,20}\/?$/.test(url.pathname)
+        : /^\/s-anzeige\/[^/]+\/\d+(?:-\d+){1,3}\/?$/.test(url.pathname))
+    )
+      continue;
+    const title = text(ebay ? ".s-item__title,.s-card__title" : "h2");
+    const raw = text(
+      ebay
+        ? ".s-item__price,.s-card__price"
+        : ".aditem-main--middle--price-shipping--price",
+    );
+    // Match a single, explicit quote; ignore ranges, negotiable-only prices and ambiguous currencies.
+    const match =
+      raw.match(/^(EUR|GBP|USD|€|£|US \$)\s*([0-9][0-9.,\s]*[0-9]|[0-9])$/i) ||
+      raw
+        .match(/^([0-9][0-9.,\s]*[0-9]|[0-9])\s*(EUR|GBP|USD|€|£)$/i)
+        ?.map((v, i, a) => (i === 1 ? a[2] : i === 2 ? a[1] : v));
+    if (!title || !match) continue;
+    const currency =
+      { "€": "EUR", "£": "GBP", "US $": "USD" }[match[1].toUpperCase()] ||
+      match[1].toUpperCase();
+    items.push({
+      url: url.href,
+      title: title.slice(0, 200),
+      price: match[2].trim(),
+      currency,
+    });
+  }
+  return { url: location.href, items };
 }

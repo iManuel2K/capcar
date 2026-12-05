@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "CapCar Offer Clipper",
   "description": "Capture, compare and save automotive offers, and identify parts from selected images with your connected AI.",
-  "version": "1.8.1",
+  "version": "3.0.0",
   "permissions": [
     "activeTab",
     "scripting",
@@ -34,13 +34,31 @@
   "background": {
     "service_worker": "background.js"
   },
-  "version_name": "1.8.1 release candidate",
+  "version_name": "3.0.0 preview",
   "optional_host_permissions": ["https://*/*"],
   "content_scripts": [
     {
       "matches": ["https://capcar.dev/*"],
       "js": ["google-lens-bridge.js"],
       "run_at": "document_idle"
+    },
+    {
+      "matches": ["https://capcar.dev/marketplace/clipper-connect*"],
+      "js": ["pair-bridge.js"],
+      "run_at": "document_idle"
     }
-  ]
+  ],
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": true
+  },
+  "commands": {
+    "open-parts-lens": {
+      "suggested_key": {
+        "default": "Alt+Shift+L",
+        "mac": "Alt+Shift+L"
+      },
+      "description": "Open CapCar Parts Lens"
+    }
+  }
 }

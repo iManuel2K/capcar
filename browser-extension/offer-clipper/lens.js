@@ -1,4 +1,4 @@
-/* global $, api, token, workspace, vehicle, textNode, amountPreview, compare, captureLensScreenshot, lensCropRect, appendResult, showClipperView, hoverPublicImageUrl, hoverOrigin, hoverValidJpeg, hoverEncodeImage */
+/* global capcarVideoMoments, capcarSeekVideo, $, api, token, workspace, vehicle, textNode, amountPreview, compare, captureLensScreenshot, lensCropRect, appendResult, showClipperView, hoverPublicImageUrl, hoverOrigin, hoverValidJpeg, hoverEncodeImage */
 (() => {
   const frames = [];
   const video = $("lens-video");
@@ -16,7 +16,12 @@
     generation = 0;
   const status = $("lens-status");
   const consent = $("lens-consent");
+  let sampleController;
   const controls = [
+    "lens-range-start",
+    "lens-range-end",
+    "lens-range-count",
+    "lens-sample",
     "lens-file",
     "lens-paste",
     "lens-capture-tab",
@@ -50,6 +55,13 @@
         scanning || visualBusy || preparing || frames.length >= 4;
     $("lens-file").disabled =
       scanning || visualBusy || preparing || frames.length >= 4;
+    $("lens-sample").disabled =
+      scanning ||
+      visualBusy ||
+      preparing ||
+      frames.length >= 4 ||
+      video.readyState < 2 ||
+      video.seeking;
     $("lens-frame").disabled =
       scanning ||
       visualBusy ||
@@ -146,6 +158,7 @@
   });
   $("lens-visual-consent").addEventListener("change", refreshVisualSearch);
   async function searchGoogle(image, statusId) {
+    if (image) void window.capcarShopping?.remember("Google Lens");
     if (!image || scanning || visualBusy || preparing || googleBusy) return;
     googleBusy = true;
     refreshVisualSearch();
@@ -200,6 +213,7 @@
     update();
     $("lens-visual-status").textContent = "Finding visual matches on eBay…";
     try {
+      void window.capcarShopping?.remember("eBay image search");
       const result = await api("visual-search", "POST", {
         consent: true,
         image: frame.image,
@@ -271,6 +285,7 @@
     $("lens-crop-preview").removeAttribute("src");
   }
   function closeVideo() {
+    sampleController?.abort();
     if (videoUrl) URL.revokeObjectURL(videoUrl);
     videoUrl = "";
     video.pause();
@@ -561,7 +576,94 @@
   $("lens-paste").addEventListener("input", () => {
     $("lens-paste").value = "";
   });
-  video.addEventListener("loadeddata", update);
+  video.addEventListener("loadeddata", () => {
+    if (Number.isFinite(video.duration))
+      $("lens-range-end").value = String(
+        Math.floor(video.duration * 100) / 100,
+      );
+    update();
+  });
+  $("lens-stop-sample").addEventListener("click", () =>
+    sampleController?.abort(),
+  );
+  $("lens-sample").addEventListener("click", async () => {
+    if (
+      preparing ||
+      scanning ||
+      visualBusy ||
+      capturing ||
+      frames.length >= 4 ||
+      video.readyState < 2
+    )
+      return;
+    const epoch = generation;
+    const controller = new AbortController();
+    sampleController = controller;
+    const previous = video.currentTime,
+      source = videoUrl,
+      controlsBefore = video.controls;
+    const selected = [];
+    video.controls = false;
+    preparing = true;
+    update();
+    $("lens-stop-sample").hidden = false;
+    try {
+      const count = Math.min(
+        4 - frames.length,
+        Number($("lens-range-count").value),
+      );
+      const moments = capcarVideoMoments(
+        video.duration,
+        Number($("lens-range-start").value),
+        Number($("lens-range-end").value),
+        count,
+      );
+      video.pause();
+      for (const time of moments) {
+        tell(
+          "Preparing moment " +
+            (selected.length + 1) +
+            " / " +
+            moments.length +
+            "…",
+        );
+        await capcarSeekVideo(video, time, controller.signal);
+        if (epoch !== generation || controller.signal.aborted)
+          throw Error("Sampling cancelled.");
+        selected.push({
+          image: encode(video, 0, 0, video.videoWidth, video.videoHeight),
+          time: Math.round(video.currentTime * 100) / 100,
+        });
+      }
+      if (epoch === generation) {
+        frames.push(...selected);
+        invalidate();
+        tell(
+          "Prepared " +
+            selected.length +
+            " stills. Review them before approving your AI scan.",
+        );
+      }
+    } catch (e) {
+      if (epoch === generation)
+        tell(
+          e.message || "Could not sample this video. Capture frames manually.",
+        );
+    } finally {
+      if (sampleController === controller) {
+        sampleController = undefined;
+        preparing = false;
+        $("lens-stop-sample").hidden = true;
+        video.controls = controlsBefore;
+        if (videoUrl === source && videoUrl && Number.isFinite(previous)) {
+          try {
+            video.currentTime = previous;
+          } catch {}
+        }
+        update();
+      }
+    }
+  });
   video.addEventListener("seeking", update);
   video.addEventListener("seeked", update);
   video.addEventListener("error", () =>
@@ -602,6 +704,7 @@
   });
   consent.addEventListener("change", update);
   window.addEventListener("clipper-disconnected", () => {
+    sampleController?.abort();
     generation++;
     scanning = false;
     visualBusy = false;
@@ -624,6 +727,8 @@
     const identity = workspace?.garage?.vehicles?.find(
       (v) => v.id === selectedVehicle,
     );
+    void window.capcarShopping?.remember("Identify parts");
+    const reviewedFrames = frames.slice();
     scanning = true;
     update();
     $("lens-results").replaceChildren();
@@ -651,11 +756,82 @@
         textNode(entry, item.name, "h3");
         textNode(
           entry,
-          item.confidence + " category · Images " + item.frames.join(", "),
+          ({
+            likely: "Likely part category",
+            possible: "Possible part category",
+            unclear: "Part category unclear",
+          }[item.confidence] || "Visual suggestion") +
+            " · " +
+            item.frames
+              .map((n) =>
+                reviewedFrames[n - 1]?.time == null
+                  ? "Image " + n
+                  : "Video " + reviewedFrames[n - 1].time.toFixed(2) + "s",
+              )
+              .join(", "),
         );
         textNode(entry, "Visible: " + item.evidence);
         if (item.markings)
           textNode(entry, "Markings (unverified): " + item.markings);
+        const part = window.capcarShopping?.partNumber(item.printedPartNumber);
+        if (part) {
+          textNode(
+            entry,
+            "Printed number candidate: " + part + " · verify against the label",
+          );
+          const fit = document.createElement("button");
+          fit.type = "button";
+          fit.className = "secondary";
+          fit.textContent = "Check this number for my car";
+          fit.addEventListener(
+            "click",
+            () => void window.capcarShopping?.quickFitment(part),
+          );
+          entry.append(fit);
+        }
+        const region = item.region,
+          evidence = region && reviewedFrames[region.frame - 1];
+        if (region && evidence) {
+          const preview = document.createElement("div"),
+            img = new Image(),
+            outline = document.createElement("span");
+          preview.className = "lens-region-preview";
+          img.src = evidence.image;
+          img.alt =
+            "Source image " +
+            region.frame +
+            " with an approximate part outline";
+          for (const [style, value] of [
+            ["left", region.x],
+            ["top", region.y],
+            ["width", region.width],
+            ["height", region.height],
+          ])
+            outline.style[style] = 100 * value + "%";
+          preview.append(img, outline);
+          const crop = document.createElement("button");
+          crop.type = "button";
+          crop.className = "secondary";
+          crop.textContent = "Search just this part";
+          crop.addEventListener("click", async () => {
+            try {
+              const source = await decode(evidence.image);
+              openCrop(source);
+              setRect({
+                x: 100 * region.x,
+                y: 100 * region.y,
+                w: 100 * region.width,
+                h: 100 * region.height,
+              });
+              $("lens-crop").scrollIntoView?.({ block: "start" });
+            } catch {
+              tell(
+                "Unable to open this part region. Use the original frame and crop it manually.",
+              );
+            }
+          });
+          entry.append(preview, crop);
+        }
         textNode(entry, "Similar options: " + item.alternatives);
         item.checks.forEach((check) => textNode(entry, "• " + check));
         const find = document.createElement("button");
@@ -694,6 +870,12 @@
           output,
           "No identifiable automotive part found. Try a closer image.",
         );
+      window.capcarInspiration?.render(
+        output,
+        review.findings,
+        selectedVehicle,
+        credential,
+      );
       textNode(output, "Limitations", "h3");
       review.limitations.forEach((l) => textNode(output, "• " + l));
       tell("Scan complete. Compare offers or open Parts Lens in CapCar.");
@@ -771,7 +953,10 @@
     )
       return;
     const nonce = new URLSearchParams(location.hash.slice(1)).get("hover");
-    if (!nonce) return;
+    if (!nonce) {
+      if (location.hash === "#lens") showClipperView("lens");
+      return;
+    }
     document.body.classList.add("lens-prefill");
     showClipperView("lens");
     $("lens-heading").textContent = "Search this image";
@@ -796,6 +981,7 @@
       }
       if (result.image) {
         addHoveredImage(result.image);
+        window.capcarShopping?.lensIntent(result.intent);
         return;
       }
       const url = hoverPublicImageUrl(result.url),
@@ -834,6 +1020,7 @@
           const img = await decode(objectUrl);
           if (epoch !== generation) return;
           addHoveredImage(hoverEncodeImage(img));
+          window.capcarShopping?.lensIntent(result.intent);
           remote.hidden = true;
         } catch {
           if (epoch === generation)

@@ -14,6 +14,12 @@ import {
   type LensResult,
 } from "@/features/parts-lens/contracts";
 import { encodeLensImage, loadLensPhoto } from "@/features/parts-lens/media";
+import { InspirationDraftForm } from "@/components/parts/inspiration-draft";
+import { PartCatalogLookup } from "@/components/parts/part-catalog-lookup";
+import {
+  sampleLensVideo,
+  videoMoments,
+} from "@/features/parts-lens/video-sampling";
 import { visualSearchCopy } from "@/features/parts-lens/visual-search-copy";
 
 type Vehicle = NonNullable<LensRequest["vehicle"]> & { id: string };
@@ -41,6 +47,51 @@ export function PartsLens({
   const [videoUrl, setVideoUrl] = useState("");
   const video = useRef<HTMLVideoElement>(null);
   const [videoReady, setVideoReady] = useState(false);
+  const [rangeStart, setRangeStart] = useState("0");
+  const [rangeEnd, setRangeEnd] = useState("");
+  const [rangeCount, setRangeCount] = useState("4");
+  const [sampleProgress, setSampleProgress] = useState("");
+  const sampler = useRef<AbortController | null>(null);
+  useEffect(() => () => sampler.current?.abort(), []);
+  async function sample() {
+    const v = video.current;
+    if (!v || busy || loading || !videoReady || frames.length >= 4) return;
+    const controller = new AbortController();
+    sampler.current = controller;
+    setLoading(true);
+    reset();
+    try {
+      const moments = videoMoments(
+        v.duration,
+        Number(rangeStart),
+        Number(rangeEnd),
+        Math.min(4 - frames.length, Number(rangeCount)),
+      );
+      const captured = await sampleLensVideo(
+        v,
+        moments,
+        controller.signal,
+        (n) =>
+          setSampleProgress(
+            "Preparing " + n + " / " + moments.length + " moments…",
+          ),
+      );
+      if (!controller.signal.aborted) {
+        setFrames((old) => [...old, ...captured].slice(0, 4));
+        setSampleProgress(
+          "Selected stills ready. Review them before scanning.",
+        );
+      }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not prepare frames.");
+      setSampleProgress("");
+    } finally {
+      if (sampler.current === controller) {
+        sampler.current = null;
+        setLoading(false);
+      }
+    }
+  }
   const [vehicleId, setVehicleId] = useState("");
   const [target, setTarget] = useState("");
   const vehicle = vehicles.find((v) => v.id === vehicleId);
@@ -285,7 +336,18 @@ export function PartsLens({
                     playsInline
                     preload="metadata"
                     className="max-h-80 w-full rounded-xl bg-black"
-                    onLoadedData={() => setVideoReady(true)}
+                    onLoadedData={() => {
+                      setVideoReady(true);
+                      if (
+                        video.current &&
+                        Number.isFinite(video.current.duration)
+                      )
+                        setRangeEnd(
+                          String(
+                            Math.floor(video.current.duration * 100) / 100,
+                          ),
+                        );
+                    }}
                     onSeeking={() => setVideoReady(false)}
                     onSeeked={() => setVideoReady(true)}
                     onError={() => {
@@ -301,10 +363,84 @@ export function PartsLens({
                   >
                     {t("capture")}
                   </button>
+                  <details className="border-foreground/15 space-y-3 rounded-xl border p-3">
+                    <summary className="cursor-pointer py-2 font-medium">
+                      Sample a video range
+                    </summary>
+                    <div className="grid grid-cols-2 gap-2">
+                      <label>
+                        Start (seconds)
+                        <input
+                          className={fieldClass}
+                          type="number"
+                          min={0}
+                          step=".1"
+                          value={rangeStart}
+                          disabled={loading || busy}
+                          onChange={(e) => setRangeStart(e.target.value)}
+                        />
+                      </label>
+                      <label>
+                        End (seconds)
+                        <input
+                          className={fieldClass}
+                          type="number"
+                          min={0}
+                          step=".1"
+                          value={rangeEnd}
+                          disabled={loading || busy}
+                          onChange={(e) => setRangeEnd(e.target.value)}
+                        />
+                      </label>
+                    </div>
+                    <label>
+                      Moments
+                      <select
+                        className={fieldClass}
+                        value={rangeCount}
+                        disabled={loading || busy}
+                        onChange={(e) => setRangeCount(e.target.value)}
+                      >
+                        {[2, 3, 4].map((n) => (
+                          <option value={n} key={n}>
+                            {n}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <button
+                      type="button"
+                      className={actionClass}
+                      disabled={
+                        loading || busy || !videoReady || frames.length >= 4
+                      }
+                      onClick={() => void sample()}
+                    >
+                      Prepare video moments
+                    </button>
+                    {loading && (
+                      <button
+                        type="button"
+                        className={actionClass}
+                        onClick={() => sampler.current?.abort()}
+                      >
+                        Cancel sampling
+                      </button>
+                    )}
+                    <p className="text-muted-foreground text-sm">
+                      Up to four selected stills; no video stream or audio is
+                      sent. Review frames before requesting AI.
+                    </p>
+                    <p role="status" className="text-sm">
+                      {sampleProgress}
+                    </p>
+                  </details>
                   <button
                     type="button"
                     className={`${actionClass} ml-2`}
+                    disabled={busy || loading}
                     onClick={() => {
+                      sampler.current?.abort();
                       setVideoUrl("");
                       setVideoReady(false);
                     }}
@@ -524,6 +660,12 @@ export function PartsLens({
                       <br />
                       {finding.alternatives}
                     </p>
+                    {finding.printedPartNumber && owner && (
+                      <PartCatalogLookup
+                        owner={owner}
+                        initialNumber={finding.printedPartNumber}
+                      />
+                    )}
                     <div className="text-sm">
                       <strong>{t("checks")}</strong>
                       <ul className="mt-1 list-disc space-y-1 pl-5">
@@ -551,6 +693,15 @@ export function PartsLens({
                   </article>
                 ))}
               </div>
+              {result.review.findings.length > 0 && (
+                <InspirationDraftForm
+                  key={result.review.summary + result.frames.length}
+                  owner={owner}
+                  findings={result.review.findings}
+                  vehicles={vehicles}
+                  vehicleId={vehicleId}
+                />
+              )}
               {!result.review.findings.length && (
                 <p className="text-sm">{t("noFindings")}</p>
               )}
