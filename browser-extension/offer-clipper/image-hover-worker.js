@@ -1,6 +1,8 @@
-/* global hoverSitePattern, hoverOrigin, hoverPublicImageUrl, hoverScriptId, hoverValidJpeg */
+/* global hoverSitePattern, hoverOrigin, hoverPublicImageUrl, hoverScriptId, hoverValidJpeg, hoverAllPattern, hoverAllId */
 // Only one selected image (or its source URL) per explicit image-button or
 // native image-menu click. Memory-only and consumed by the private Lens tab.
+const HOVER_ALL_PATTERN = hoverAllPattern();
+const HOVER_ALL_ID = hoverAllId();
 const hoverPending = new Map();
 const HOVER_MENU_ID = "capcar-open-image-lens";
 
@@ -48,19 +50,22 @@ async function hoverStageFromSite(message, sender) {
   const pattern = hoverSitePattern(sender.url);
   if (!pattern || !(await chrome.permissions.contains({ origins: [pattern] })))
     return { status: "disabled" };
-  // The mere existence of optional host access (e.g. for a remote image)
-  // does not turn on the overlay. The user must separately enable this site.
+  // Optional host access alone (including a previously granted image CDN)
+  // never enables hovering. Require an explicit local or global registration.
   const registered = await chrome.scripting.getRegisteredContentScripts({
-    ids: [hoverScriptId(pattern)],
+    ids: [hoverScriptId(pattern), HOVER_ALL_ID],
   });
-  if (
-    !registered.some(
+  const local = registered.some(
+    (script) =>
+      script.id === hoverScriptId(pattern) && script.matches?.includes(pattern),
+  );
+  const global =
+    registered.some(
       (script) =>
-        script.id === hoverScriptId(pattern) &&
-        script.matches?.includes(pattern),
-    )
-  )
-    return { status: "disabled" };
+        script.id === HOVER_ALL_ID &&
+        script.matches?.includes(HOVER_ALL_PATTERN),
+    ) && (await chrome.permissions.contains({ origins: [HOVER_ALL_PATTERN] }));
+  if (!local && !global) return { status: "disabled" };
   return stageHoverPhoto(hoverPayload(message), sender.tab);
 }
 
@@ -137,4 +142,24 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
     return;
   const payload = hoverPayload({ url: info.srcUrl });
   if (payload) void stageHoverPhoto(payload, tab);
+});
+
+// If broad access is revoked directly in browser settings, stop future global
+// injection. Existing tabs cannot stage an image without the checked grant.
+chrome.permissions.onRemoved?.addListener(() => {
+  void (async () => {
+    try {
+      if (await chrome.permissions.contains({ origins: [HOVER_ALL_PATTERN] }))
+        return;
+      const scripts = await chrome.scripting.getRegisteredContentScripts({
+        ids: [HOVER_ALL_ID],
+      });
+      if (scripts.some((script) => script.id === HOVER_ALL_ID))
+        await chrome.scripting.unregisterContentScripts({
+          ids: [HOVER_ALL_ID],
+        });
+    } catch {
+      /* browser access may already have been revoked */
+    }
+  })();
 });

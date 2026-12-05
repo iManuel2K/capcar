@@ -4,6 +4,7 @@
 (() => {
   if (
     window.top !== window ||
+    chrome.extension?.inIncognitoContext === true ||
     !hoverSitePattern(location.href) ||
     globalThis.__capcarImageHoverV1
   )

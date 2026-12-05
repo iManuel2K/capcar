@@ -2,6 +2,15 @@
 // No network calls. Host checks are deliberately conservative; user-selected
 // image URLs are fetched only in the local extension, never by CapCar servers.
 /* eslint-disable @typescript-eslint/no-unused-vars -- classic script helpers */
+// Wildcard access is optional and requested only from the all-sites toggle.
+// Classic content scripts can be re-injected (per-site plus global).
+// Function declarations are safe to evaluate again in the same world.
+function hoverAllPattern() {
+  return "https://*/*";
+}
+function hoverAllId() {
+  return "capcar-image-hover-all-sites";
+}
 function hoverPublicImageUrl(value) {
   try {
     const url = new URL(value);
