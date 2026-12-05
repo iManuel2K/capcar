@@ -1,4 +1,9 @@
 import {
+  clipperWatchSecret,
+  signClipperWatch,
+  watchableRetailEntry,
+} from "@/features/retail/clipper-watch-ticket";
+import {
   authenticateClipper,
   clipperJson,
   readCloudClips,
@@ -71,7 +76,21 @@ export async function POST(request: Request) {
     );
     return clipperJson({
       saved,
-      live: result.items.filter((item) => safeRetailUrl(item.url)).slice(0, 12),
+      live: result.items
+        .filter((item) => safeRetailUrl(item.url))
+        .slice(0, 12)
+        .map((item) => {
+          const secret =
+            result.freshness === "stale" ? undefined : clipperWatchSecret();
+          const entry =
+            secret && watchableRetailEntry(item, input.query, result.checkedAt);
+          return secret && entry
+            ? {
+                ...item,
+                watchTicket: signClipperWatch(auth.userId, entry, secret),
+              }
+            : item;
+        }),
       providers: result.providers ?? [],
       liveStatus: result.freshness === "stale" ? "stale" : "live",
       checkedAt: result.checkedAt,

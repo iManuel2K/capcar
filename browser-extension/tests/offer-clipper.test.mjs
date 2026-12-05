@@ -33,6 +33,11 @@ test("uses active-tab scripts, local token storage and optional per-site handoff
       js: ["google-lens-bridge.js"],
       run_at: "document_idle",
     },
+    {
+      matches: ["https://capcar.dev/marketplace/clipper-connect*"],
+      js: ["pair-bridge.js"],
+      run_at: "document_idle",
+    },
   ]);
   assert.equal(manifest.externally_connectable, undefined);
   for (const [size, path] of Object.entries(manifest.icons)) {
@@ -247,6 +252,7 @@ async function popupHarness(
     AbortSignal,
     document: {
       getElementById: el,
+      addEventListener() {},
       createElement: (tag) => ({
         tag,
         children: [],

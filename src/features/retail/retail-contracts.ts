@@ -125,6 +125,7 @@ export type RetailItem = {
   shipping: number | null;
   country: string | null;
   condition: string;
+  delivery?: { earliest?: string; latest?: string };
   url: string;
   imageUrl?: string;
   affiliate: boolean;

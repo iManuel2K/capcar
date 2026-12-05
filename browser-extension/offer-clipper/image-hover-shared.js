@@ -66,8 +66,8 @@ function hoverValidJpeg(value) {
   );
 }
 function hoverEncodeImage(img) {
-  const w = img.naturalWidth,
-    h = img.naturalHeight;
+  const w = img.naturalWidth || img.videoWidth,
+    h = img.naturalHeight || img.videoHeight;
   if (!w || !h || w * h > 40_000_000) throw Error("Image size unsupported.");
   const canvas = document.createElement("canvas");
   const scale = Math.min(1, 960 / Math.max(w, h));

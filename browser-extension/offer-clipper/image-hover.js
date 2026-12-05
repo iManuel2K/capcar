@@ -10,6 +10,23 @@
   )
     return;
   const controller = new AbortController();
+  // Check saved per-site exclusions before making any overlay visible.
+  let allowed = !chrome.storage; // No storage API in the script test harness.
+  if (!allowed)
+    void chrome.runtime.sendMessage({ type: "image-hover-excluded" }).then(
+      (excluded) => {
+        allowed = excluded === false;
+      },
+      () => {},
+    );
+  const isVideo = (node) =>
+    typeof HTMLVideoElement !== "undefined" && node instanceof HTMLVideoElement;
+  const isReady = (node) =>
+    isVideo(node)
+      ? node.paused && !node.seeking && node.readyState >= 2
+      : node?.complete;
+  const mediaSrc = (node) => node?.currentSrc || node?.src || "";
+
   const host = document.createElement("div");
   host.setAttribute("data-capcar-image-hover", "");
   // One overlay, detached from listing layout; isolated styles inside shadow.
@@ -33,6 +50,9 @@
     button:hover{background:#39281b;color:#fff5e7}
     button:focus-visible{outline:3px solid #ffe0ba;outline-offset:2px}
     button:disabled{opacity:.9;cursor:wait}
+    .menu{position:absolute;inset:auto 0 46px;display:grid;gap:3px;padding:4px;background:#1a110b;border:1px solid #9a6f4a;border-radius:8px;pointer-events:auto}
+    .menu.below{inset:46px 0 auto}.menu[hidden]{display:none}
+    .menu button{min-height:32px;justify-content:start;box-shadow:none;border:0}
     svg{width:18px;height:18px;flex:none;display:block}
   `;
   // A constructable sheet avoids interference from strict host-page style CSP.
@@ -71,13 +91,34 @@
   const label = document.createElement("span");
   label.textContent = "CapCar Lens";
   button.append(icon, label);
-  shadow.append(button);
+  const menu = document.createElement("div");
+  menu.className = "menu";
+  menu.hidden = true;
+  button.setAttribute("aria-expanded", "false");
+  button.setAttribute("aria-controls", "capcar-quick-actions");
+  menu.id = "capcar-quick-actions";
+  for (const [intent, title] of [
+    ["google", "Google Lens"],
+    ["ebay", "eBay image search"],
+    ["ai", "Identify parts"],
+    ["wishlist", "Save to wishlist"],
+    ["fitment", "Check fitment"],
+  ]) {
+    const choice = document.createElement("button");
+    choice.type = "button";
+    choice.textContent = title;
+    choice.addEventListener("click", (event) => void openMedia(event, intent));
+    menu.append(choice);
+  }
+  shadow.append(button, menu);
   (document.body || document.documentElement).append(host);
   let selected = null,
     selectedSrc = "",
     busy = false;
   function hide() {
     if (busy) return;
+    menu.hidden = true;
+    button.setAttribute("aria-expanded", "false");
     selected = null;
     selectedSrc = "";
     host.style.setProperty("display", "none", "important");
@@ -85,11 +126,12 @@
   function show(img) {
     if (
       busy ||
-      !(img instanceof HTMLImageElement) ||
+      !allowed ||
+      !(img instanceof HTMLImageElement || isVideo(img)) ||
       !img.isConnected ||
-      !img.complete ||
-      img.naturalWidth < 160 ||
-      img.naturalHeight < 120
+      !isReady(img) ||
+      (img.naturalWidth || img.videoWidth) < 160 ||
+      (img.naturalHeight || img.videoHeight) < 120
     ) {
       hide();
       return;
@@ -106,12 +148,17 @@
     // Prefer the bottom-right corner, but use a different corner when
     // Buffer or another site/extension action occupies that corner.
     // Check the badge area, not merely its anchor: don't cover controls.
-    const points = [
-      [right - 152, bottom - 52],
-      [left + 8, bottom - 52],
-      [right - 152, top + 8],
-      [left + 8, top + 8],
-    ];
+    const points = isVideo(img)
+      ? [
+          [right - 152, top + 8],
+          [left + 8, top + 8],
+        ]
+      : [
+          [right - 152, bottom - 52],
+          [left + 8, bottom - 52],
+          [right - 152, top + 8],
+          [left + 8, top + 8],
+        ];
     const available = points.find(([x, y]) =>
       [
         [8, 8],
@@ -129,21 +176,25 @@
       return;
     }
     selected = img;
-    selectedSrc = img.currentSrc || img.src;
+    selectedSrc = mediaSrc(img);
+    menu.classList?.toggle("below", available[1] < 210);
     host.style.setProperty("left", available[0] + "px", "important");
     host.style.setProperty("top", available[1] + "px", "important");
     host.style.setProperty("display", "block", "important");
-    label.textContent = "CapCar Lens";
+    label.textContent = isVideo(img) ? "Lens this frame" : "CapCar Lens";
   }
   function hovered(event) {
     if (busy || !event.isTrusted) return;
     const path = event.composedPath();
     if (path.includes(host)) return;
-    const img = path.find((node) => node instanceof HTMLImageElement);
+    const img = path.find(
+      (node) => node instanceof HTMLImageElement || isVideo(node),
+    );
     if (
       img === selected &&
       img?.isConnected &&
-      (img.currentSrc || img.src) === selectedSrc
+      isReady(img) &&
+      mediaSrc(img) === selectedSrc
     )
       return;
     if (img) show(img);
@@ -152,7 +203,7 @@
   function focused(event) {
     if (event.composedPath().includes(host)) return;
     const target = event.target;
-    if (target instanceof HTMLImageElement) show(target);
+    if (target instanceof HTMLImageElement || isVideo(target)) show(target);
     else if (target instanceof Element && target.matches("a,button")) {
       const images = target.querySelectorAll("img");
       if (images.length === 1) show(images[0]);
@@ -204,60 +255,81 @@
   document.addEventListener(
     "keydown",
     (event) => {
-      if (event.key === "Escape") hide();
+      if (event.key !== "Escape") return;
+      if (!menu.hidden && event.composedPath().includes(host)) {
+        menu.hidden = true;
+        button.setAttribute("aria-expanded", "false");
+        button.focus();
+      } else hide();
     },
     { signal: controller.signal },
   );
+  document.addEventListener(
+    "play",
+    (event) => {
+      if (event.target === selected) hide();
+    },
+    { capture: true, signal: controller.signal },
+  );
+  async function openMedia(event, intent) {
+    event.preventDefault();
+    event.stopPropagation();
+    if (
+      !event.isTrusted ||
+      busy ||
+      !selected?.isConnected ||
+      !isReady(selected)
+    )
+      return;
+    const img = selected;
+    if (mediaSrc(img) !== selectedSrc) {
+      show(img);
+      return;
+    }
+    busy = true;
+    button.disabled = true;
+    label.textContent = "Opening…";
+    try {
+      let payload;
+      try {
+        payload = { image: hoverEncodeImage(img) };
+      } catch {
+        // Canvas may be tainted by cross-origin image pixels. Stage only the
+        // already selected source; the private Lens page requests its exact
+        // optional host if necessary and fetches without credentials.
+        const url = !isVideo(img) && hoverPublicImageUrl(mediaSrc(img));
+        if (!url) throw Error("Image unavailable");
+        payload = { url };
+      }
+      const outcome = await chrome.runtime.sendMessage({
+        type: "image-hover-stage",
+        ...payload,
+        ...(intent ? { intent } : {}),
+      });
+      if (outcome?.status === "disabled") {
+        stop();
+        return;
+      }
+      if (outcome?.status !== "opened") throw Error("Handoff unavailable");
+      label.textContent = "Opened";
+    } catch {
+      label.textContent = "Capture instead";
+      button.title =
+        "Image could not be loaded. Use the CapCar toolbar to capture or paste it.";
+    } finally {
+      busy = false;
+      button.disabled = false;
+      if (!isReady(img)) hide();
+    }
+  }
   button.addEventListener(
     "click",
-    async (event) => {
+    (event) => {
+      if (!event.isTrusted || !isReady(selected) || busy) return;
       event.preventDefault();
       event.stopPropagation();
-      if (
-        !event.isTrusted ||
-        busy ||
-        !selected?.isConnected ||
-        !selected.complete
-      )
-        return;
-      const img = selected;
-      if ((img.currentSrc || img.src) !== selectedSrc) {
-        show(img);
-        return;
-      }
-      busy = true;
-      button.disabled = true;
-      label.textContent = "Opening…";
-      try {
-        let payload;
-        try {
-          payload = { image: hoverEncodeImage(img) };
-        } catch {
-          // Canvas may be tainted by cross-origin image pixels. Stage only the
-          // already selected source; the private Lens page requests its exact
-          // optional host if necessary and fetches without credentials.
-          const url = hoverPublicImageUrl(img.currentSrc || img.src);
-          if (!url) throw Error("Image unavailable");
-          payload = { url };
-        }
-        const outcome = await chrome.runtime.sendMessage({
-          type: "image-hover-stage",
-          ...payload,
-        });
-        if (outcome?.status === "disabled") {
-          stop();
-          return;
-        }
-        if (outcome?.status !== "opened") throw Error("Handoff unavailable");
-        label.textContent = "Opened";
-      } catch {
-        label.textContent = "Capture instead";
-        button.title =
-          "Image could not be loaded. Use the CapCar toolbar to capture or paste it.";
-      } finally {
-        busy = false;
-        button.disabled = false;
-      }
+      menu.hidden = !menu.hidden;
+      button.setAttribute("aria-expanded", String(!menu.hidden));
     },
     { signal: controller.signal },
   );

@@ -1,4 +1,4 @@
-# Offer Clipper shopping assistant — release candidate
+# Offer Clipper shopping assistant — v2.0.0 release candidate
 
 ## Features
 
@@ -7,9 +7,27 @@
 - Chrome/Edge Manifest V3, popup plus side panel (requires browser support for sidePanel.open), independent search, eBay API thumbnails with no referrer, public active-tab capture only.
 - Account pairing: 30-day opaque scope-limited code, optional garage and connected-AI grants, revoke/rotate. Existing codes are offer-only.
 - Garage: minimal synchronized vehicle and planned build summaries; provider fitment requires an exact part number and explicit request. No inferred fitment. Build quotes are staged in an owner's account and confirmed in the existing GarageAccountBoundary, deliberately not written directly into a stale garage snapshot. Selecting a complete quote in Build Planner updates the estimated budget.
-- Persistent last 30 changed item prices, item-price targets, optional exact eBay watch (10/account, queue of 8 checks per six-hour worker run); manual targets for other retailers; optional local browser notification permission. Schedule is best effort, not guaranteed every six hours for every listing. Website allows stopping a watch or removing the offer.
+- Persistent last 30 changed item prices, item-price targets, optional exact retailer watch (10/account, queue of 8 checks per six-hour worker run); manual targets for other retailers; optional local browser notification permission. Schedule is best effort, not guaranteed every six hours for every listing. Website allows stopping a watch or removing the offer.
 - Parts Lens: eBay visual search and optional Google Lens one-click image handoff from the crop editor or CapCar Marketplace, with a visible manual copy/download fallback. Google Lens uses a best-effort visible-control handoff (not a supported Lens API), waits up to 60 seconds for Google Images/consent, and distinguishes file insertion from a recognizable results page. The live Google result still needs real Edge/Chrome testing; candidate counts and outcomes only are logged, without URLs or images.
 - Rules-based buying checks plus explicit connected AI review using the user's provider (10 per day, one per minute); unknown fitment, shipping, taxes and import fees remain unknown. No automatic purchasing.
+
+## What's new in 2.0.0
+
+- Pick a Google Lens, eBay, AI, wishlist or fitment action directly on a photo. Supported paused videos expose the same menu for one frame. Tainted/protected video frames stay on the page; capture or upload the authorized content manually instead.
+- Parts Lens can return multiple distinct findings, approximate crop regions and transcriptions of legible part numbers. A visual category, a transcribed marking and authorized catalog evidence are separate. A missing catalog record is not a mismatch.
+- Exact public quote auto-comparison and local history are off until enabled. Pin up to three offers to compare item price, shipping, additional charges, delivery estimate (when supplied), condition, observed price changes and source. Localized formats are parsed without guessing currency.
+- Public eBay and Kleinanzeigen search pages offer bounded, explicitly confirmed multi-save (up to five already-present single quotes). Direct Germany-market retailer links do not imply API access, stock or prices. Unrecognized page structures fail closed.
+- Explicit watch selection from live retailer comparison uses a short-lived account-bound signed quote and exact feed ID. The scheduled job checks authorized partner feeds for the same provider ID and currency; missing search results do not prove an offer was sold. Retailer indexes outside authorized feeds are never scraped. Reuse existing database limits, tables, RPCs and alert scheduler.
+- Connect with an approval on a CapCar tab, or use the existing manual code. Pairing is bound to the initiating browser tab and expires in 10 minutes. Browser credential never passes through the website or its URL.
+- Extension settings: site exceptions, local named wishlist, optional history and auto-compare. Alt+Shift+L opens Lens where assigned; the browser can change an occupied shortcut.
+
+## QA before submission
+
+1. Load the unpacked ZIP in current Edge and Chrome. Check no manifest error, 332px popup and narrow side panel, settings, and shortcut.
+2. Connect from an existing CapCar session; also try signed out, approve after signing in, reconnection, expired requests and manual fallback. Check desktop notifications require opt-in.
+3. On a permitted eBay/Kleinanzeigen results page test multiple prices, ranges and missing shipping; select no more than five and verify only selected offers appear in Saved Offers. Compare up to three offers and open the retailer links.
+4. On licensed/demo media, test photo and paused-video actions, protected/cross-origin fallback, all-sites and individual exclusion, a multi-part crop and a readable part number. Check unknown fitment does not display as compatible. Run Google Lens in a clean-profile EU consent flow; manual copy/upload must remain usable.
+5. Where an authorized partner feed is configured, watch a stable SKU and verify a qualifying price drop on a later refresh. Never change a real retailer price; use a test feed. Review popup, panel, locale unaffected, fresh and stale provider results.
 
 ## Retailer source expansion
 
@@ -25,4 +43,4 @@ activeTab + scripting: temporary user-triggered public listing metadata capture.
 
 ## Submission description
 
-CapCar Offer Clipper helps automotive enthusiasts capture and save public offers, compare available authorized retailer results and recorded observations, check recorded costs, and organize offers with their vehicle and planned build. Account pairing is optional. Automatic price checks are limited to supported exact eBay offers. Fitment and AI guidance depend on authorized evidence and connected provider availability; always verify before buying.
+CapCar Offer Clipper helps automotive enthusiasts capture and save public offers, compare available authorized retailer results and recorded observations, check recorded costs, and organize offers with their vehicle and planned build. Account pairing is optional. Automatic price checks are limited to exact supported retailer offers from authorized sources. Fitment and AI guidance depend on authorized evidence and connected provider availability; always verify before buying.

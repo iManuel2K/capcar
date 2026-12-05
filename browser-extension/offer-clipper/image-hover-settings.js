@@ -1,4 +1,4 @@
-/* global $, hoverSitePattern, hoverScriptId, hoverAllPattern, hoverAllId */
+/* global $, hoverSitePattern, hoverScriptId, hoverAllPattern, hoverAllId, capcarHiddenSites, capcarDefaultExcludes */
 (() => {
   // The image handoff is a search screen, not a website permission prompt.
   if (location.hash.startsWith("#hover=")) return;
@@ -35,7 +35,7 @@
       (script) => script.id === id && script.matches?.includes(pattern),
     );
   }
-  function scriptFor(id, pattern) {
+  function scriptFor(id, pattern, exclusions = []) {
     return {
       id,
       matches: [pattern],
@@ -45,12 +45,7 @@
       persistAcrossSessions: true,
       ...(id === HOVER_ALL_ID
         ? {
-            excludeMatches: [
-              "https://capcar.dev/*",
-              "https://*.capcar.dev/*",
-              "https://google.com/*",
-              "https://*.google.com/*",
-            ],
+            excludeMatches: [...capcarDefaultExcludes(), ...exclusions],
           }
         : {}),
     };
@@ -110,6 +105,9 @@
     )
       return;
     const current = hoverSitePattern(tab.url);
+    const { capcarExclusions } =
+      (await chrome.storage?.local?.get?.("capcarExclusions")) || {};
+    if (capcarHiddenSites(capcarExclusions).includes(current)) return;
     if (current && (pattern === HOVER_ALL_PATTERN || current === pattern))
       await chrome.scripting.executeScript({
         target: { tabId: tab.id },
@@ -238,7 +236,14 @@
         if (!hasScript(scripts, HOVER_ALL_ID, HOVER_ALL_PATTERN)) {
           try {
             await chrome.scripting.registerContentScripts([
-              scriptFor(HOVER_ALL_ID, HOVER_ALL_PATTERN),
+              scriptFor(
+                HOVER_ALL_ID,
+                HOVER_ALL_PATTERN,
+                capcarHiddenSites(
+                  (await chrome.storage?.local?.get?.("capcarExclusions"))
+                    ?.capcarExclusions,
+                ),
+              ),
             ]);
           } catch (error) {
             // If setup fails, do not leave unnecessary wildcard access behind.

@@ -25,6 +25,31 @@ export const extensionLensSchema = lensRequestSchema
     vehicleId: z.string().min(1).max(120).optional(),
   })
   .strict();
+export const printedPartNumberSchema = z
+  .string()
+  .trim()
+  .min(4)
+  .max(32)
+  .regex(/^(?=[A-Z0-9 .-]+$)(?=.*\d)/i)
+  .refine(
+    (value) => !/^[A-HJ-NPR-Z0-9]{17}$/i.test(value.replace(/[ .-]/g, "")),
+    "Vehicle identifiers are not part numbers",
+  );
+const unit = z.number().min(0).max(1);
+export const lensRegionSchema = z
+  .object({
+    frame: z.number().int().min(1).max(4),
+    x: unit,
+    y: unit,
+    width: unit.gt(0),
+    height: unit.gt(0),
+  })
+  .strict()
+  .refine(
+    (r) => r.x + r.width <= 1 && r.y + r.height <= 1,
+    "Region must fit inside the image",
+  );
+
 export const lensFindingSchema = z
   .object({
     name: z.string().trim().min(3).max(70),
@@ -33,9 +58,16 @@ export const lensFindingSchema = z
     evidence: z.string().trim().min(1).max(250),
     alternatives: z.string().trim().min(1).max(250),
     markings: z.string().trim().max(90),
+    printedPartNumber: printedPartNumberSchema.optional(),
+    region: lensRegionSchema.optional(),
     checks: z.array(z.string().trim().min(1).max(150)).min(1).max(3),
   })
-  .strict();
+  .strict()
+  .refine(
+    (finding) =>
+      !finding.region || finding.frames.includes(finding.region.frame),
+    "Region must reference a cited frame",
+  );
 export const lensResultSchema = z
   .object({
     summary: z.string().trim().min(1).max(300),

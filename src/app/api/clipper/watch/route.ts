@@ -32,7 +32,7 @@ export async function POST(request: Request) {
       return clipperJson(
         {
           error:
-            "Automatic checks require an exact supported eBay listing. You can still set a manual target.",
+            "Automatic checks require an exact authorized retailer offer. You can still set a manual target.",
         },
         400,
       );

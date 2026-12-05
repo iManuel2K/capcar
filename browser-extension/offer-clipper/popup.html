@@ -11,6 +11,8 @@
     <script src="capture.js" defer></script>
     <script src="image-hover-shared.js" defer></script>
     <script src="lens.js" defer></script>
+    <script src="shopping-shared.js" defer></script>
+    <script src="shopping.js" defer></script>
     <script src="image-hover-settings.js" defer></script>
   </head>
   <body>
@@ -21,7 +23,7 @@
           <h1>CapCar</h1>
           <span class="header-caption">Offer Clipper</span>
         </div>
-        <span class="version">v1.8.1</span>
+        <span class="version">v2.0.0</span>
       </header>
       <nav class="tool-tabs" aria-label="Clipper tools">
         <button
@@ -166,6 +168,30 @@
             </details>
           </form>
         </section>
+        <div class="shopping-panel">
+          <div id="retailer-links" class="clipper-shortcuts"></div>
+          <p id="retailer-note" class="note" hidden>
+            Open a retailer search. Prices and stock aren't verified by CapCar.
+          </p>
+          <details class="compact-details">
+            <summary>Compare or save multiple offers</summary>
+            <button type="button" class="secondary" id="pin-listing">
+              Compare current listing
+            </button>
+            <button type="button" class="secondary" id="bulk-read">
+              Read visible search results
+            </button>
+            <p class="note">
+              On eBay or Kleinanzeigen, review the detected prices, then pick up
+              to five.
+            </p>
+            <div id="bulk-items"></div>
+            <button type="button" class="secondary" id="bulk-save" disabled>
+              Save selected offers
+            </button>
+            <p id="bulk-status" role="status"></p>
+          </details>
+        </div>
         <section
           id="comparison-results"
           class="comparison"
@@ -174,6 +200,10 @@
         >
           <h2>Compare offers</h2>
           <p id="compare-status" role="status">Results will appear here.</p>
+          <div id="comparison-tray" hidden>
+            <h3>Side-by-side comparison</h3>
+            <div id="compare-selected" class="clipper-compare-grid"></div>
+          </div>
           <div id="matches"></div>
           <a
             id="compare-web"
@@ -186,6 +216,26 @@
       </div>
       <section id="lens-view" hidden>
         <h2 id="lens-heading">Capture a car part</h2>
+        <details id="lens-quick" class="compact-details">
+          <summary>Wishlist &amp; fitment</summary>
+          <form id="wishlist-form">
+            <label
+              >Part name
+              <input
+                id="wishlist-title"
+                maxlength="100"
+                required
+                placeholder="e.g. BMW Style 193 wheel"
+            /></label>
+            <button type="submit" class="secondary">
+              Save to parts wishlist
+            </button>
+            <p id="wishlist-status" role="status"></p>
+          </form>
+          <button id="lens-fitment" type="button" class="secondary">
+            Check fitment for my car
+          </button>
+        </details>
         <p class="note" id="lens-intro">
           Capture the visible tab or a full website (up to 24 screens).
         </p>
@@ -413,31 +463,34 @@
         <p id="account-status" role="status">
           Connect once to save offers without leaving the listing.
         </p>
-        <details id="connect-details">
-          <summary>Connect account</summary>
-          <p class="note">
-            Open CapCar, sign in and create a private connection code in Saved
-            Offers. Paste it below. Do not share the code.
-          </p>
-          <a
-            href="https://capcar.dev/marketplace?view=saved#clipper-account"
-            target="_blank"
-            rel="noopener noreferrer"
-            >Get connection code ↗</a
-          >
-          <label
-            >Connection code<input
-              id="token"
-              type="password"
-              autocomplete="off"
-              spellcheck="false"
-              placeholder="cc_…"
-              maxlength="46"
-          /></label>
-          <button id="connect" type="button" class="secondary">
-            Connect securely
-          </button>
-        </details>
+        <div id="connect-details">
+          <button id="pair-account" type="button">Connect with CapCar ↗</button>
+          <details>
+            <summary>Use a connection code instead</summary>
+            <p class="note">
+              Open CapCar, sign in and create a private connection code in Saved
+              Offers. Paste it below. Do not share the code.
+            </p>
+            <a
+              href="https://capcar.dev/marketplace?view=saved#clipper-account"
+              target="_blank"
+              rel="noopener noreferrer"
+              >Get connection code ↗</a
+            >
+            <label
+              >Connection code<input
+                id="token"
+                type="password"
+                autocomplete="off"
+                spellcheck="false"
+                placeholder="cc_…"
+                maxlength="46"
+            /></label>
+            <button id="connect" type="button" class="secondary">
+              Connect securely
+            </button>
+          </details>
+        </div>
         <button id="disconnect" type="button" class="secondary" hidden>
           Disconnect account
         </button>
@@ -535,6 +588,9 @@
           target="_blank"
           rel="noopener noreferrer"
           >Privacy</a
+        >
+        <a href="options.html" target="_blank" rel="noopener"
+          >Extension settings ↗</a
         >
       </footer>
     </main>

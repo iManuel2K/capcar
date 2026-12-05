@@ -7,11 +7,16 @@ const hoverPending = new Map();
 const HOVER_MENU_ID = "capcar-open-image-lens";
 
 function hoverPayload(message) {
+  const intent = ["google", "ebay", "ai", "wishlist", "fitment"].includes(
+    message.intent,
+  )
+    ? message.intent
+    : undefined;
   if (hoverValidJpeg(message.image) && !message.url)
-    return { image: message.image };
+    return { image: message.image, ...(intent ? { intent } : {}) };
   if (!message.image) {
     const url = hoverPublicImageUrl(message.url);
-    if (url) return { url };
+    if (url) return { url, ...(intent ? { intent } : {}) };
   }
   return null;
 }
@@ -49,6 +54,10 @@ async function hoverStageFromSite(message, sender) {
     return { status: "invalid" };
   const pattern = hoverSitePattern(sender.url);
   if (!pattern || !(await chrome.permissions.contains({ origins: [pattern] })))
+    return { status: "disabled" };
+  const { capcarExclusions } =
+    (await chrome.storage?.local?.get?.("capcarExclusions")) || {};
+  if (Array.isArray(capcarExclusions) && capcarExclusions.includes(pattern))
     return { status: "disabled" };
   // Optional host access alone (including a previously granted image CDN)
   // never enables hovering. Require an explicit local or global registration.
@@ -94,12 +103,26 @@ function takeHoverPhoto(message, sender) {
   const pending = hoverPending.get(message.nonce);
   hoverPending.delete(message.nonce);
   if (!pending || pending.expires <= Date.now()) return { status: "expired" };
-  return pending.image
-    ? { status: "ready", image: pending.image }
-    : { status: "ready", url: pending.url };
+  return {
+    status: "ready",
+    ...(pending.intent ? { intent: pending.intent } : {}),
+    ...(pending.image ? { image: pending.image } : { url: pending.url }),
+  };
 }
 
 chrome.runtime.onMessage.addListener((message, sender, respond) => {
+  if (message?.type === "image-hover-excluded") {
+    const site =
+      sender.id === chrome.runtime.id &&
+      sender.frameId === 0 &&
+      hoverSitePattern(sender.url);
+    Promise.resolve(chrome.storage?.local?.get?.("capcarExclusions")).then(
+      (data) =>
+        respond(Boolean(site && data?.capcarExclusions?.includes?.(site))),
+      () => respond(true),
+    );
+    return true;
+  }
   if (message?.type === "image-hover-stage") {
     void hoverStageFromSite(message, sender).then(respond, () =>
       respond({ status: "unavailable" }),

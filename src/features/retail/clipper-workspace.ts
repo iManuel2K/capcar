@@ -99,5 +99,10 @@ export function listingChecks(
   return checks;
 }
 export function clipperCanWatch(entry: BoardEntry) {
-  return Boolean(ebayOfferIdentity(entry.url));
+  return Boolean(
+    ebayOfferIdentity(entry.url) ||
+    (entry.provider === "partner" &&
+      entry.providerItemId &&
+      entry.observation === "provider"),
+  );
 }

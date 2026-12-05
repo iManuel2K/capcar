@@ -23,6 +23,13 @@ const responseSchema = z.object({
         shipping: z.number().finite().nonnegative().nullable(),
         country: z.string().max(3).nullable(),
         condition: z.string().min(1).max(80),
+        delivery: z
+          .object({
+            earliest: z.iso.datetime({ offset: true }).optional(),
+            latest: z.iso.datetime({ offset: true }).optional(),
+          })
+          .optional()
+          .catch(undefined),
         url: z.string().refine(safeRetailUrl),
         fitment: retailApplicabilitySchema.optional(),
       }),
@@ -92,6 +99,7 @@ export async function searchPartnerRetailer(
               shipping: item.shipping,
               country: item.country,
               condition: item.condition,
+              ...(item.delivery ? { delivery: item.delivery } : {}),
               url: item.url,
               affiliate: false as const,
               retailer: connection.name,

@@ -51,8 +51,15 @@ export async function POST(request: Request) {
   try {
     const admin = createAdminClient();
     const userId = guard.userId;
-    if (action.action === "issue") {
-      const credential = createClipperCredential();
+    if (action.action === "issue" || action.action === "pair") {
+      const credential =
+        action.action === "issue"
+          ? createClipperCredential()
+          : {
+              token: null,
+              hash: action.hash,
+              expiresAt: new Date(Date.now() + 30 * 86400_000).toISOString(),
+            };
       const { error } = await admin.from("offer_clipper_connections").upsert(
         {
           user_id: userId,
@@ -67,7 +74,7 @@ export async function POST(request: Request) {
       );
       if (error) throw error;
       return clipperJson({
-        token: credential.token,
+        ...(credential.token ? { token: credential.token } : { paired: true }),
         expiresAt: credential.expiresAt,
       });
     }
