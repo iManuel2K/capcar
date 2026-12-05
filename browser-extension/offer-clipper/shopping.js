@@ -1,4 +1,4 @@
-/* global $, api, token, listing, fields, cleanListingUrl, normalizeAmount, normalizeCurrency, loadWorkspace, capcarSearchLinks, capcarPartNumber, compare, readVisibleListings, textNode, initAccount, priceCompareQuery */
+/* global capcarOfferIdentity, capcarUnitCost, capcarResearch, capcarRememberCloud, $, api, token, listing, fields, cleanListingUrl, normalizeAmount, normalizeCurrency, loadWorkspace, capcarSearchLinks, capcarPartNumber, compare, readVisibleListings, textNode, initAccount, priceCompareQuery */
 (() => {
   const local = chrome.storage.local;
   const compareSet = new Map();
@@ -33,6 +33,11 @@
           ...recent,
         ].slice(0, 30),
       });
+      try {
+        await capcarRememberCloud(action, query);
+      } catch {
+        /* local history remains available */
+      }
     } catch {
       /* local history is optional */
     }
@@ -91,7 +96,58 @@
       textNode(card, item.title, "strong");
       if (item.source) textNode(card, item.source);
       for (const line of details(item, item.extra)) textNode(card, line);
+      const qtyLabel = document.createElement("label");
+      qtyLabel.textContent = "Pieces included (verify with seller)";
+      const qty = document.createElement("input");
+      qty.type = "number";
+      qty.min = "1";
+      qty.max = "1000";
+      qty.step = "1";
+      qty.placeholder = "Unknown";
+      qtyLabel.append(qty);
+      const perUnit = document.createElement("p");
+      perUnit.className = "note";
+      perUnit.textContent = "Unit price unknown";
+      qty.addEventListener("change", () => {
+        const value = capcarUnitCost(item, Number(qty.value));
+        perUnit.textContent = value
+          ? money(value.unit, item.currency) +
+            " / piece (item only)" +
+            (value.subtotal === null
+              ? ""
+              : " · " +
+                money(value.subtotal, item.currency) +
+                " / piece with known shipping")
+          : "Enter confirmed quantity";
+      });
+      card.append(qtyLabel, perUnit);
       if (item.history?.length) {
+        const values = item.history
+          .slice(-12)
+          .filter((p) => Number.isFinite(p.price) && p.price >= 0);
+        const graph = document.createElement("div");
+        graph.className = "deal-history";
+        graph.setAttribute(
+          "aria-label",
+          "Recorded item prices; relative to highest recorded value",
+        );
+        const peak = Math.max(1, ...values.map((p) => p.price));
+        for (const point of values) {
+          const row = document.createElement("div");
+          row.className = "deal-history-row";
+          const time = document.createElement("span");
+          time.textContent = new Date(point.at).toLocaleDateString();
+          const meter = document.createElement("span");
+          meter.className = "deal-history-meter";
+          const bar = document.createElement("span");
+          bar.style.width = (100 * point.price) / peak + "%";
+          meter.append(bar);
+          const value = document.createElement("strong");
+          value.textContent = money(point.price, item.currency);
+          row.append(time, meter, value);
+          graph.append(row);
+        }
+        card.append(graph);
         const points = item.history
           .slice(-4)
           .map(
@@ -113,7 +169,7 @@
     }
   }
   function pin(item, control) {
-    const url = cleanListingUrl(item.url);
+    const url = capcarOfferIdentity(item);
     const selected = compareSet.has(url);
     if (!selected && compareSet.size >= 3) {
       $("compare-status").textContent =
@@ -149,7 +205,7 @@
     return result;
   }
   function offerActions(card, item) {
-    const url = cleanListingUrl(item.url);
+    const url = capcarOfferIdentity(item);
     const pick = button("", () => pin(item, refresh));
     function refresh() {
       const selected = compareSet.has(url);
@@ -176,7 +232,17 @@
           }
         }),
       );
-    if (token && item.source === "Retailer result" && item.watchTicket)
+    if (token && item.source === "Retailer result" && item.watchTicket) {
+      const label = document.createElement("label");
+      label.textContent = "Target item price (optional)";
+      const input = document.createElement("input");
+      input.type = "number";
+      input.min = "0.01";
+      input.max = "1000000";
+      input.step = "0.01";
+      input.placeholder = item.currency;
+      label.append(input);
+      card.append(label);
       card.append(
         button("Watch price", async (event) => {
           const node = event.currentTarget;
@@ -184,6 +250,9 @@
           try {
             const result = await api("watch-retailer", "POST", {
               ticket: item.watchTicket,
+              ...(input.value.trim()
+                ? { targetPrice: Number(input.value) }
+                : {}),
             });
             window.dispatchEvent(
               new CustomEvent("clipper-saved", { detail: result.key }),
@@ -197,6 +266,7 @@
           }
         }),
       );
+    }
   }
   window.addEventListener("clipper-compare-selection", () => {
     for (const pick of document.querySelectorAll("[data-compare-url]")) {
@@ -221,7 +291,11 @@
         shipping: fields.shipping.value,
       });
       const extra = normalizeAmount(fields.extraCosts.value);
-      if (auto && (compareSet.has(item.url) || compareSet.size >= 3)) return;
+      if (
+        auto &&
+        (compareSet.has(capcarOfferIdentity(item)) || compareSet.size >= 3)
+      )
+        return;
       pin(
         {
           ...item,
@@ -285,11 +359,20 @@
       ai: "Photo ready. Confirm permission below, then choose Identify parts.",
       wishlist:
         "Give this part a name and save it to your local wishlist. No photo is stored.",
+      inspiration:
+        "Choose a connected garage vehicle and Identify parts. Review the visible ideas, then save a private build draft.",
       fitment:
         "Check the exact part number against your garage vehicle, or use Identify parts to read a printed marking first.",
     };
     if (prompts[intent]) intro.textContent = prompts[intent];
-    if (intent === "wishlist" || intent === "fitment") {
+    if (intent === "inspiration") {
+      document.dispatchEvent(new Event("clipper-open-account"));
+      if (token) {
+        $("workspace-tools").open = true;
+        void loadWorkspace();
+      }
+      $("lens-scan")?.scrollIntoView?.({ block: "nearest" });
+    } else if (intent === "wishlist" || intent === "fitment") {
       $("lens-quick").open = true;
       (intent === "wishlist" ? $("wishlist-title") : $("lens-fitment")).focus();
     } else {
@@ -319,8 +402,31 @@
           ...queue.filter((entry) => entry.title !== title),
         ].slice(0, 60),
       });
-      $("wishlist-status").textContent =
-        "Saved on this browser. Open Extension settings to see your wishlist.";
+      if ($("wishlist-cloud").checked) {
+        try {
+          await capcarResearch(
+            "POST",
+            {
+              action: "save",
+              entries: [
+                {
+                  id: crypto.randomUUID(),
+                  kind: "wishlist",
+                  payload: { title },
+                },
+              ],
+            },
+            token,
+          );
+          $("wishlist-status").textContent =
+            "Saved locally and to your private CapCar wishlist.";
+        } catch (err) {
+          $("wishlist-status").textContent =
+            "Saved locally. Account copy failed: " + err.message;
+        }
+      } else
+        $("wishlist-status").textContent =
+          "Saved on this browser. Open Extension settings to see your wishlist.";
       $("wishlist-title").value = "";
     } catch {
       $("wishlist-status").textContent = "Could not save your wishlist item.";

@@ -1,3 +1,4 @@
+/* global capcarUniqueOffers, capcarDealSummary */
 const $ = (id) => document.getElementById(id);
 const fields = Object.fromEntries(
   ["title", "price", "currency", "shipping", "extraCosts"].map((key) => [
@@ -512,11 +513,95 @@ function appendResult(parent, item, source, checkedAt) {
   card.append(link);
   parent.append(card);
 }
-function renderComparison(result) {
+let latestComparison;
+function renderComparison(result, preserve = false) {
+  latestComparison = result;
   const parent = $("matches");
   parent.replaceChildren();
   const saved = Array.isArray(result.saved) ? result.saved.slice(0, 8) : [];
-  const live = Array.isArray(result.live) ? result.live.slice(0, 12) : [];
+  const original = Array.isArray(result.live) ? result.live.slice(0, 12) : [];
+  let live =
+    typeof capcarUniqueOffers === "function"
+      ? capcarUniqueOffers(original)
+      : original;
+  const retailer = $("deal-retailer"),
+    condition = $("deal-condition"),
+    order = $("deal-order");
+  if (
+    retailer &&
+    typeof retailer.replaceChildren === "function" &&
+    typeof retailer.append === "function" &&
+    typeof retailer.options !== "undefined"
+  ) {
+    const options = (select, values, label) => {
+      const previous = preserve ? select.value : "";
+      select.replaceChildren();
+      for (const entry of ["", ...new Set(values.filter(Boolean))]) {
+        const opt = document.createElement("option");
+        opt.value = entry;
+        opt.textContent = entry || label;
+        select.append(opt);
+      }
+      select.value = [...select.options].some((o) => o.value === previous)
+        ? previous
+        : "";
+    };
+    options(
+      retailer,
+      live.map((i) => i.retailer || i.provider),
+      "All retailers",
+    );
+    options(
+      condition,
+      live.map((i) => i.condition),
+      "All conditions",
+    );
+    live = live.filter(
+      (i) =>
+        (!retailer.value || (i.retailer || i.provider) === retailer.value) &&
+        (!condition.value || i.condition === condition.value),
+    );
+    if (order.value === "price") {
+      const groups = new Map();
+      for (const item of live) {
+        const list = groups.get(item.currency) || [];
+        list.push(item);
+        groups.set(item.currency, list);
+      }
+      live = [...groups.values()].flatMap((list) =>
+        list.sort(
+          (a, b) =>
+            (a.shipping == null ? Infinity : a.price + a.shipping) -
+            (b.shipping == null ? Infinity : b.price + b.shipping),
+        ),
+      );
+    }
+    const summary = $("deal-summary");
+    summary.replaceChildren();
+    if (result.liveStatus === "live" && typeof capcarDealSummary === "function")
+      for (const group of capcarDealSummary(live)) {
+        const line = document.createElement("p");
+        line.className = "note";
+        line.textContent =
+          "Lowest known subtotal in " +
+          group.best.condition +
+          " / " +
+          group.best.currency +
+          " (" +
+          group.count +
+          " results): " +
+          group.best.title +
+          " · Different quantities or parts may not be equivalent.";
+        summary.append(line);
+      }
+    if (original.length !== live.length) {
+      const note = document.createElement("p");
+      note.className = "note";
+      note.textContent =
+        live.length + " unique results shown of " + original.length;
+      summary.append(note);
+    }
+  }
   const title = (str) => {
     const heading = document.createElement("h3");
     heading.textContent = str;
@@ -585,6 +670,10 @@ function renderComparison(result) {
     (providers ? providers + " · " : "") +
     "Germany delivery market. Match and checkout total not verified. Saved prices are historical.";
 }
+for (const id of ["deal-retailer", "deal-condition", "deal-order"])
+  $(id)?.addEventListener?.("change", () => {
+    if (latestComparison) renderComparison(latestComparison, true);
+  });
 compare.addEventListener("click", async (event = {}) => {
   if (!$("search-query").value && listing) {
     const [active] = await chrome.tabs.query({

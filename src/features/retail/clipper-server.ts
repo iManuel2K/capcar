@@ -89,7 +89,11 @@ export async function readCloudClips(
   return cloudClipsSchema.parse(data ?? []);
 }
 
-export const noClipperScopes = { garageAccess: false, aiAccess: false };
+export const noClipperScopes = {
+  garageAccess: false,
+  aiAccess: false,
+  researchAccess: false,
+};
 export async function clipperScopes(
   admin: ReturnType<typeof createAdminClient>,
   userId: string,
@@ -97,7 +101,7 @@ export async function clipperScopes(
 ) {
   const { data, error } = await admin
     .from("offer_clipper_connections")
-    .select("garage_access,ai_access")
+    .select("garage_access,ai_access,research_access")
     .eq("user_id", userId)
     .eq("token_hash", hash)
     .gt("expires_at", new Date().toISOString())
@@ -106,5 +110,6 @@ export async function clipperScopes(
   return {
     garageAccess: data?.garage_access === true,
     aiAccess: data?.ai_access === true,
+    researchAccess: data?.research_access === true,
   };
 }

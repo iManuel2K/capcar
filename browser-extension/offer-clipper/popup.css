@@ -668,3 +668,27 @@ body.lens-prefill #lens-capture-actions {
   background: #efbd8827;
   pointer-events: none;
 }
+.deal-history {
+  display: grid;
+  gap: 5px;
+  margin-block: 8px;
+}
+.deal-history-row {
+  display: grid;
+  grid-template-columns: minmax(0, 4.5rem) minmax(14px, 1fr) minmax(0, 5rem);
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+.deal-history-meter {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--secondary);
+}
+.deal-history-meter span {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--primary);
+}

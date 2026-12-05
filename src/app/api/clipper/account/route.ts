@@ -21,7 +21,7 @@ export async function GET() {
     const admin = createAdminClient();
     const { data, error } = await admin
       .from("offer_clipper_connections")
-      .select("expires_at,garage_access,ai_access")
+      .select("expires_at,garage_access,ai_access,research_access")
       .eq("user_id", user.id)
       .maybeSingle();
     if (error) throw error;
@@ -30,6 +30,7 @@ export async function GET() {
       expiresAt: data?.expires_at ?? null,
       garageAccess: data?.garage_access === true,
       aiAccess: data?.ai_access === true,
+      researchAccess: data?.research_access === true,
       offers: await readCloudClips(admin, user.id),
     });
   } catch {
@@ -69,6 +70,7 @@ export async function POST(request: Request) {
           request_count: 0,
           garage_access: action.garageAccess === true,
           ai_access: action.aiAccess === true,
+          research_access: action.researchAccess === true,
         },
         { onConflict: "user_id" },
       );

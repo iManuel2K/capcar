@@ -1,4 +1,4 @@
-/* global $, api, token, workspace, vehicle, textNode, amountPreview, compare, captureLensScreenshot, lensCropRect, appendResult, showClipperView, hoverPublicImageUrl, hoverOrigin, hoverValidJpeg, hoverEncodeImage */
+/* global capcarVideoMoments, capcarSeekVideo, $, api, token, workspace, vehicle, textNode, amountPreview, compare, captureLensScreenshot, lensCropRect, appendResult, showClipperView, hoverPublicImageUrl, hoverOrigin, hoverValidJpeg, hoverEncodeImage */
 (() => {
   const frames = [];
   const video = $("lens-video");
@@ -16,7 +16,12 @@
     generation = 0;
   const status = $("lens-status");
   const consent = $("lens-consent");
+  let sampleController;
   const controls = [
+    "lens-range-start",
+    "lens-range-end",
+    "lens-range-count",
+    "lens-sample",
     "lens-file",
     "lens-paste",
     "lens-capture-tab",
@@ -50,6 +55,13 @@
         scanning || visualBusy || preparing || frames.length >= 4;
     $("lens-file").disabled =
       scanning || visualBusy || preparing || frames.length >= 4;
+    $("lens-sample").disabled =
+      scanning ||
+      visualBusy ||
+      preparing ||
+      frames.length >= 4 ||
+      video.readyState < 2 ||
+      video.seeking;
     $("lens-frame").disabled =
       scanning ||
       visualBusy ||
@@ -273,6 +285,7 @@
     $("lens-crop-preview").removeAttribute("src");
   }
   function closeVideo() {
+    sampleController?.abort();
     if (videoUrl) URL.revokeObjectURL(videoUrl);
     videoUrl = "";
     video.pause();
@@ -563,7 +576,94 @@
   $("lens-paste").addEventListener("input", () => {
     $("lens-paste").value = "";
   });
-  video.addEventListener("loadeddata", update);
+  video.addEventListener("loadeddata", () => {
+    if (Number.isFinite(video.duration))
+      $("lens-range-end").value = String(
+        Math.floor(video.duration * 100) / 100,
+      );
+    update();
+  });
+  $("lens-stop-sample").addEventListener("click", () =>
+    sampleController?.abort(),
+  );
+  $("lens-sample").addEventListener("click", async () => {
+    if (
+      preparing ||
+      scanning ||
+      visualBusy ||
+      capturing ||
+      frames.length >= 4 ||
+      video.readyState < 2
+    )
+      return;
+    const epoch = generation;
+    const controller = new AbortController();
+    sampleController = controller;
+    const previous = video.currentTime,
+      source = videoUrl,
+      controlsBefore = video.controls;
+    const selected = [];
+    video.controls = false;
+    preparing = true;
+    update();
+    $("lens-stop-sample").hidden = false;
+    try {
+      const count = Math.min(
+        4 - frames.length,
+        Number($("lens-range-count").value),
+      );
+      const moments = capcarVideoMoments(
+        video.duration,
+        Number($("lens-range-start").value),
+        Number($("lens-range-end").value),
+        count,
+      );
+      video.pause();
+      for (const time of moments) {
+        tell(
+          "Preparing moment " +
+            (selected.length + 1) +
+            " / " +
+            moments.length +
+            "…",
+        );
+        await capcarSeekVideo(video, time, controller.signal);
+        if (epoch !== generation || controller.signal.aborted)
+          throw Error("Sampling cancelled.");
+        selected.push({
+          image: encode(video, 0, 0, video.videoWidth, video.videoHeight),
+          time: Math.round(video.currentTime * 100) / 100,
+        });
+      }
+      if (epoch === generation) {
+        frames.push(...selected);
+        invalidate();
+        tell(
+          "Prepared " +
+            selected.length +
+            " stills. Review them before approving your AI scan.",
+        );
+      }
+    } catch (e) {
+      if (epoch === generation)
+        tell(
+          e.message || "Could not sample this video. Capture frames manually.",
+        );
+    } finally {
+      if (sampleController === controller) {
+        sampleController = undefined;
+        preparing = false;
+        $("lens-stop-sample").hidden = true;
+        video.controls = controlsBefore;
+        if (videoUrl === source && videoUrl && Number.isFinite(previous)) {
+          try {
+            video.currentTime = previous;
+          } catch {}
+        }
+        update();
+      }
+    }
+  });
   video.addEventListener("seeking", update);
   video.addEventListener("seeked", update);
   video.addEventListener("error", () =>
@@ -604,6 +704,7 @@
   });
   consent.addEventListener("change", update);
   window.addEventListener("clipper-disconnected", () => {
+    sampleController?.abort();
     generation++;
     scanning = false;
     visualBusy = false;
@@ -660,8 +761,14 @@
             possible: "Possible part category",
             unclear: "Part category unclear",
           }[item.confidence] || "Visual suggestion") +
-            " · Images " +
-            item.frames.join(", "),
+            " · " +
+            item.frames
+              .map((n) =>
+                reviewedFrames[n - 1]?.time == null
+                  ? "Image " + n
+                  : "Video " + reviewedFrames[n - 1].time.toFixed(2) + "s",
+              )
+              .join(", "),
         );
         textNode(entry, "Visible: " + item.evidence);
         if (item.markings)
@@ -763,6 +870,12 @@
           output,
           "No identifiable automotive part found. Try a closer image.",
         );
+      window.capcarInspiration?.render(
+        output,
+        review.findings,
+        selectedVehicle,
+        credential,
+      );
       textNode(output, "Limitations", "h3");
       review.limitations.forEach((l) => textNode(output, "• " + l));
       tell("Scan complete. Compare offers or open Parts Lens in CapCar.");

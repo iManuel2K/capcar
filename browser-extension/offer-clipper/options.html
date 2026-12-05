@@ -7,6 +7,7 @@
     <link rel="stylesheet" href="popup.css" />
     <script defer src="image-hover-shared.js"></script>
     <script defer src="shopping-shared.js"></script>
+    <script defer src="research.js"></script>
     <script defer src="options.js"></script>
   </head>
   <body class="settings-page">
@@ -67,9 +68,36 @@
           create an offer or start a watch.
         </p>
         <ul id="wishlist"></ul>
+        <button type="button" class="secondary" id="wishlist-upload">
+          Copy local wishlist to account
+        </button>
+        <button type="button" class="secondary" id="cloud-refresh">
+          Refresh private research library
+        </button>
+        <p id="cloud-status" role="status"></p>
+        <ul id="cloud-wishlist"></ul>
+        <ul id="cloud-history"></ul>
+        <a
+          href="https://capcar.dev/marketplace?view=research"
+          target="_blank"
+          rel="noopener noreferrer"
+          >Open research library &amp; build drafts ↗</a
+        >
       </section>
       <section class="card">
         <h2>Search history</h2>
+        <label class="choice"
+          ><input id="sync-history" type="checkbox" /> Sync future searches to
+          my connected account</label
+        >
+        <p class="note">
+          Off by default. Only action and query text; no photos or browsing
+          history. Re-enable after changing account. Clear account history
+          separately.
+        </p>
+        <button id="cloud-history-clear" class="secondary" type="button">
+          Clear account search history
+        </button>
         <ul id="recent"></ul>
         <button type="button" class="secondary" id="clear">
           Clear search history

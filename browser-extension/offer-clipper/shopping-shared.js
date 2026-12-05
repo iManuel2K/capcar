@@ -14,6 +14,18 @@ function capcarSearchLinks(query) {
     ],
     ["Amazon", "https://www.amazon.de/s?k=" + encodeURIComponent(q)],
     [
+      "DAPARTO results",
+      "https://www.google.com/search?q=" +
+        encodeURIComponent("site:daparto.de " + q),
+    ],
+    [
+      "AUTODOC results",
+      "https://www.google.com/search?q=" +
+        encodeURIComponent("site:autodoc.de " + q),
+    ],
+    ["AUTODOC catalogue", "https://www.autodoc.de/ersatzteile"],
+    ["DAPARTO catalogue", "https://www.daparto.de/"],
+    [
       "More parts shops",
       "https://www.google.com/search?q=" +
         encodeURIComponent(q + " Autoteile kaufen"),
@@ -38,7 +50,7 @@ function capcarDefaultExcludes() {
 function capcarPartNumber(value) {
   return typeof value === "string" &&
     /^(?=[A-Z0-9 .-]{4,32}$)(?=.*\d)/i.test(value.trim()) &&
-    !/^[A-HJ-NPR-Z0-9]{17}$/i.test(value.trim())
+    !/^[A-HJ-NPR-Z0-9]{17}$/i.test(value.replace(/[ .-]/g, ""))
     ? value.trim()
     : "";
 }

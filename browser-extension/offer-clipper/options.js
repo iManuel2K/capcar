@@ -7,6 +7,8 @@ const keys = [
   "capcarRecentSearches",
   "capcarWishlist",
   "capcarAutoCompare",
+  "capcarCloudHistoryAccount",
+  "capcarClipperToken",
 ];
 const report = (message) => {
   el("settings-status").textContent = message;
@@ -63,6 +65,12 @@ async function render() {
     : [];
   el("auto").checked = data.capcarAutoCompare === true;
   el("history").checked = data.capcarHistoryEnabled === true;
+  el("sync-history").checked = Boolean(
+    data.capcarHistoryEnabled &&
+    data.capcarCloudHistoryAccount &&
+    data.capcarCloudHistoryAccount ===
+      (await capcarAccountFingerprint(data.capcarClipperToken)),
+  );
   list(
     "exclusions",
     hidden.map((site) => new URL(site).hostname),
@@ -94,10 +102,12 @@ async function run(task) {
     await task();
     await render();
     report("Settings saved.");
-  } catch {
+  } catch (e) {
     report(
-      "Could not save this change. Check extension settings and try again.",
+      e.message ||
+        "Could not save this change. Check extension settings and try again.",
     );
+    await render().catch(() => {});
   }
 }
 el("hide-form").addEventListener("submit", (event) => {
@@ -128,7 +138,7 @@ for (const [id, key] of [
         store.set({
           [key]: el(id).checked,
           ...(id === "history" && !el(id).checked
-            ? { capcarRecentSearches: [] }
+            ? { capcarRecentSearches: [], capcarCloudHistoryAccount: "" }
             : {}),
         }),
       ),
@@ -138,5 +148,129 @@ el("clear").addEventListener(
   "click",
   () => void run(() => store.set({ capcarRecentSearches: [] })),
 );
-chrome.storage.onChanged?.addListener(() => void render());
+chrome.storage.onChanged?.addListener((changes) => {
+  if (changes.capcarClipperToken) {
+    el("cloud-wishlist").replaceChildren();
+    el("cloud-history").replaceChildren();
+    el("cloud-status").textContent = "Refresh for the current account.";
+  }
+  void render();
+});
 void render();
+
+/* global capcarResearch, capcarAccountFingerprint */
+async function renderCloud() {
+  try {
+    const { capcarClipperToken } = await store.get("capcarClipperToken");
+    const { items } = await capcarResearch(
+      "GET",
+      undefined,
+      capcarClipperToken,
+    );
+    const wishes = items.filter((i) => i.kind === "wishlist");
+    const history = items.filter((i) => i.kind === "history");
+    list(
+      "cloud-wishlist",
+      wishes.map((i) => i.payload.title),
+      "No account wishlist items.",
+      "Remove",
+      (i) =>
+        capcarResearch(
+          "POST",
+          { action: "remove", id: wishes[i].id },
+          capcarClipperToken,
+        ).then(renderCloud),
+    );
+    list(
+      "cloud-history",
+      history.map(
+        (i) =>
+          i.payload.action + (i.payload.query ? " · " + i.payload.query : ""),
+      ),
+      "No account history.",
+      "Remove",
+      (i) =>
+        capcarResearch(
+          "POST",
+          { action: "remove", id: history[i].id },
+          capcarClipperToken,
+        ).then(renderCloud),
+    );
+    el("cloud-status").textContent =
+      "Private account: " +
+      wishes.length +
+      " wishlist items · " +
+      history.length +
+      " searches";
+  } catch (e) {
+    el("cloud-status").textContent = e.message;
+  }
+}
+el("cloud-refresh").addEventListener("click", () => void renderCloud());
+el("sync-history").addEventListener(
+  "change",
+  () =>
+    void run(async () => {
+      if (!el("sync-history").checked) {
+        await store.remove("capcarCloudHistoryAccount");
+        return;
+      }
+      const { capcarClipperToken } = await store.get("capcarClipperToken");
+      await capcarResearch("GET", undefined, capcarClipperToken);
+      await store.set({
+        capcarHistoryEnabled: true,
+        capcarCloudHistoryAccount:
+          await capcarAccountFingerprint(capcarClipperToken),
+      });
+    }),
+);
+el("cloud-history-clear").addEventListener(
+  "click",
+  () =>
+    void run(async () => {
+      await capcarResearch("POST", { action: "clearHistory" });
+      await renderCloud();
+    }),
+);
+el("wishlist-upload").addEventListener(
+  "click",
+  () =>
+    void run(async () => {
+      const { capcarWishlist, capcarClipperToken } = await store.get([
+        "capcarWishlist",
+        "capcarClipperToken",
+      ]);
+      const { items } = await capcarResearch(
+        "GET",
+        undefined,
+        capcarClipperToken,
+      );
+      const existing = new Set(
+        items
+          .filter((i) => i.kind === "wishlist")
+          .map((i) => i.payload.title.toLowerCase()),
+      );
+      const entries = [];
+      for (const wish of (capcarWishlist || []).slice(0, 60)) {
+        if (
+          typeof wish.title !== "string" ||
+          !wish.title.trim() ||
+          existing.has(wish.title.toLowerCase())
+        )
+          continue;
+        existing.add(wish.title.toLowerCase());
+        entries.push({
+          id: crypto.randomUUID(),
+          kind: "wishlist",
+          payload: { title: wish.title.slice(0, 120) },
+        });
+      }
+      for (let i = 0; i < entries.length; i += 30)
+        await capcarResearch(
+          "POST",
+          { action: "save", entries: entries.slice(i, i + 30) },
+          capcarClipperToken,
+        );
+      await renderCloud();
+    }),
+);

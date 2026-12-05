@@ -7,9 +7,14 @@ const hoverPending = new Map();
 const HOVER_MENU_ID = "capcar-open-image-lens";
 
 function hoverPayload(message) {
-  const intent = ["google", "ebay", "ai", "wishlist", "fitment"].includes(
-    message.intent,
-  )
+  const intent = [
+    "google",
+    "ebay",
+    "ai",
+    "wishlist",
+    "fitment",
+    "inspiration",
+  ].includes(message.intent)
     ? message.intent
     : undefined;
   if (hoverValidJpeg(message.image) && !message.url)

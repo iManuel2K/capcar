@@ -76,6 +76,18 @@ export function listingChecks(
     checks.push(
       "Exact manufacturer part number missing. Ask the seller for the number and a clear label photo.",
     );
+  if (!entry.condition || /unknown|not specified/i.test(entry.condition))
+    checks.push(
+      "Condition not recorded. Request current photos, damage and repair history, and what is actually included.",
+    );
+  if (
+    /wheel|rim|alloy|spacer|brake|suspension|spring|splitter|light|lamp|exhaust/i.test(
+      entry.title,
+    )
+  )
+    checks.push(
+      "For road use, confirm any applicable part approval and vehicle-specific documentation with a qualified specialist; appearance alone is insufficient.",
+    );
   if (entry.shipping === null)
     checks.push("Shipping cost unknown. Confirm delivery to your destination.");
   if (clip.extra_costs == null)

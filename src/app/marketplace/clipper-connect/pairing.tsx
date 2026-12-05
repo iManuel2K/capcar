@@ -46,6 +46,7 @@ function requestPair(action: "prepare" | "complete", nonce: string) {
 export function ClipperPairing({ authenticated }: { authenticated: boolean }) {
   const [garage, setGarage] = useState(false);
   const [ai, setAi] = useState(false);
+  const [research, setResearch] = useState(false);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
   const [status, setStatus] = useState("");
@@ -73,6 +74,7 @@ export function ClipperPairing({ authenticated }: { authenticated: boolean }) {
           hash: ready.hash,
           garageAccess: garage,
           aiAccess: ai,
+          researchAccess: research,
         }),
       });
       if (!response.ok)
@@ -129,6 +131,16 @@ export function ClipperPairing({ authenticated }: { authenticated: boolean }) {
               onChange={(e) => setAi(e.target.checked)}
             />{" "}
             Allow Parts Lens to use my connected AI when I approve a scan
+          </label>
+          <label className="flex min-h-11 items-start gap-3">
+            <input
+              type="checkbox"
+              className="mt-1"
+              checked={research}
+              disabled={busy}
+              onChange={(e) => setResearch(e.target.checked)}
+            />{" "}
+            Allow private wishlist, optional search history and build draft sync
           </label>
           <p className="text-muted-foreground text-sm">
             Approving replaces your previous browser connection. This connection

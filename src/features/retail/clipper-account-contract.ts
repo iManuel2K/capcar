@@ -29,6 +29,7 @@ export const clipperAccountActionSchema = z.discriminatedUnion("action", [
       action: z.literal("issue"),
       garageAccess: z.boolean().optional(),
       aiAccess: z.boolean().optional(),
+      researchAccess: z.boolean().optional(),
     })
     .strict(),
   z
@@ -37,6 +38,7 @@ export const clipperAccountActionSchema = z.discriminatedUnion("action", [
       hash: z.string().regex(/^[a-f0-9]{64}$/),
       garageAccess: z.boolean().optional(),
       aiAccess: z.boolean().optional(),
+      researchAccess: z.boolean().optional(),
     })
     .strict(),
   z

@@ -10,9 +10,14 @@
     <script src="assistant.js" defer></script>
     <script src="capture.js" defer></script>
     <script src="image-hover-shared.js" defer></script>
+    <script src="video-sampling.js" defer></script>
     <script src="lens.js" defer></script>
+    <script src="research.js" defer></script>
     <script src="shopping-shared.js" defer></script>
+    <script src="deals.js" defer></script>
     <script src="shopping.js" defer></script>
+    <script src="catalog.js" defer></script>
+    <script src="inspiration.js" defer></script>
     <script src="image-hover-settings.js" defer></script>
   </head>
   <body class="panel">
@@ -23,7 +28,7 @@
           <h1>CapCar</h1>
           <span class="header-caption">Offer Clipper</span>
         </div>
-        <span class="version">v2.0.0</span>
+        <span class="version">v3.0.0</span>
       </header>
       <nav class="tool-tabs" aria-label="Clipper tools">
         <button
@@ -204,6 +209,29 @@
             <h3>Side-by-side comparison</h3>
             <div id="compare-selected" class="clipper-compare-grid"></div>
           </div>
+          <div class="shopping-panel">
+            <label
+              >Retailer<select id="deal-retailer">
+                <option value="">All retailers</option>
+              </select></label
+            >
+            <label
+              >Condition<select id="deal-condition">
+                <option value="">All conditions</option>
+              </select></label
+            >
+            <label
+              >Order<select id="deal-order">
+                <option value="original">Provider order</option>
+                <option value="price">Known subtotal (within currency)</option>
+              </select></label
+            >
+            <p class="note">
+              Results may have different quantities, condition and fitment.
+              Confirm exact part number and charges.
+            </p>
+          </div>
+          <div id="deal-summary" role="status"></div>
           <div id="matches"></div>
           <a
             id="compare-web"
@@ -228,8 +256,12 @@
                 placeholder="e.g. BMW Style 193 wheel"
             /></label>
             <button type="submit" class="secondary">
-              Save to parts wishlist
+              Save on this browser
             </button>
+            <label class="choice"
+              ><input type="checkbox" id="wishlist-cloud" /> Also save to my
+              private CapCar wishlist</label
+            >
             <p id="wishlist-status" role="status"></p>
           </form>
           <button id="lens-fitment" type="button" class="secondary">
@@ -288,8 +320,44 @@
             hidden
           ></video>
           <button id="lens-frame" type="button" class="secondary" disabled>
-            Capture current frame</button
-          ><button id="lens-video-close" class="quiet" type="button">
+            Capture current frame
+          </button>
+          <details class="compact-details">
+            <summary>Sample multiple moments</summary>
+            <label
+              >Start (seconds)<input
+                id="lens-range-start"
+                type="number"
+                min="0"
+                step=".1"
+                value="0"
+            /></label>
+            <label
+              >End (seconds)<input
+                id="lens-range-end"
+                type="number"
+                min="0"
+                step=".1"
+            /></label>
+            <label
+              >Moments<select id="lens-range-count">
+                <option value="2">2</option>
+                <option value="3">3</option>
+                <option value="4" selected>4</option>
+              </select></label
+            >
+            <button id="lens-sample" type="button" class="secondary">
+              Prepare selected video moments
+            </button>
+            <button id="lens-stop-sample" type="button" class="quiet" hidden>
+              Cancel sampling
+            </button>
+            <p class="note">
+              Prepare up to four stills locally, then review and approve a
+              single AI scan. No continuous stream or audio is uploaded.
+            </p>
+          </details>
+          <button id="lens-video-close" class="quiet" type="button">
             Close video
           </button>
         </div>
@@ -550,6 +618,20 @@
             Check vehicle fitment
           </button>
           <div id="fitment-result" role="status"></div>
+          <details class="compact-details">
+            <summary>Part number &amp; OEM references</summary>
+            <label
+              >Manufacturer (optional) <input id="catalog-brand" maxlength="60"
+            /></label>
+            <button id="catalog-lookup" type="button" class="secondary">
+              Find catalog references
+            </button>
+            <div id="catalog-result" role="status"></div>
+            <p class="note">
+              Original, superseded and aftermarket references are distinct. An
+              exact catalog reference is not vehicle-fitment approval.
+            </p>
+          </details>
           <label
             >Planned build item<select id="build-select">
               <option value="">Select planned item</option>

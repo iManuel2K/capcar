@@ -52,7 +52,7 @@
     button:disabled{opacity:.9;cursor:wait}
     .menu{position:absolute;inset:auto 0 46px;display:grid;gap:3px;padding:4px;background:#1a110b;border:1px solid #9a6f4a;border-radius:8px;pointer-events:auto}
     .menu.below{inset:46px 0 auto}.menu[hidden]{display:none}
-    .menu button{min-height:32px;justify-content:start;box-shadow:none;border:0}
+    .menu button{min-height:44px;justify-content:start;box-shadow:none;border:0;white-space:normal;text-align:left}.menu{overflow-y:auto;overscroll-behavior:contain}
     svg{width:18px;height:18px;flex:none;display:block}
   `;
   // A constructable sheet avoids interference from strict host-page style CSP.
@@ -103,6 +103,7 @@
     ["ai", "Identify parts"],
     ["wishlist", "Save to wishlist"],
     ["fitment", "Check fitment"],
+    ["inspiration", "Build from inspiration"],
   ]) {
     const choice = document.createElement("button");
     choice.type = "button";
@@ -177,7 +178,11 @@
     }
     selected = img;
     selectedSrc = mediaSrc(img);
-    menu.classList?.toggle("below", available[1] < 210);
+    const above = available[1] - 8,
+      below = innerHeight - available[1] - 52;
+    const down = above < 300 && below > above;
+    menu.classList?.toggle("below", down);
+    menu.style.maxHeight = Math.max(60, down ? below : above) + "px";
     host.style.setProperty("left", available[0] + "px", "important");
     host.style.setProperty("top", available[1] + "px", "important");
     host.style.setProperty("display", "block", "important");
@@ -242,11 +247,17 @@
     capture: true,
     signal: controller.signal,
   });
-  document.addEventListener("scroll", hide, {
-    capture: true,
-    passive: true,
-    signal: controller.signal,
-  });
+  document.addEventListener(
+    "scroll",
+    (event) => {
+      if (!event.composedPath().includes(host)) hide();
+    },
+    {
+      capture: true,
+      passive: true,
+      signal: controller.signal,
+    },
+  );
   window.addEventListener("resize", hide, {
     passive: true,
     signal: controller.signal,

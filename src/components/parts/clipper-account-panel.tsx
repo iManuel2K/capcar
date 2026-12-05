@@ -35,6 +35,7 @@ export function ClipperAccountPanel({
   const [showAll, setShowAll] = useState(false);
   const [garageAccess, setGarageAccess] = useState(false);
   const [aiAccess, setAiAccess] = useState(false);
+  const [researchAccess, setResearchAccess] = useState(false);
   const load = useCallback(async (signal?: AbortSignal) => {
     try {
       const response = await fetch("/api/clipper/account", {
@@ -81,7 +82,12 @@ export function ClipperAccountPanel({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(
           action === "issue"
-            ? { action, garageAccess, aiAccess: garageAccess && aiAccess }
+            ? {
+                action,
+                garageAccess,
+                aiAccess: garageAccess && aiAccess,
+                researchAccess,
+              }
             : action === "revoke"
               ? { action }
               : { action, key },
@@ -178,6 +184,15 @@ export function ClipperAccountPanel({
                 className="mt-1 size-4"
               />
               {t("clipperAiAccess")}
+            </label>
+            <label className="flex min-h-11 items-start gap-3 text-sm">
+              <input
+                type="checkbox"
+                checked={researchAccess}
+                onChange={(e) => setResearchAccess(e.target.checked)}
+              />{" "}
+              Allow private wishlist, optional search history and build draft
+              sync
             </label>
           </fieldset>
           <div className="flex flex-wrap gap-2">

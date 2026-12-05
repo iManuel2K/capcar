@@ -18,7 +18,12 @@ export async function POST(request: Request) {
   try {
     input = await readJsonRequest(
       request,
-      z.object({ ticket: z.string().max(9600) }).strict(),
+      z
+        .object({
+          ticket: z.string().max(9600),
+          targetPrice: z.number().finite().positive().max(1e6).optional(),
+        })
+        .strict(),
       10000,
     );
   } catch (error) {
@@ -51,7 +56,8 @@ export async function POST(request: Request) {
     const old = (await readCloudClips(auth.admin, auth.userId)).find(
       (clip) => clip.offer_key === key,
     );
-    if (old?.watch_enabled) return clipperJson({ key, enabled: true });
+    if (old?.watch_enabled && input.targetPrice === undefined)
+      return clipperJson({ key, enabled: true });
     const saved = await auth.admin.rpc("save_clipper_observation", {
       p_user: auth.userId,
       p_key: key,
@@ -68,7 +74,7 @@ export async function POST(request: Request) {
     const configured = await auth.admin.rpc("configure_clipper_watch", {
       p_user: auth.userId,
       p_key: key,
-      p_target: old?.entry.target ?? null,
+      p_target: input.targetPrice ?? old?.entry.target ?? null,
       p_enabled: true,
     });
     if (configured.error?.code === "23514")

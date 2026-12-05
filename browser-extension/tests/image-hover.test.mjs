@@ -479,9 +479,14 @@ function panelHarness(payload, remoteGranted = false) {
       "assistant.js",
       "capture.js",
       "image-hover-shared.js",
+      "video-sampling.js",
       "lens.js",
+      "research.js",
       "shopping-shared.js",
+      "deals.js",
       "shopping.js",
+      "catalog.js",
+      "inspiration.js",
     ]
       .map(text)
       .join("\n"),
