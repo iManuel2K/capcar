@@ -46,7 +46,6 @@ function setAccount() {
   $("workspace-tools").hidden = !token;
   if (!token) {
     $("workspace-content").hidden = true;
-    window.dispatchEvent?.(new Event("clipper-disconnected"));
   }
 }
 function priceCompareQuery() {
@@ -93,6 +92,7 @@ fields.title.addEventListener("input", () => {
   amountPreview();
 });
 async function clearConnection() {
+  const wasConnected = Boolean(token);
   token = "";
   try {
     await chrome.storage.local.remove(tokenKey);
@@ -102,6 +102,7 @@ async function clearConnection() {
     /* unavailable storage */
   }
   setAccount();
+  if (wasConnected) window.dispatchEvent?.(new Event("clipper-disconnected"));
 }
 async function api(path, method = "GET", body, credential = token) {
   const response = await fetch("https://capcar.dev/api/clipper/" + path, {

@@ -1,4 +1,4 @@
-/* global $, api, token, workspace, vehicle, textNode, amountPreview, compare, captureLensScreenshot, lensCropRect, appendResult, showClipperView, hoverPublicImageUrl, hoverOrigin, hoverValidJpeg, hoverEncodeImage */
+/* global garageVisible, $, api, token, workspace, vehicle, textNode, amountPreview, compare, captureLensScreenshot, lensCropRect, appendResult, showClipperView, hoverPublicImageUrl, hoverOrigin, hoverValidJpeg, hoverEncodeImage */
 (() => {
   const frames = [];
   const video = $("lens-video");
@@ -675,6 +675,8 @@
           const fit = document.createElement("button");
           fit.type = "button";
           fit.className = "secondary";
+          fit.setAttribute("data-garage-feature", "");
+          fit.hidden = !garageVisible;
           fit.textContent = "Check this number for my car";
           fit.addEventListener(
             "click",
