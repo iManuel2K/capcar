@@ -19,7 +19,7 @@
           <h1>CapCar</h1>
           <span class="header-caption">Offer Clipper</span>
         </div>
-        <span class="version">v1.6</span>
+        <span class="version">v1.7</span>
       </header>
       <nav class="tool-tabs" aria-label="Clipper tools">
         <button
@@ -205,6 +205,19 @@
           <p class="note">
             Drag across the image to select a part, or use the entire capture.
           </p>
+          <p class="note">
+            Google receives only the selected preview when you click search. Use
+            permitted images without private details.
+          </p>
+          <button id="lens-crop-google" type="button" disabled>
+            Search with Google Lens ↗
+          </button>
+          <p
+            id="lens-crop-google-status"
+            class="note"
+            role="status"
+            aria-live="polite"
+          ></p>
           <div
             class="lens-source-scroll"
             tabindex="0"
@@ -272,7 +285,7 @@
           <p class="eyebrow">Selected preview · sent only after consent</p>
           <img id="lens-crop-preview" alt="Compressed selected image preview" />
           <button id="lens-crop-add" type="button" class="secondary">
-            Add selection
+            Add selection for eBay or AI
           </button>
         </div>
         <div id="lens-scan-tools" hidden>
@@ -281,14 +294,25 @@
             <button id="lens-clear" class="quiet" type="button">Clear</button>
           </div>
           <div id="lens-frames" class="lens-frames"></div>
+          <label>Selected image<select id="lens-visual-frame"></select></label>
+          <button id="lens-google" type="button" disabled>
+            Search with Google Lens ↗
+          </button>
+          <p class="note">
+            Sends the selected image to Google. First use may ask for
+            Google-site access.
+          </p>
+          <p
+            id="lens-google-status"
+            class="note"
+            role="status"
+            aria-live="polite"
+          ></p>
           <details id="lens-visual" class="compact-details">
-            <summary>Search by image</summary>
+            <summary>Search eBay by image</summary>
             <p class="note">
               Direct image matches on eBay Germany. No AI scan required.
             </p>
-            <label
-              >Selected image<select id="lens-visual-frame"></select
-            ></label>
             <label class="check"
               ><input id="lens-visual-consent" type="checkbox" />I have
               permission to send this image to eBay and removed private
@@ -309,20 +333,6 @@
               aria-live="polite"
             ></p>
             <div id="lens-visual-results"></div>
-            <p class="note">
-              Search the wider web with your selected image. Use only permitted
-              images without private details. First use may ask for Google-site
-              access.
-            </p>
-            <button id="lens-google" type="button" class="secondary" disabled>
-              Search with Google Lens ↗
-            </button>
-            <p
-              id="lens-google-status"
-              class="note"
-              role="status"
-              aria-live="polite"
-            ></p>
             <div class="capture-actions">
               <a id="lens-visual-download" download="capcar-part.jpg"
                 >Download image</a

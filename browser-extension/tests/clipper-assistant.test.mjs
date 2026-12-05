@@ -301,6 +301,7 @@ test("Parts Lens sends only a selected crop after consent and clears it on disco
     "data:image/jpeg;base64,ONLYCROP",
   );
   expect($("lens-google").disabled).toBe(false);
+  expect($("lens-google").closest("details")).toBeNull();
   expect(handoffs).toHaveLength(0);
   $("lens-google").click();
   await tick();
@@ -352,8 +353,23 @@ test("Parts Lens sends only a selected crop after consent and clears it on disco
     "blob:local-screenshot",
   );
   expect(requests.filter((r) => r.url.endsWith("/parts-lens"))).toHaveLength(1);
+  // Regression: Google is available directly after paste, without adding it.
+  expect($("lens-crop-google").disabled).toBe(false);
+  expect($("lens-crop-google").closest("details")).toBeNull();
+  expect(handoffs).toHaveLength(1);
+  draw.toDataURL = () => "data:image/jpeg;base64,PASTEDCROP";
+  $("lens-crop-w").value = "40";
+  $("lens-crop-w").dispatchEvent(new w.Event("input"));
+  $("lens-crop-google").click();
+  await tick();
+  expect(handoffs.at(-1)).toEqual({
+    type: "google-lens-stage",
+    image: "data:image/jpeg;base64,PASTEDCROP",
+  });
+  expect($("lens-count").textContent).toBe("1 / 4 images");
   $("lens-crop-add").click();
   expect($("lens-count").textContent).toBe("2 / 4 images");
+  expect($("lens-visual-frame").value).toBe("1");
   expect($("lens-scan").disabled).toBe(true);
   w.dispatchEvent(new w.Event("clipper-disconnected"));
   expect(revoked).toContain("blob:local-screenshot");

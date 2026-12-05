@@ -246,3 +246,73 @@ test.each([false, true])(
     dom.window.close();
   },
 );
+
+test("website stage accepts only the top-level CapCar Marketplace content script", async () => {
+  const { chrome, send } = setup();
+  const message = { type: "google-lens-stage-from-site", image };
+  const sender = {
+    id: "example",
+    url: "https://capcar.dev/marketplace?view=lens",
+    frameId: 0,
+    tab: { id: 6 },
+  };
+  for (const invalid of [
+    { ...sender, url: "https://capcar.dev.evil.example/marketplace" },
+    { ...sender, url: "https://capcar.dev/account" },
+    { ...sender, id: "external" },
+    { ...sender, frameId: 1 },
+    { ...sender, tab: { id: 6, incognito: true } },
+  ])
+    expect(await send(message, invalid)).toEqual({ status: "invalid" });
+  expect(chrome.tabs.create).not.toHaveBeenCalled();
+  expect(await send(message, sender)).toEqual({ status: "opened" });
+  expect(chrome.tabs.create).toHaveBeenCalledTimes(1);
+});
+
+test("site bridge ignores programmatic clicks and other pages, handing off only the visible selected preview", async () => {
+  const source = readFileSync(new URL("google-lens-bridge.js", dir), "utf8");
+  const dom = new JSDOM(
+    '<section data-capcar-lens-panel><img data-capcar-lens-preview src="' +
+      image +
+      '"><button data-capcar-google-lens="test"><span>Search</span></button></section><img src="data:image/jpeg;base64,OTHER">',
+    { url: "https://capcar.dev/", runScripts: "outside-only" },
+  );
+  const w = dom.window;
+  const messages = [];
+  const send = vi.fn(async () => ({ status: "opened" }));
+  w.chrome = { runtime: { sendMessage: send } };
+  w.postMessage = (data, origin) => messages.push({ data, origin });
+  const original = w.document.addEventListener.bind(w.document);
+  let click;
+  w.document.addEventListener = (type, fn, ...args) => {
+    if (type === "click") click = fn;
+    original(type, fn, ...args);
+  };
+  w.eval(source);
+  expect(
+    w.document.documentElement.getAttribute("data-capcar-google-lens-bridge"),
+  ).toBe("1");
+  const button = w.document.querySelector("button");
+  click({ isTrusted: true, target: button });
+  expect(send).not.toHaveBeenCalled();
+  w.history.pushState(null, "", "/marketplace?view=lens");
+  button.click(); // Real browser programmatic click has isTrusted false.
+  expect(send).not.toHaveBeenCalled();
+  button.disabled = true;
+  click({ isTrusted: true, target: button });
+  expect(send).not.toHaveBeenCalled();
+  button.disabled = false;
+  click({ isTrusted: true, target: button.querySelector("span") });
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  expect(send).toHaveBeenCalledExactlyOnceWith({
+    type: "google-lens-stage-from-site",
+    image,
+  });
+  expect(messages).toEqual([
+    {
+      data: { type: "capcar-google-lens-status", id: "test", status: "opened" },
+      origin: "https://capcar.dev",
+    },
+  ]);
+  dom.window.close();
+});

@@ -14,6 +14,7 @@ import {
   type LensResult,
 } from "@/features/parts-lens/contracts";
 import { encodeLensImage, loadLensPhoto } from "@/features/parts-lens/media";
+import { visualSearchCopy } from "@/features/parts-lens/visual-search-copy";
 
 type Vehicle = NonNullable<LensRequest["vehicle"]> & { id: string };
 const card = "rounded-2xl border border-foreground/15 bg-card p-4 sm:p-6";
@@ -35,6 +36,7 @@ export function PartsLens({
 }) {
   const t = useTranslations("PartsLens");
   const locale = useLocale();
+  const visual = visualSearchCopy(locale);
   const [frames, setFrames] = useState<LensFrame[]>([]);
   const [videoUrl, setVideoUrl] = useState("");
   const video = useRef<HTMLVideoElement>(null);
@@ -243,6 +245,33 @@ export function PartsLens({
                   onChange={(e) => {
                     void pick(e.target.files?.[0]);
                     e.target.value = "";
+                  }}
+                />
+              </label>
+              <label className="mt-3 block text-sm font-medium">
+                {visual.paste}
+                <textarea
+                  className={fieldClass}
+                  rows={1}
+                  placeholder={visual.pasteHelp}
+                  value=""
+                  onChange={() => {}}
+                  disabled={busy || loading || frames.length >= 4}
+                  onPaste={(event) => {
+                    event.preventDefault();
+                    const file =
+                      Array.from(event.clipboardData.files).find((f) =>
+                        f.type.startsWith("image/"),
+                      ) ||
+                      Array.from(event.clipboardData.items)
+                        .find(
+                          (item) =>
+                            item.kind === "file" &&
+                            item.type.startsWith("image/"),
+                        )
+                        ?.getAsFile();
+                    if (file) void pick(file);
+                    else setError(visual.pasteEmpty);
                   }}
                 />
               </label>

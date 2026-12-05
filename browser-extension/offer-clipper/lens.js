@@ -119,6 +119,13 @@
     else dl.removeAttribute("href");
     $("lens-google").disabled =
       !image || scanning || visualBusy || preparing || googleBusy;
+    $("lens-crop-google").disabled =
+      !cropPreview ||
+      $("lens-crop").hidden ||
+      scanning ||
+      visualBusy ||
+      preparing ||
+      googleBusy;
     $("lens-visual-run").disabled =
       visualBusy ||
       scanning ||
@@ -138,26 +145,38 @@
     refreshVisualSearch();
   });
   $("lens-visual-consent").addEventListener("change", refreshVisualSearch);
-  $("lens-google").addEventListener("click", async () => {
-    const image = frames[Number($("lens-visual-frame").value)]?.image;
+  async function searchGoogle(image, statusId) {
     if (!image || scanning || visualBusy || preparing || googleBusy) return;
     googleBusy = true;
     refreshVisualSearch();
+    $(statusId).textContent = "Opening Google Lens with your image…";
     try {
       const result = await chrome.runtime.sendMessage({
         type: "google-lens-stage",
         image,
       });
       if (result?.status !== "opened") throw Error("Handoff unavailable");
-      $("lens-google-status").textContent = "Google Lens handoff opened.";
+      $(statusId).textContent = "Google Lens handoff opened.";
     } catch {
-      $("lens-google-status").textContent =
-        "Could not open Google Lens. Download the selected image and use Google Images manually.";
+      $(statusId).textContent =
+        "Could not open Google Lens. Reload the extension and try again.";
     } finally {
       googleBusy = false;
       refreshVisualSearch();
     }
-  });
+  }
+  $("lens-google").addEventListener(
+    "click",
+    () =>
+      void searchGoogle(
+        frames[Number($("lens-visual-frame").value)]?.image,
+        "lens-google-status",
+      ),
+  );
+  $("lens-crop-google").addEventListener(
+    "click",
+    () => void searchGoogle(cropPreview, "lens-crop-google-status"),
+  );
   $("lens-visual-run").addEventListener("click", async () => {
     const frame = frames[Number($("lens-visual-frame").value)];
     if (
@@ -245,6 +264,7 @@
     cropObjectUrl = "";
     cropSource = null;
     cropPreview = "";
+    $("lens-crop-google-status").textContent = "";
     drag = null;
     $("lens-crop").hidden = true;
     $("lens-source-preview").removeAttribute("src");
@@ -306,6 +326,9 @@
     }
     $("lens-crop-add").disabled =
       scanning || visualBusy || preparing || !cropPreview || frames.length >= 4;
+    $("lens-crop-google").disabled =
+      scanning || visualBusy || preparing || googleBusy || !cropPreview;
+    $("lens-crop-google-status").textContent = "";
   }
   cropIds.forEach((id) => $(id).addEventListener("input", previewCrop));
   $("lens-crop-reset").addEventListener("click", () =>
@@ -398,7 +421,7 @@
       tell(
         mode === "full"
           ? "Full page captured. You can crop a closer section for more detail. Sticky or animated content may repeat."
-          : "Drag to isolate a part, then add the selection.",
+          : "Search Google Lens now, or crop a closer region first.",
       );
     } catch (e) {
       if (epoch === generation) {
@@ -439,6 +462,11 @@
     )
       return;
     frames.push({ image: cropPreview });
+    // Ensure a newly added image, not an older frame, is selected.
+    const option = document.createElement("option");
+    option.value = String(frames.length - 1);
+    $("lens-visual-frame").append(option);
+    $("lens-visual-frame").value = option.value;
     // Keep the original screenshot available for choosing another part,
     // but close the editor so consent and scanning are now the next action.
     $("lens-crop").hidden = true;
@@ -480,7 +508,9 @@
           if (epoch === generation) {
             openCrop(img, url);
             retained = true;
-            tell("Screenshot ready. Drag a region or add the whole image.");
+            tell(
+              "Screenshot ready. Search Google Lens now, or crop a part first.",
+            );
           }
         } finally {
           if (!retained) URL.revokeObjectURL(url);
