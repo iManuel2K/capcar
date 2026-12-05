@@ -318,7 +318,7 @@ test("tainted image stages only its selected source, not other images or the pag
 });
 test("one-time site opt-in requests exact origin, registers persisted isolated script and disable removes it", async () => {
   const dom = new JSDOM(
-    "<div id='hover-settings' hidden><button id='hover-toggle'></button><p id='hover-site-status'></p></div>",
+    "<div id='hover-settings' hidden><button id='hover-toggle'></button><p id='hover-site-status'></p><button id='hover-global-toggle'></button><p id='hover-global-status'></p></div>",
     {
       url: "chrome-extension://fixture/popup.html",
       runScripts: "outside-only",
@@ -548,4 +548,243 @@ test("non-image or excessive remote responses never become selected photos", asy
     expect(h.send).toHaveBeenCalledTimes(1);
     h.dom.window.close();
   }
+});
+
+const allPattern = "https://*/*",
+  allId = "capcar-image-hover-all-sites";
+test("global registration with broad permission permits a newly visited HTTPS site", async () => {
+  const h = workerHarness({ registered: false });
+  h.chrome.scripting.getRegisteredContentScripts.mockResolvedValue([
+    { id: allId, matches: [allPattern] },
+  ]);
+  h.chrome.permissions.contains.mockResolvedValue(true);
+  const sender = { ...h.sender, url: "https://parts.example.com/new-image" };
+  expect(await h.send({ type: "image-hover-stage", image }, sender)).toEqual({
+    status: "opened",
+  });
+  expect(h.chrome.permissions.contains).toHaveBeenCalledWith({
+    origins: ["https://parts.example.com/*"],
+  });
+  expect(h.chrome.permissions.contains).toHaveBeenCalledWith({
+    origins: [allPattern],
+  });
+  expect(await h.send({ type: "image-hover-take", nonce }, h.panel)).toEqual({
+    status: "ready",
+    image,
+  });
+});
+test("global registration alone is not enough after wildcard permission has been revoked", async () => {
+  const h = workerHarness({ registered: false });
+  h.chrome.scripting.getRegisteredContentScripts.mockResolvedValue([
+    { id: allId, matches: [allPattern] },
+  ]);
+  h.chrome.permissions.contains.mockImplementation(
+    async ({ origins }) => origins[0] !== allPattern,
+  );
+  expect(await h.send({ type: "image-hover-stage", image }, h.sender)).toEqual({
+    status: "disabled",
+  });
+  expect(h.chrome.tabs.create).not.toHaveBeenCalled();
+});
+test("global mode still rejects internal, Google, CapCar, private and framed pages", async () => {
+  const h = workerHarness({ registered: false });
+  h.chrome.scripting.getRegisteredContentScripts.mockResolvedValue([
+    { id: allId, matches: [allPattern] },
+  ]);
+  for (const sender of [
+    { ...h.sender, url: "https://www.google.com/imghp" },
+    { ...h.sender, url: "https://capcar.dev/garage" },
+    { ...h.sender, url: "https://router.home.arpa/photo" },
+    { ...h.sender, url: "https://127.0.0.1/photo" },
+    { ...h.sender, tab: { id: 5, incognito: true } },
+    { ...h.sender, frameId: 1 },
+  ])
+    expect(
+      (await h.send({ type: "image-hover-stage", image }, sender)).status,
+    ).not.toBe("opened");
+  expect(h.chrome.tabs.create).not.toHaveBeenCalled();
+});
+function globalSettingsHarness({
+  allow = true,
+  local = false,
+  global = false,
+  activeUrl = site,
+  failRegister = false,
+} = {}) {
+  const dom = new JSDOM(text("popup.html"), {
+    url: "chrome-extension://fixture/popup.html",
+    runScripts: "outside-only",
+  });
+  const w = dom.window;
+  w.$ = (id) => w.document.getElementById(id);
+  const regs = new Map(),
+    grants = new Set();
+  const localId = "capcar-image-hover-www_ebay_de";
+  if (local) {
+    regs.set(localId, { id: localId, matches: [pattern] });
+    grants.add(pattern);
+  }
+  if (global) {
+    regs.set(allId, { id: allId, matches: [allPattern] });
+    grants.add(allPattern);
+  }
+  const chrome = {
+    tabs: {
+      query: vi.fn(async (query) =>
+        query.url
+          ? [
+              { id: 5, url: site },
+              { id: 6, url: "https://other.example/photo" },
+            ]
+          : [{ id: 5, url: activeUrl }],
+      ),
+      sendMessage: vi.fn(async () => {}),
+    },
+    permissions: {
+      contains: vi.fn(async ({ origins }) =>
+        origins.every(
+          (origin) =>
+            grants.has(origin) ||
+            (origin !== allPattern && grants.has(allPattern)),
+        ),
+      ),
+      request: vi.fn(async ({ origins }) => {
+        if (allow) {
+          origins.forEach((origin) => grants.add(origin));
+          return true;
+        }
+        return false;
+      }),
+      remove: vi.fn(async ({ origins }) => {
+        origins.forEach((origin) => grants.delete(origin));
+        return true;
+      }),
+    },
+    scripting: {
+      getRegisteredContentScripts: vi.fn(async ({ ids }) =>
+        ids.flatMap((id) => (regs.has(id) ? [regs.get(id)] : [])),
+      ),
+      registerContentScripts: vi.fn(async (entries) => {
+        if (failRegister) throw Error("registration failed");
+        entries.forEach((script) => regs.set(script.id, script));
+      }),
+      unregisterContentScripts: vi.fn(async ({ ids }) =>
+        ids.forEach((id) => regs.delete(id)),
+      ),
+      executeScript: vi.fn(async () => []),
+    },
+  };
+  w.chrome = chrome;
+  w.eval(
+    text("image-hover-shared.js") + "\n" + text("image-hover-settings.js"),
+  );
+  return { dom, w, chrome, regs, grants, $: w.$, localId };
+}
+test("global activation asks only on explicit click and independently preserves per-site settings", async () => {
+  const h = globalSettingsHarness({ local: true });
+  await tick();
+  expect(h.chrome.permissions.request).not.toHaveBeenCalled();
+  expect(h.$("hover-toggle").textContent).toBe("Disable image Lens here");
+  expect(h.$("hover-global-toggle").textContent).toBe(
+    "Enable Lens on all websites",
+  );
+  h.$("hover-global-toggle").click();
+  await tick();
+  expect(h.chrome.permissions.request).toHaveBeenCalledExactlyOnceWith({
+    origins: [allPattern],
+  });
+  expect(h.chrome.scripting.registerContentScripts).toHaveBeenCalledWith([
+    expect.objectContaining({
+      id: allId,
+      matches: [allPattern],
+      allFrames: false,
+      persistAcrossSessions: true,
+      excludeMatches: expect.arrayContaining([
+        "https://capcar.dev/*",
+        "https://*.google.com/*",
+      ]),
+    }),
+  ]);
+  expect(h.$("hover-toggle").hidden).toBe(true);
+  expect(h.$("hover-global-toggle").textContent).toBe(
+    "Disable Lens on all websites",
+  );
+  expect(h.chrome.scripting.executeScript).toHaveBeenCalledTimes(1);
+  h.$("hover-global-toggle").click();
+  await tick();
+  expect(
+    h.chrome.scripting.unregisterContentScripts,
+  ).toHaveBeenCalledExactlyOnceWith({ ids: [allId] });
+  expect(h.chrome.permissions.remove).toHaveBeenCalledExactlyOnceWith({
+    origins: [allPattern],
+  });
+  expect(h.regs.has(h.localId)).toBe(true);
+  expect(h.chrome.tabs.sendMessage).toHaveBeenCalledWith(5, {
+    type: "image-hover-disable",
+  });
+  expect(h.chrome.tabs.sendMessage).toHaveBeenCalledWith(6, {
+    type: "image-hover-disable",
+  });
+  expect(h.$("hover-toggle").hidden).toBe(false);
+  expect(h.$("hover-toggle").textContent).toBe("Disable image Lens here");
+  h.dom.window.close();
+});
+test("declining global permission leaves individual site activation available", async () => {
+  const h = globalSettingsHarness({ allow: false });
+  await tick();
+  h.$("hover-global-toggle").click();
+  await tick();
+  expect(h.chrome.scripting.registerContentScripts).not.toHaveBeenCalled();
+  expect(h.$("hover-global-status").textContent).toContain("declined");
+  expect(h.$("hover-toggle").disabled).toBe(false);
+  h.dom.window.close();
+});
+test("global setup failure releases newly requested broad access", async () => {
+  const h = globalSettingsHarness({ failRegister: true });
+  await tick();
+  h.$("hover-global-toggle").click();
+  await tick();
+  expect(h.grants.has(allPattern)).toBe(false);
+  expect(h.chrome.permissions.remove).toHaveBeenCalledWith({
+    origins: [allPattern],
+  });
+  expect(h.$("hover-global-toggle").textContent).toBe(
+    "Enable Lens on all websites",
+  );
+  h.dom.window.close();
+});
+test("global mode is visible and reversible even on browser new tab", async () => {
+  const h = globalSettingsHarness({
+    global: true,
+    activeUrl: "edge://newtab/",
+  });
+  await tick();
+  expect(h.$("hover-settings").hidden).toBe(false);
+  expect(h.$("hover-toggle").hidden).toBe(true);
+  expect(h.$("hover-global-toggle").textContent).toBe(
+    "Disable Lens on all websites",
+  );
+  expect(h.chrome.permissions.request).not.toHaveBeenCalled();
+  h.$("hover-global-toggle").click();
+  await tick();
+  expect(h.grants.has(allPattern)).toBe(false);
+  h.dom.window.close();
+});
+
+test("multiple matching registrations do not duplicate the image badge", () => {
+  const h = hoverHarness();
+  h.w.eval(text("image-hover-shared.js") + "\n" + text("image-hover.js"));
+  expect(h.doc.querySelectorAll("[data-capcar-image-hover]")).toHaveLength(1);
+  h.dom.window.close();
+});
+test("the content script itself never renders an incognito badge", () => {
+  const dom = new JSDOM("<img src='https://parts.example.com/photo.jpg'>", {
+    url: site,
+    runScripts: "outside-only",
+  });
+  const w = dom.window;
+  w.chrome = { extension: { inIncognitoContext: true } };
+  w.eval(text("image-hover-shared.js") + "\n" + text("image-hover.js"));
+  expect(w.document.querySelector("[data-capcar-image-hover]")).toBeNull();
+  w.close();
 });
