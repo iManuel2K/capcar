@@ -41,7 +41,7 @@ test("real popup DOM supports independent search, side panel and scoped saved wo
     },
     storage: {
       local: {
-        get: async () => ({ capcarClipperToken: token }),
+        get: async () => ({ capcarClipperToken: token, capcarShowGarage: true }),
         setAccessLevel: async () => {},
         set: async () => {},
         remove: async () => {},

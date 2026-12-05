@@ -1,4 +1,4 @@
-/* global $, api, token, listing, fields, cleanListingUrl, normalizeAmount, normalizeCurrency, loadWorkspace, capcarSearchLinks, capcarPartNumber, compare, readVisibleListings, textNode, initAccount, priceCompareQuery */
+/* global garageVisible, openClipperSettings, $, api, token, listing, fields, cleanListingUrl, normalizeAmount, normalizeCurrency, loadWorkspace, capcarSearchLinks, capcarPartNumber, compare, readVisibleListings, textNode, initAccount, priceCompareQuery */
 (() => {
   const local = chrome.storage.local;
   const compareSet = new Map();
@@ -263,11 +263,9 @@
     }
   }
   const quickFitment = async (part) => {
-    document.dispatchEvent(new Event("clipper-open-account"));
-    if (!token) {
-      $("account-status").textContent =
-        "Connect, allow garage access and select your vehicle to check a part number.";
-      $("account-status").scrollIntoView?.({ block: "nearest" });
+    if (!token || !garageVisible) {
+      $("lens-intro").textContent = "Connect your account and enable Garage tools in Settings to check fitment.";
+      openClipperSettings();
       return;
     }
     $("workspace-tools").open = true;
@@ -290,6 +288,7 @@
     };
     if (prompts[intent]) intro.textContent = prompts[intent];
     if (intent === "wishlist" || intent === "fitment") {
+      if (intent === "fitment" && (!token || !garageVisible)) { void quickFitment(""); return; }
       $("lens-quick").open = true;
       (intent === "wishlist" ? $("wishlist-title") : $("lens-fitment")).focus();
     } else {
@@ -414,23 +413,6 @@
       selected.length +
       " selected offers saved." +
       (saved < selected.length ? " Unsaved offers remain selected." : "");
-  });
-  $("pair-account").addEventListener("click", async () => {
-    try {
-      const response = await chrome.runtime.sendMessage({
-        type: "capcar-pair-start",
-      });
-      if (!response?.ok) throw Error();
-      $("account-status").textContent =
-        "Approve the connection in the CapCar tab, then reopen the extension.";
-    } catch {
-      $("account-status").textContent =
-        "Could not open CapCar. Use the connection code below instead.";
-    }
-  });
-  chrome.storage.onChanged?.addListener((changes, area) => {
-    if (area === "local" && changes.capcarClipperToken?.newValue)
-      void initAccount();
   });
   window.capcarShopping = {
     details,

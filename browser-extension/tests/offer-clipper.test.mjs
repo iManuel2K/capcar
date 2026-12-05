@@ -409,15 +409,10 @@ test("connected user saves directly without opening a tab", async () => {
   assert.equal(JSON.parse(req.options.body).price, "299.99");
   assert.match(h.el("status").textContent, /Saved to your CapCar account/);
 });
-test("connects a scoped code and clears it only after revocation", async () => {
+test("the popup has no code entry or disconnect handlers", async () => {
   const h = await popupHarness();
-  h.el("token").value = accountToken;
-  await h.connect();
-  assert.equal(h.storage.capcarClipperToken, accountToken);
-  assert.equal(h.el("token").value, "");
-  await h.disconnect();
-  assert.equal(h.storage.capcarClipperToken, undefined);
-  assert.equal(h.requests.at(-1).options.method, "DELETE");
+  assert.equal(h.el("connect").handler.click, undefined);
+  assert.equal(h.el("disconnect").handler.click, undefined);
 });
 test("connected comparison renders live and private captured observations without redirect", async () => {
   const h = await popupHarness(undefined, {}, { token: accountToken });
@@ -452,7 +447,7 @@ test("expired token falls back to disconnected mode", async () => {
     },
   );
   assert.equal(h.storage.capcarClipperToken, undefined);
-  assert.equal(h.el("account-badge").textContent, "Connect");
+  assert.equal(h.el("workspace-tools").hidden, true);
 });
 test("identifies known and unknown retailer domains without guessing affiliation", () => {
   assert.equal(pure.marketplaceLabel("www.kleinanzeigen.de"), "Kleinanzeigen");

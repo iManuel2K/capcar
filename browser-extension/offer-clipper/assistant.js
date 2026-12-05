@@ -1,5 +1,5 @@
 // Uses the popup's private, scoped CapCar API; never injects account data into a website.
-/* global $, api, token, normalizeAmount */
+/* global $, api, token, normalizeAmount, garageVisible */
 let workspace = null,
   currentKey = "",
   notificationsEnabled = false;
@@ -22,7 +22,7 @@ function selectedClip() {
   );
 }
 function vehicle() {
-  return $("garage-select").value;
+  return garageVisible ? $("garage-select").value : "";
 }
 function textNode(parent, text, tag = "p") {
   const n = document.createElement(tag);
@@ -97,7 +97,7 @@ function showSaved() {
         " · " +
         new Date(clip.alert_at).toLocaleString(),
     );
-  if (clip.build_target)
+  if (garageVisible && clip.build_target)
     textNode(parent, "Build quote queued. Confirm in CapCar Saved Offers.");
   const history = e.history || [];
   textNode(
@@ -164,19 +164,19 @@ async function loadWorkspace(preferred) {
       select.value = oldOffer;
     const garage = $("garage-select");
     replaceOptions(garage, "No vehicle selected");
-    for (const v of result.garage?.vehicles || [])
+    for (const v of (garageVisible ? result.garage?.vehicles : []) || [])
       addOption(
         garage,
         v.id,
         v.productionYear + " " + v.make + " " + v.model + " · " + v.platform,
       );
-    if ((result.garage?.vehicles || []).some((v) => v.id === oldVehicle))
+    if (garageVisible && (result.garage?.vehicles || []).some((v) => v.id === oldVehicle))
       garage.value = oldVehicle;
     $("garage-note").textContent = result.scopes?.garageAccess
       ? "Only synchronized vehicle and planned build summaries are shared. No VIN or photos."
       : "Garage access is off. Generate a new code with the optional garage permission in Saved Offers.";
     $("ai-review").disabled =
-      !result.scopes?.aiAccess || !result.scopes?.garageAccess;
+      !garageVisible || !result.scopes?.aiAccess || !result.scopes?.garageAccess;
     $("workspace-content").hidden = false;
     showBuilds();
     showSaved();
@@ -195,6 +195,13 @@ async function loadWorkspace(preferred) {
 }
 $("load-workspace").addEventListener("click", () => loadWorkspace());
 $("garage-select").addEventListener("change", showBuilds);
+window.addEventListener("clipper-garage-preference", () => {
+  if (!garageVisible) {
+    replaceOptions($("garage-select"), "No vehicle selected");
+    showBuilds();
+    showSaved();
+  } else if (token && !$("workspace-content").hidden) void loadWorkspace();
+});
 $("saved-select").addEventListener("change", showSaved);
 window.addEventListener("clipper-saved", (e) => {
   currentKey = e.detail;
@@ -284,7 +291,7 @@ $("build-queue").addEventListener("click", () =>
   action("build-queue", async () => {
     const clip = selectedClip(),
       target = $("build-select").value;
-    if (!clip || !target)
+    if (!garageVisible || !clip || !target)
       throw Error("Select a saved offer and planned build item.");
     await api("build", "POST", {
       key: clip.offer_key,
@@ -296,6 +303,7 @@ $("build-queue").addEventListener("click", () =>
   }),
 );
 async function reviewListing(useAi) {
+  if (useAi && !garageVisible) throw Error("Enable Garage tools in Settings first.");
   const clip = selectedClip();
   if (!clip) throw Error("Select a saved offer.");
   const result = await api("advice", "POST", {
