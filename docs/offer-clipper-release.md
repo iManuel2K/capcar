@@ -1,4 +1,4 @@
-# Offer Clipper shopping assistant — v2.0.0 release candidate
+# Offer Clipper shopping assistant — v2.0.1 release candidate
 
 ## Features
 
@@ -20,6 +20,12 @@
 - Explicit watch selection from live retailer comparison uses a short-lived account-bound signed quote and exact feed ID. The scheduled job checks authorized partner feeds for the same provider ID and currency; missing search results do not prove an offer was sold. Retailer indexes outside authorized feeds are never scraped. Reuse existing database limits, tables, RPCs and alert scheduler.
 - Connect with an approval on a CapCar tab, or use the existing manual code. Pairing is bound to the initiating browser tab and expires in 10 minutes. Browser credential never passes through the website or its URL.
 - Extension settings: site exceptions, local named wishlist, optional history and auto-compare. Alt+Shift+L opens Lens where assigned; the browser can change an occupied shortcut.
+
+## Video hover hotfix (2.0.1 and 3.0.1)
+
+- Lens stays anchored over a player when the pointer moves between video pixels and the player's own controls, including YouTube-style control layers. It remains available during playback as "Pause for Lens"; only a trusted click pauses the video and only a decoded paused frame may be captured.
+- The badge repositions on resize, scroll and fullscreen player-container changes. It avoids existing player buttons, and normal image hover is unchanged. A protected/native fullscreen video can still require manual, authorized capture.
+- No added permissions, background video search, upload, or video URL transfer. Existing opt-in rules and manual capture fallback remain.
 
 ## QA before submission
 
@@ -47,7 +53,7 @@ CapCar Offer Clipper helps automotive enthusiasts capture and save public offers
 
 ## Versions 2.1–3.0 developer preview (separate from 2.0 RC)
 
-2.0 remains the original ZIP and test baseline. The independent developer preview is `public/extensions/capcar-offer-clipper-v3-preview.zip`. Do not publish to stores or merge to production until 2.0 smoke testing and preview backend staging are complete.
+2.0.1 is a video-hover hotfix for the 2.0 release candidate. The independent 3.0.1 developer preview is `public/extensions/capcar-offer-clipper-v3-preview.zip`. The preview backend is deployed; store submission and declaring the preview stable remain gated on installed-browser and authorized-provider tests.
 
 - 2.1 private research library: migration `20261205174002_clipper_private_research.sql`; new optional research_access credential scope. Existing credentials remain offer-only. Future history sync is explicit and credential-bound (50 per account, no prior-history import); wishlist copy is explicit (100); drafts capped at 20. No images retained. The website uses signed-in owner identity and extension uses scoped bearer credential. Read/write service-only rows through account-filtered API. Local settings remain local.
 - 2.2: direct specialist-shop links (DAPARTO and AUTODOC catalogs and domain-scoped searches, not live prices), exact listing/variant deduplication, filters, same-currency/condition known-subtotal comparison, explicit confirmed quantity field and per-piece cost, recorded history graph and optional target price. Existing authorized partner feed contract remains; no new retailer credentials are presumed.
