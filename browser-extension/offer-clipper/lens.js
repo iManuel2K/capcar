@@ -782,6 +782,8 @@
           const fit = document.createElement("button");
           fit.type = "button";
           fit.className = "secondary";
+          fit.setAttribute("data-garage-feature", "");
+          fit.hidden = !garageVisible;
           fit.textContent = "Check this number for my car";
           fit.addEventListener(
             "click",
