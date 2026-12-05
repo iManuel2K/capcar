@@ -9,7 +9,9 @@
     <script src="popup.js" defer></script>
     <script src="assistant.js" defer></script>
     <script src="capture.js" defer></script>
+    <script src="image-hover-shared.js" defer></script>
     <script src="lens.js" defer></script>
+    <script src="image-hover-settings.js" defer></script>
   </head>
   <body>
     <main>
@@ -19,7 +21,7 @@
           <h1>CapCar</h1>
           <span class="header-caption">Offer Clipper</span>
         </div>
-        <span class="version">v1.7.1</span>
+        <span class="version">v1.8</span>
       </header>
       <nav class="tool-tabs" aria-label="Clipper tools">
         <button
@@ -40,6 +42,23 @@
           Lens
         </button>
       </nav>
+      <div id="hover-settings" class="hover-settings" hidden>
+        <button
+          id="hover-toggle"
+          type="button"
+          class="secondary"
+          aria-pressed="false"
+          disabled
+        >
+          Show Lens on images
+        </button>
+        <p
+          id="hover-site-status"
+          class="note"
+          role="status"
+          aria-live="polite"
+        ></p>
+      </div>
       <div id="listing-view">
         <section class="listing">
           <div class="listing-top">
@@ -151,11 +170,17 @@
         </section>
       </div>
       <section id="lens-view" hidden>
-        <h2>Capture a car part</h2>
-        <p class="note">
+        <h2 id="lens-heading">Capture a car part</h2>
+        <p class="note" id="lens-intro">
           Capture the visible tab or a full website (up to 24 screens).
         </p>
-        <div class="capture-actions">
+        <div id="hover-remote" hidden>
+          <p id="hover-remote-note" class="note"></p>
+          <button id="hover-load-remote" type="button">
+            Load selected image
+          </button>
+        </div>
+        <div class="capture-actions" id="lens-capture-actions">
           <button id="lens-capture-tab" type="button">Select area</button>
           <button id="lens-capture-full" type="button" class="secondary">
             Full page

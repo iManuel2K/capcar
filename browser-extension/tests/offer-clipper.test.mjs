@@ -13,7 +13,7 @@ function context(extra = {}) {
   return ctx;
 }
 const pure = context();
-test("uses active-tab scripts, local token storage and optional Google-only handoff permission", () => {
+test("uses active-tab scripts, local token storage and optional per-site handoff permission", () => {
   assert.equal(manifest.manifest_version, 3);
   assert.deepEqual(manifest.permissions, [
     "activeTab",
@@ -21,13 +21,12 @@ test("uses active-tab scripts, local token storage and optional Google-only hand
     "storage",
     "sidePanel",
     "alarms",
+    "contextMenus",
   ]);
   assert.deepEqual(manifest.optional_permissions, ["notifications"]);
   assert.equal(manifest.side_panel.default_path, "panel.html");
   assert.deepEqual(manifest.host_permissions, ["https://capcar.dev/*"]);
-  assert.deepEqual(manifest.optional_host_permissions, [
-    "https://www.google.com/*",
-  ]);
+  assert.deepEqual(manifest.optional_host_permissions, ["https://*/*"]);
   assert.deepEqual(manifest.content_scripts, [
     {
       matches: ["https://capcar.dev/*"],

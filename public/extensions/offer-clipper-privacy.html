@@ -28,7 +28,7 @@
     <main>
       <p><a href="https://capcar.dev/">CapCar</a> / Offer Clipper</p>
       <h1>Privacy notice for CapCar Offer Clipper</h1>
-      <p>Version 1.7.1 release candidate · 5 December 2026</p>
+      <p>Version 1.8.0 release candidate · 5 December 2026</p>
       <h2>Current-tab capture</h2>
       <p>
         The extension reads the active public HTTPS URL when opened using
@@ -150,6 +150,31 @@
         explicitly copy or download it and upload it yourself. Google and eBay
         process submitted images under their own terms. These actions do not
         invoke the connected AI provider.
+      </p>
+      <h2>On-image CapCar Lens button (optional)</h2>
+      <p>
+        Choose “Show Lens on images” in the extension to enable a small button
+        on eligible images of that particular public HTTPS website. The browser
+        asks for access to only the selected website. No automatic all-site
+        permission is requested. The content script observes hover and focus
+        locally; it does not scan the page, capture the screen or send image
+        data while you browse. Only when you click CapCar Lens, or select
+        “Search image with CapCar Lens” in the browser's image context menu,
+        does the extension prepare the selected image in a private extension
+        tab.
+      </p>
+      <p>
+        If browser image isolation prevents local copying, the current selected
+        image's HTTPS source URL is held temporarily in extension memory, not in
+        a public URL or on CapCar's servers. If needed, the extension offers
+        optional access to that exact image host and loads the selected photo
+        directly in the browser without login cookies, referrer or redirects.
+        Protected or unavailable images can be manually uploaded or pasted. An
+        image is sent to Google, eBay or your connected AI only when you
+        explicitly choose the corresponding search. Optional website and
+        image-host grants persist until revoked. Disable the button on that
+        website from the extension, or revoke site access in your browser's
+        extension settings.
       </p>
       <h2>Control and contact</h2>
       <p>

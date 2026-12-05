@@ -1,0 +1,551 @@
+// @vitest-environment node
+import { test, expect, vi } from "vitest";
+import { JSDOM } from "jsdom";
+import { readFileSync } from "node:fs";
+import vm from "node:vm";
+const dir = new URL("../offer-clipper/", import.meta.url);
+const text = (name) => readFileSync(new URL(name, dir), "utf8");
+const image = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2Q==";
+const nonce = "f61522cd-6486-475c-a427-af9d223a6200";
+const site = "https://www.ebay.de/itm/123";
+const pattern = "https://www.ebay.de/*";
+const source = "https://i.ebayimg.com/images/wheel.jpg?size=large";
+const tick = () => new Promise((resolve) => setTimeout(resolve, 10));
+
+function workerHarness({ permission = true, registered = true } = {}) {
+  let listener, onMenu, onInstall;
+  const chrome = {
+    runtime: {
+      id: "fixture",
+      getURL: (path) => "chrome-extension://fixture/" + path.replace(/^\//, ""),
+      onMessage: { addListener: (fn) => (listener = fn) },
+      onInstalled: { addListener: (fn) => (onInstall = fn) },
+    },
+    permissions: { contains: vi.fn(async () => permission) },
+    scripting: {
+      getRegisteredContentScripts: vi.fn(async ({ ids }) =>
+        registered ? [{ id: ids[0], matches: [pattern] }] : [],
+      ),
+    },
+    tabs: { create: vi.fn(async () => ({ id: 8 })) },
+    contextMenus: {
+      create: vi.fn(),
+      onClicked: { addListener: (fn) => (onMenu = fn) },
+    },
+  };
+  const ctx = vm.createContext({
+    chrome,
+    URL,
+    Date,
+    crypto: { randomUUID: () => nonce },
+    setTimeout: () => {},
+  });
+  vm.runInContext(
+    text("image-hover-shared.js") + "\n" + text("image-hover-worker.js"),
+    ctx,
+  );
+  const send = (message, sender) =>
+    new Promise((resolve) => listener(message, sender, resolve));
+  const sender = {
+    id: "fixture",
+    url: site,
+    frameId: 0,
+    tab: { id: 5, incognito: false },
+  };
+  const panel = {
+    id: "fixture",
+    url: "chrome-extension://fixture/panel.html#hover=" + nonce,
+    tab: { id: 8 },
+  };
+  return { ctx, chrome, send, sender, panel, onMenu, onInstall };
+}
+
+test("stages only one explicitly selected image on an opted-in site; one-use opaque token", async () => {
+  const h = workerHarness();
+  expect(await h.send({ type: "image-hover-stage", image }, h.sender)).toEqual({
+    status: "opened",
+  });
+  expect(h.chrome.permissions.contains).toHaveBeenCalledWith({
+    origins: [pattern],
+  });
+  expect(h.chrome.tabs.create).toHaveBeenCalledWith({
+    url: "chrome-extension://fixture/panel.html#hover=" + nonce,
+    active: true,
+    openerTabId: 5,
+  });
+  expect(JSON.stringify(h.chrome.tabs.create.mock.calls)).not.toContain(image);
+  expect(
+    await h.send(
+      { type: "image-hover-take", nonce },
+      { ...h.panel, url: "chrome-extension://fixture/popup.html" },
+    ),
+  ).toEqual({ status: "invalid" });
+  expect(await h.send({ type: "image-hover-take", nonce }, h.panel)).toEqual({
+    status: "ready",
+    image,
+  });
+  expect(await h.send({ type: "image-hover-take", nonce }, h.panel)).toEqual({
+    status: "expired",
+  });
+});
+test.each([{ permission: false }, { registered: false }])(
+  "does not stage on sites without both opt-in and permission: %j",
+  async (opts) => {
+    const h = workerHarness(opts);
+    expect(
+      await h.send({ type: "image-hover-stage", image }, h.sender),
+    ).toEqual({ status: "disabled" });
+    expect(h.chrome.tabs.create).not.toHaveBeenCalled();
+  },
+);
+test("rejects wrong senders, private frames, invalid sources and mixed image payloads", async () => {
+  const h = workerHarness();
+  for (const sender of [
+    { ...h.sender, id: "other" },
+    { ...h.sender, frameId: 1 },
+    { ...h.sender, tab: { id: 5, incognito: true } },
+    { ...h.sender, url: "https://capcar.dev/garage" },
+    { ...h.sender, url: "https://www.google.com/imghp" },
+  ]) {
+    expect(
+      (await h.send({ type: "image-hover-stage", image }, sender)).status,
+    ).not.toBe("opened");
+  }
+  for (const url of [
+    "http://image.example/wheel.jpg",
+    "https://localhost/a",
+    "https://100.64.1.2/x",
+    "https://a.localhost/x",
+    "https://metadata.google.internal/x",
+    "https://user:pw@x.example/a",
+    "javascript:alert(1)",
+    "blob:https://x.example/a",
+    "https://x.example:8080/photo",
+  ]) {
+    expect(await h.send({ type: "image-hover-stage", url }, h.sender)).toEqual({
+      status: "invalid",
+    });
+  }
+  expect(
+    await h.send({ type: "image-hover-stage", image, url: source }, h.sender),
+  ).toEqual({ status: "invalid" });
+  expect(h.chrome.tabs.create).not.toHaveBeenCalled();
+});
+test("cross-origin source remains in local one-time memory; never appears in the new tab URL", async () => {
+  const h = workerHarness();
+  expect(
+    await h.send({ type: "image-hover-stage", url: source }, h.sender),
+  ).toEqual({ status: "opened" });
+  expect(JSON.stringify(h.chrome.tabs.create.mock.calls)).not.toContain(source);
+  expect(await h.send({ type: "image-hover-take", nonce }, h.panel)).toEqual({
+    status: "ready",
+    url: source,
+  });
+});
+test("native image menu opens selected public photo without enabling overlay", async () => {
+  const h = workerHarness({ permission: false, registered: false });
+  h.onInstall();
+  expect(h.chrome.contextMenus.create).toHaveBeenCalledWith(
+    expect.objectContaining({
+      contexts: ["image"],
+      title: "Search image with CapCar Lens",
+    }),
+    expect.any(Function),
+  );
+  h.onMenu(
+    {
+      menuItemId: "capcar-open-image-lens",
+      srcUrl: source,
+      pageUrl: site,
+      frameId: 0,
+    },
+    { id: 5 },
+  );
+  await tick();
+  expect(h.chrome.tabs.create).toHaveBeenCalledTimes(1);
+  expect(h.chrome.permissions.contains).not.toHaveBeenCalled();
+  expect(await h.send({ type: "image-hover-take", nonce }, h.panel)).toEqual({
+    status: "ready",
+    url: source,
+  });
+});
+
+function hoverHarness({
+  collision = false,
+  tainted = false,
+  small = false,
+} = {}) {
+  const dom = new JSDOM(
+    "<img id='wheel' src='" +
+      source +
+      "'><img id='other' src='https://other.example/other.jpg'><button id='buffer'>Buffer</button><p id='elsewhere'>Other content</p>",
+    { url: site, runScripts: "outside-only" },
+  );
+  const w = dom.window,
+    doc = w.document,
+    img = doc.getElementById("wheel"),
+    other = doc.getElementById("other");
+  const listeners = {},
+    buttons = {};
+  const original = w.EventTarget.prototype.addEventListener;
+  w.EventTarget.prototype.addEventListener = function (type, fn, opts) {
+    if (this === doc) listeners[type] = fn;
+    if (this instanceof w.HTMLButtonElement && type === "click")
+      buttons.click = fn;
+    return original.call(this, type, fn, opts);
+  };
+  let shadow;
+  const attach = w.Element.prototype.attachShadow;
+  w.Element.prototype.attachShadow = function (options) {
+    shadow = attach.call(this, options);
+    return shadow;
+  };
+  const rect = {
+    left: 10,
+    top: 20,
+    right: 610,
+    bottom: 520,
+    width: 600,
+    height: 500,
+  };
+  for (const photo of [img, other]) {
+    Object.defineProperties(photo, {
+      naturalWidth: { value: small ? 80 : 600 },
+      naturalHeight: { value: 500 },
+      complete: { value: true },
+    });
+    photo.getBoundingClientRect = () => rect;
+  }
+  doc.elementFromPoint = (x, y) =>
+    collision && x > 450 && y > 440 ? doc.getElementById("buffer") : img;
+  w.HTMLCanvasElement.prototype.getContext = () => ({
+    fillRect() {},
+    drawImage: vi.fn(),
+  });
+  w.HTMLCanvasElement.prototype.toDataURL = () => {
+    if (tainted) throw Error("Tainted canvas");
+    return image;
+  };
+  let messageListener;
+  const send = vi.fn(async () => ({ status: "opened" }));
+  w.chrome = {
+    runtime: {
+      sendMessage: send,
+      onMessage: {
+        addListener: (fn) => (messageListener = fn),
+        removeListener: vi.fn(),
+      },
+    },
+  };
+  w.eval(text("image-hover-shared.js") + "\n" + text("image-hover.js"));
+  const host = doc.querySelector("[data-capcar-image-hover]"),
+    hover = (photo = img) =>
+      listeners.pointermove({ isTrusted: true, composedPath: () => [photo] }),
+    click = () =>
+      buttons.click({
+        isTrusted: true,
+        preventDefault() {},
+        stopPropagation() {},
+      });
+  return {
+    dom,
+    w,
+    doc,
+    img,
+    other,
+    host,
+    shadow,
+    send,
+    hover,
+    click,
+    listeners,
+    disable: () => messageListener({ type: "image-hover-disable" }),
+  };
+}
+test("hover badge appears bottom-right, performs no search or network until click, then hides when disabled", async () => {
+  const h = hoverHarness();
+  expect(h.host.style.display).toBe("none");
+  h.hover();
+  expect(h.host.style.display).toBe("block");
+  expect(h.host.style.left).toBe("458px");
+  expect(h.shadow.querySelector("button").textContent).toContain("CapCar Lens");
+  expect(h.shadow.querySelector("button").getAttribute("aria-label")).toContain(
+    "Open this image",
+  );
+  expect(h.send).not.toHaveBeenCalled();
+  h.shadow.querySelector("button").click(); // untrusted programmatic click
+  expect(h.send).not.toHaveBeenCalled();
+  await h.click();
+  expect(h.send).toHaveBeenCalledExactlyOnceWith({
+    type: "image-hover-stage",
+    image,
+  });
+  h.disable();
+  expect(h.doc.querySelector("[data-capcar-image-hover]")).toBeNull();
+  h.dom.window.close();
+});
+test("badge moves to bottom-left instead of covering another extension's bottom-right button", () => {
+  const h = hoverHarness({ collision: true });
+  h.hover();
+  expect(h.host.style.display).toBe("block");
+  expect(h.host.style.left).toBe("18px");
+  expect(h.host.style.top).toBe("468px");
+  expect(h.send).not.toHaveBeenCalled();
+  h.dom.window.close();
+});
+test("small images and non-image targets never get an intrusive badge", () => {
+  const small = hoverHarness({ small: true });
+  small.hover();
+  expect(small.host.style.display).toBe("none");
+  small.dom.window.close();
+  const h = hoverHarness();
+  h.hover();
+  h.hover(h.doc.getElementById("elsewhere"));
+  expect(h.host.style.display).toBe("none");
+  expect(h.send).not.toHaveBeenCalled();
+  h.dom.window.close();
+});
+test("tainted image stages only its selected source, not other images or the page", async () => {
+  const h = hoverHarness({ tainted: true });
+  h.hover();
+  await h.click();
+  expect(h.send).toHaveBeenCalledExactlyOnceWith({
+    type: "image-hover-stage",
+    url: source,
+  });
+  expect(JSON.stringify(h.send.mock.calls)).not.toContain("other.example");
+  h.dom.window.close();
+});
+test("one-time site opt-in requests exact origin, registers persisted isolated script and disable removes it", async () => {
+  const dom = new JSDOM(
+    "<div id='hover-settings' hidden><button id='hover-toggle'></button><p id='hover-site-status'></p></div>",
+    {
+      url: "chrome-extension://fixture/popup.html",
+      runScripts: "outside-only",
+    },
+  );
+  const w = dom.window;
+  let granted = false,
+    reg = [];
+  w.$ = (id) => w.document.getElementById(id);
+  const chrome = {
+    tabs: {
+      query: vi.fn(async () => [{ id: 5, url: site }]),
+      sendMessage: vi.fn(async () => {}),
+    },
+    permissions: {
+      contains: vi.fn(async () => granted),
+      request: vi.fn(async () => {
+        granted = true;
+        return true;
+      }),
+      remove: vi.fn(async () => {
+        granted = false;
+        return true;
+      }),
+    },
+    scripting: {
+      getRegisteredContentScripts: vi.fn(async () => reg),
+      registerContentScripts: vi.fn(async (entries) => {
+        reg = entries;
+      }),
+      executeScript: vi.fn(async () => []),
+      unregisterContentScripts: vi.fn(async () => {
+        reg = [];
+      }),
+    },
+  };
+  w.chrome = chrome;
+  w.eval(
+    text("image-hover-shared.js") + "\n" + text("image-hover-settings.js"),
+  );
+  await tick();
+  expect(w.$("hover-settings").hidden).toBe(false);
+  expect(w.$("hover-toggle").textContent).toBe("Show Lens on images");
+  expect(chrome.permissions.request).not.toHaveBeenCalled();
+  w.$("hover-toggle").click();
+  await tick();
+  expect(chrome.permissions.request).toHaveBeenCalledExactlyOnceWith({
+    origins: [pattern],
+  });
+  expect(chrome.scripting.registerContentScripts).toHaveBeenCalledWith([
+    expect.objectContaining({
+      matches: [pattern],
+      persistAcrossSessions: true,
+      allFrames: false,
+      js: ["image-hover-shared.js", "image-hover.js"],
+    }),
+  ]);
+  expect(chrome.scripting.executeScript).toHaveBeenCalledWith({
+    target: { tabId: 5 },
+    files: ["image-hover-shared.js", "image-hover.js"],
+  });
+  expect(w.$("hover-toggle").textContent).toBe("Disable image Lens here");
+  w.$("hover-toggle").click();
+  await tick();
+  expect(chrome.scripting.unregisterContentScripts).toHaveBeenCalledTimes(1);
+  expect(chrome.tabs.sendMessage).toHaveBeenCalledWith(5, {
+    type: "image-hover-disable",
+  });
+  expect(chrome.permissions.remove).toHaveBeenCalledExactlyOnceWith({
+    origins: [pattern],
+  });
+  dom.window.close();
+});
+
+function panelHarness(payload, remoteGranted = false) {
+  const dom = new JSDOM(text("panel.html"), {
+    url: "chrome-extension://fixture/panel.html#hover=" + nonce,
+    runScripts: "outside-only",
+  });
+  const w = dom.window;
+  let granted = remoteGranted;
+  const send = vi.fn(async (msg) =>
+    msg.type === "image-hover-take"
+      ? { status: "ready", ...payload }
+      : { status: "opened" },
+  );
+  w.chrome = {
+    tabs: {
+      query: async () => [{ id: 8, windowId: 1, url: w.location.href }],
+      create: async () => ({}),
+    },
+    runtime: { sendMessage: send },
+    storage: {
+      local: { setAccessLevel: async () => {}, get: async () => ({}) },
+    },
+    permissions: {
+      contains: vi.fn(async () => granted),
+      request: vi.fn(async () => {
+        granted = true;
+        return true;
+      }),
+    },
+  };
+  w.AbortSignal = AbortSignal;
+  w.fetch = vi.fn(
+    async () =>
+      new Response(new Uint8Array([1, 2, 3, 4]), {
+        headers: { "Content-Type": "image/jpeg" },
+      }),
+  );
+  w.URL.createObjectURL = () => "blob:fixture";
+  w.URL.revokeObjectURL = vi.fn();
+  w.Image = class {
+    naturalWidth = 600;
+    naturalHeight = 500;
+    async decode() {}
+  };
+  w.HTMLCanvasElement.prototype.getContext = () => ({
+    fillRect() {},
+    drawImage() {},
+  });
+  w.HTMLCanvasElement.prototype.toDataURL = () => image;
+  w.eval(
+    [
+      "clipper.js",
+      "popup.js",
+      "assistant.js",
+      "capture.js",
+      "image-hover-shared.js",
+      "lens.js",
+    ]
+      .map(text)
+      .join("\n"),
+  );
+  return { dom, w, send, $: (id) => w.document.getElementById(id) };
+}
+test("private Lens panel opens with clicked image selected and never auto-uploads", async () => {
+  const h = panelHarness({ image });
+  await tick();
+  expect(h.$("lens-view").hidden).toBe(false);
+  expect(h.$("listing-view").hidden).toBe(true);
+  expect(h.$("lens-count").textContent).toBe("1 / 4 images");
+  expect(h.$("lens-google").disabled).toBe(false);
+  expect(h.$("lens-visual").open).toBe(true);
+  expect(h.w.fetch).not.toHaveBeenCalled();
+  expect(h.send).toHaveBeenCalledExactlyOnceWith({
+    type: "image-hover-take",
+    nonce,
+  });
+  h.$("lens-google").click();
+  await tick();
+  expect(h.send).toHaveBeenLastCalledWith({ type: "google-lens-stage", image });
+  h.dom.window.close();
+});
+test("cross-origin photo asks for its exact host before fetching, loads locally without cookies", async () => {
+  const h = panelHarness({ url: source });
+  await tick();
+  expect(h.$("hover-remote").hidden).toBe(false);
+  expect(h.$("hover-load-remote").textContent).toContain("i.ebayimg.com");
+  expect(h.w.fetch).not.toHaveBeenCalled();
+  expect(h.w.chrome.permissions.request).not.toHaveBeenCalled();
+  h.$("hover-load-remote").click();
+  await tick();
+  expect(h.w.chrome.permissions.request).toHaveBeenCalledExactlyOnceWith({
+    origins: ["https://i.ebayimg.com/*"],
+  });
+  expect(h.w.fetch).toHaveBeenCalledExactlyOnceWith(
+    source,
+    expect.objectContaining({
+      credentials: "omit",
+      redirect: "error",
+      referrerPolicy: "no-referrer",
+    }),
+  );
+  expect(h.$("lens-count").textContent).toBe("1 / 4 images");
+  expect(h.$("hover-remote").hidden).toBe(true);
+  expect(h.$("lens-google").disabled).toBe(false);
+  expect(h.send).toHaveBeenCalledTimes(1);
+  h.dom.window.close();
+});
+
+test("a changed image source requires a fresh click instead of searching the stale photo", async () => {
+  const h = hoverHarness({ tainted: true });
+  h.hover();
+  h.img.src = "https://images.example.com/new-wheel.jpg";
+  await h.click();
+  expect(h.send).not.toHaveBeenCalled();
+  await h.click();
+  expect(h.send).toHaveBeenCalledExactlyOnceWith({
+    type: "image-hover-stage",
+    url: "https://images.example.com/new-wheel.jpg",
+  });
+  h.dom.window.close();
+});
+test("denied image-host permission keeps manual screenshot fallback without network access", async () => {
+  const h = panelHarness({ url: source });
+  h.w.chrome.permissions.request.mockResolvedValue(false);
+  await tick();
+  h.$("hover-load-remote").click();
+  await tick();
+  expect(h.w.fetch).not.toHaveBeenCalled();
+  expect(h.$("lens-import").open).toBe(true);
+  expect(h.$("lens-status").textContent).toContain("permission declined");
+  expect(h.$("lens-count").textContent).toBe("0 / 4 images");
+  h.dom.window.close();
+});
+test("non-image or excessive remote responses never become selected photos", async () => {
+  for (const response of [
+    new Response("not image", { headers: { "Content-Type": "text/html" } }),
+    new Response(new Uint8Array([1, 2]), {
+      headers: {
+        "Content-Type": "image/jpeg",
+        "Content-Length": String(21 * 1024 * 1024),
+      },
+    }),
+  ]) {
+    const h = panelHarness({ url: source });
+    h.w.fetch.mockResolvedValue(response);
+    await tick();
+    h.$("hover-load-remote").click();
+    await tick();
+    expect(h.$("lens-count").textContent).toBe("0 / 4 images");
+    expect(h.$("lens-import").open).toBe(true);
+    expect(h.$("lens-status").textContent).toContain(
+      "blocked loading or returned an unsupported photo",
+    );
+    expect(h.send).toHaveBeenCalledTimes(1);
+    h.dom.window.close();
+  }
+});
