@@ -10,7 +10,7 @@ beforeAll(async () => {
  create table public.offer_clipper_connections(user_id uuid primary key);`);
   await db.exec(
     readFileSync(
-      "supabase/migrations/20261205171823_clipper_private_research.sql",
+      "supabase/migrations/20261205174002_clipper_private_research.sql",
       "utf8",
     ),
   );
