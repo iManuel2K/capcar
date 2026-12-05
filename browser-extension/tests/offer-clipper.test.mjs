@@ -28,7 +28,14 @@ test("uses active-tab scripts, local token storage and optional Google-only hand
   assert.deepEqual(manifest.optional_host_permissions, [
     "https://www.google.com/*",
   ]);
-  assert.equal(manifest.content_scripts, undefined);
+  assert.deepEqual(manifest.content_scripts, [
+    {
+      matches: ["https://capcar.dev/*"],
+      js: ["google-lens-bridge.js"],
+      run_at: "document_idle",
+    },
+  ]);
+  assert.equal(manifest.externally_connectable, undefined);
   for (const [size, path] of Object.entries(manifest.icons)) {
     const png = readFileSync(new URL(path, dir));
     assert.equal(png.readUInt32BE(16), Number(size));

@@ -1,10 +1,19 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { PartsLensVisualSearch } from "./parts-lens-visual-search";
 vi.mock("next-intl", () => ({ useLocale: () => "en" }));
 vi.mock("./community-shell", () => ({ actionClass: "", fieldClass: "" }));
-afterEach(() => vi.unstubAllGlobals());
-it("searches only the explicitly consented selected image, independently of AI, and offers a manual Google handoff", async () => {
+afterEach(() => {
+  vi.unstubAllGlobals();
+  document.documentElement.removeAttribute("data-capcar-google-lens-bridge");
+});
+it("searches only the explicitly consented selected image, independently of AI, and does not open an empty Google tab without the extension", async () => {
   const frames = [
     { image: "data:image/jpeg;base64,IMAGEONE" },
     { image: "data:image/jpeg;base64,IMAGETWO" },
@@ -28,7 +37,19 @@ it("searches only the explicitly consented selected image, independently of AI, 
   );
   vi.stubGlobal("fetch", fetcher);
   render(<PartsLensVisualSearch owner="owner" frames={frames} />);
-  fireEvent.click(screen.getByText("Search by image", { selector: "summary" }));
+  fireEvent.click(
+    screen.getByText("Search eBay by image", { selector: "summary" }),
+  );
+  fireEvent.click(
+    screen.getByText("Manual image upload options", { selector: "summary" }),
+  );
+  expect(
+    screen.getByRole("button", { name: "Search with Google Lens" }),
+  ).toBeDisabled();
+  expect(
+    screen.getByRole("link", { name: "Get Offer Clipper" }),
+  ).toHaveAttribute("href", "/extensions/capcar-offer-clipper.zip");
+  fireEvent.change(screen.getByRole("combobox"), { target: { value: "0" } });
   const run = screen.getByRole("button", { name: "Search eBay by image" });
   expect(run).toBeDisabled();
   fireEvent.click(screen.getByRole("checkbox"));
@@ -39,8 +60,8 @@ it("searches only the explicitly consented selected image, independently of AI, 
     frames[1].image,
   );
   expect(
-    screen.getByRole("link", { name: /Open Google Lens/ }),
-  ).toHaveAttribute("href", "https://images.google.com/");
+    screen.getByRole("link", { name: /Open Google Images manually/ }),
+  ).toHaveAttribute("href", "https://www.google.com/imghp?hl=en");
   expect(fetcher).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole("checkbox"));
   fireEvent.click(run);
@@ -57,4 +78,51 @@ it("searches only the explicitly consented selected image, independently of AI, 
     image: frames[1].image,
   });
   expect(run).toBeDisabled();
+});
+
+it("enables immediate search with the installed bridge and exposes only the newly selected preview", async () => {
+  const frames = [{ image: "data:image/jpeg;base64,IMAGEONE" }];
+  const { rerender, container } = render(
+    <PartsLensVisualSearch owner="owner" frames={frames} />,
+  );
+  expect(
+    screen.getByRole("button", { name: "Search with Google Lens" }),
+  ).toBeDisabled();
+  await act(async () =>
+    document.documentElement.setAttribute(
+      "data-capcar-google-lens-bridge",
+      "1",
+    ),
+  );
+  const button = screen.getByRole("button", {
+    name: "Search with Google Lens",
+  });
+  expect(button).toBeEnabled();
+  rerender(
+    <PartsLensVisualSearch
+      owner="owner"
+      frames={[...frames, { image: "data:image/jpeg;base64,IMAGETWO" }]}
+    />,
+  );
+  expect(
+    container.querySelector("img[data-capcar-lens-preview]"),
+  ).toHaveAttribute("src", "data:image/jpeg;base64,IMAGETWO");
+  fireEvent.click(button);
+  expect(
+    screen.getByRole("button", { name: /Opening Google Lens/ }),
+  ).toBeDisabled();
+  const id = button.getAttribute("data-capcar-google-lens");
+  await act(async () =>
+    window.dispatchEvent(
+      new MessageEvent("message", {
+        data: { type: "capcar-google-lens-status", id, status: "opened" },
+        source: window,
+        origin: window.location.origin,
+      }),
+    ),
+  );
+  expect(screen.getByText(/Image handed to Offer Clipper/)).toBeInTheDocument();
+  expect(
+    screen.getByRole("button", { name: "Search with Google Lens" }),
+  ).toBeEnabled();
 });

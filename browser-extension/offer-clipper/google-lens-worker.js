@@ -156,11 +156,29 @@ function googleLensSender(sender, paths) {
     return false;
   }
 }
+// Only the isolated, top-level CapCar Marketplace content script can
+// originate a website handoff. No external extension messaging is exposed.
+function googleLensSiteSender(sender) {
+  try {
+    const url = new URL(sender.url);
+    return (
+      sender.id === chrome.runtime.id &&
+      sender.frameId === 0 &&
+      Number.isInteger(sender.tab?.id) &&
+      sender.tab.incognito !== true &&
+      url.origin === "https://capcar.dev" &&
+      ["/marketplace", "/marketplace/"].includes(url.pathname)
+    );
+  } catch {
+    return false;
+  }
+}
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (
     !message ||
     ![
       "google-lens-stage",
+      "google-lens-stage-from-site",
       "google-lens-take",
       "google-lens-upload",
       "google-lens-focus",
@@ -168,11 +186,15 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   )
     return false;
   void (async () => {
-    if (message.type === "google-lens-stage") {
-      if (
-        !googleLensSender(sender, ["/popup.html", "/panel.html"]) ||
-        !validGoogleLensCrop(message.image)
-      )
+    if (
+      message.type === "google-lens-stage" ||
+      message.type === "google-lens-stage-from-site"
+    ) {
+      const allowed =
+        message.type === "google-lens-stage"
+          ? googleLensSender(sender, ["/popup.html", "/panel.html"])
+          : googleLensSiteSender(sender);
+      if (!allowed || !validGoogleLensCrop(message.image))
         return { status: "invalid" };
       // An opaque, one-use nonce rather than an image in a URL or storage.
       for (const [key, value] of googleLensPending)

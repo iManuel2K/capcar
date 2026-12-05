@@ -18,9 +18,27 @@ const en = {
   shipping: "Shipping unknown",
   link: "Open listing",
   download: "Download image",
-  google: "Open Google Lens",
+
+  google: "Search with Google Lens",
   handoff:
-    "For wider web matches, download the selected image and upload it using Google's image-search button. The image is not sent automatically.",
+    "Uses Offer Clipper to send only the selected image to Google. Use permitted images without private details. First use may need Google-site permission.",
+  bridgeMissing:
+    "Automatic upload needs Offer Clipper 1.7 or newer in Chrome or Edge. Install or update it, then reload this page.",
+  install: "Get Offer Clipper",
+  googlePending: "Opening Google Lens with your image…",
+  googleOpened:
+    "Image handed to Offer Clipper. Follow the new tab for Google Lens results.",
+  googleFailed:
+    "Could not open the automatic handoff. Reload the page and extension, or use the manual options.",
+  manual: "Manual image upload options",
+  manualGoogle: "Open Google Images manually",
+  copy: "Copy selected image",
+  copied:
+    "Image copied. Paste into Google Images if supported, or use the file upload.",
+  copyFailed: "Could not copy the image. Download it instead.",
+  paste: "Paste screenshot",
+  pasteHelp: "Click here, then Ctrl+V or Cmd+V",
+  pasteEmpty: "No image found in the pasted content.",
 } as const;
 type Copy = Record<keyof typeof en, string>;
 const translations: Record<string, Copy> = {
@@ -45,9 +63,28 @@ const translations: Record<string, Copy> = {
     shipping: "Versand unbekannt",
     link: "Angebot öffnen",
     download: "Bild herunterladen",
-    google: "Google Lens öffnen",
+
+    google: "Mit Google Lens suchen",
     handoff:
-      "Für weitere Webtreffer lade das ausgewählte Bild herunter und lade es über Googles Bildersuche hoch. Es wird nicht automatisch übertragen.",
+      "Offer Clipper sendet nur das ausgewählte Bild an Google. Nutze erlaubte Bilder ohne private Details. Bei der ersten Nutzung ist ggf. eine Google-Berechtigung nötig.",
+    bridgeMissing:
+      "Der automatische Upload benötigt Offer Clipper 1.7 oder neuer in Chrome oder Edge. Installiere oder aktualisiere die Erweiterung und lade diese Seite neu.",
+    install: "Offer Clipper herunterladen",
+    googlePending: "Google Lens wird mit deinem Bild geöffnet…",
+    googleOpened:
+      "Bild an Offer Clipper übergeben. Folge dem neuen Tab für die Ergebnisse.",
+    googleFailed:
+      "Automatische Übergabe fehlgeschlagen. Lade Seite und Erweiterung neu oder nutze die manuellen Optionen.",
+    manual: "Manuelle Upload-Optionen",
+    manualGoogle: "Google Bilder manuell öffnen",
+    copy: "Ausgewähltes Bild kopieren",
+    copied:
+      "Bild kopiert. Füge es bei Google Bilder ein, falls unterstützt, oder lade die Datei hoch.",
+    copyFailed:
+      "Bild konnte nicht kopiert werden. Lade es stattdessen herunter.",
+    paste: "Screenshot einfügen",
+    pasteHelp: "Hier klicken, dann Strg+V oder Cmd+V",
+    pasteEmpty: "Es wurde kein Bild eingefügt.",
   },
   el: {
     title: "Αναζήτηση με εικόνα",
@@ -69,9 +106,27 @@ const translations: Record<string, Copy> = {
     shipping: "Άγνωστα έξοδα αποστολής",
     link: "Άνοιγμα προσφοράς",
     download: "Λήψη εικόνας",
-    google: "Άνοιγμα Google Lens",
+
+    google: "Αναζήτηση με Google Lens",
     handoff:
-      "Για περισσότερα αποτελέσματα στο διαδίκτυο, κατέβασε την εικόνα και ανέβασέ την στην αναζήτηση εικόνων Google. Δεν αποστέλλεται αυτόματα.",
+      "Το Offer Clipper στέλνει μόνο την επιλεγμένη εικόνα στην Google. Χρησιμοποίησε εικόνες με άδεια και χωρίς προσωπικά στοιχεία. Την πρώτη φορά μπορεί να ζητηθεί άδεια πρόσβασης.",
+    bridgeMissing:
+      "Η αυτόματη μεταφόρτωση χρειάζεται Offer Clipper 1.7 ή νεότερο σε Chrome ή Edge. Εγκατέστησε ή ενημέρωσε την επέκταση και ανανέωσε τη σελίδα.",
+    install: "Λήψη Offer Clipper",
+    googlePending: "Άνοιγμα Google Lens με την εικόνα σου…",
+    googleOpened:
+      "Η εικόνα παραδόθηκε στο Offer Clipper. Δες τα αποτελέσματα στη νέα καρτέλα.",
+    googleFailed:
+      "Η αυτόματη μεταφορά απέτυχε. Ανανέωσε τη σελίδα και την επέκταση ή χρησιμοποίησε τις μη αυτόματες επιλογές.",
+    manual: "Μη αυτόματη μεταφόρτωση",
+    manualGoogle: "Άνοιγμα Google Images",
+    copy: "Αντιγραφή επιλεγμένης εικόνας",
+    copied:
+      "Η εικόνα αντιγράφηκε. Επικόλλησέ την στο Google Images, αν υποστηρίζεται, ή ανέβασε το αρχείο.",
+    copyFailed: "Δεν έγινε αντιγραφή. Κατέβασε την εικόνα.",
+    paste: "Επικόλληση στιγμιότυπου",
+    pasteHelp: "Κάνε κλικ εδώ και πάτησε Ctrl+V ή Cmd+V",
+    pasteEmpty: "Δεν βρέθηκε εικόνα.",
   },
   sq: {
     title: "Kërko me imazh",
@@ -93,9 +148,27 @@ const translations: Record<string, Copy> = {
     shipping: "Transporti i panjohur",
     link: "Hap ofertën",
     download: "Shkarko imazhin",
-    google: "Hap Google Lens",
+
+    google: "Kërko me Google Lens",
     handoff:
-      "Për më shumë rezultate, shkarko imazhin dhe ngarkoje te kërkimi me imazhe në Google. Nuk dërgohet automatikisht.",
+      "Offer Clipper dërgon vetëm imazhin e zgjedhur te Google. Përdor imazhe me leje dhe pa të dhëna private. Herën e parë mund të kërkohet leje.",
+    bridgeMissing:
+      "Ngarkimi automatik kërkon Offer Clipper 1.7 ose më të ri në Chrome ose Edge. Instaloje ose përditësoje dhe rifresko faqen.",
+    install: "Shkarko Offer Clipper",
+    googlePending: "Po hapet Google Lens me imazhin tënd…",
+    googleOpened:
+      "Imazhi iu dorëzua Offer Clipper. Shiko rezultatet në skedën e re.",
+    googleFailed:
+      "Dërgimi automatik dështoi. Rifresko faqen dhe shtesën ose përdor opsionet manuale.",
+    manual: "Opsionet e ngarkimit manual",
+    manualGoogle: "Hap Google Images manualisht",
+    copy: "Kopjo imazhin e zgjedhur",
+    copied:
+      "Imazhi u kopjua. Ngjite te Google Images nëse mbështetet, ose ngarko skedarin.",
+    copyFailed: "Imazhi nuk u kopjua. Shkarkoje atë.",
+    paste: "Ngjit pamjen e ekranit",
+    pasteHelp: "Kliko këtu, pastaj Ctrl+V ose Cmd+V",
+    pasteEmpty: "Nuk u gjet asnjë imazh.",
   },
   ja: {
     title: "画像で検索",
@@ -115,9 +188,27 @@ const translations: Record<string, Copy> = {
     shipping: "送料不明",
     link: "商品ページを開く",
     download: "画像をダウンロード",
-    google: "Google Lensを開く",
+
+    google: "Google Lens で検索",
     handoff:
-      "ウェブ全体で検索する場合は画像をダウンロードし、Googleの画像検索からアップロードしてください。自動送信されません。",
+      "Offer Clipper は選択した画像だけを Google に送信します。許可された画像を使い、個人情報を取り除いてください。初回はサイトへのアクセス許可が必要になる場合があります。",
+    bridgeMissing:
+      "自動アップロードには Chrome または Edge の Offer Clipper 1.7 以降が必要です。インストールまたは更新してからページを再読み込みしてください。",
+    install: "Offer Clipper を入手",
+    googlePending: "画像を使って Google Lens を開いています…",
+    googleOpened:
+      "画像を Offer Clipper に渡しました。新しいタブで結果を確認してください。",
+    googleFailed:
+      "自動転送できませんでした。ページと拡張機能を再読み込みするか、手動で操作してください。",
+    manual: "手動アップロード",
+    manualGoogle: "Google 画像検索を手動で開く",
+    copy: "選択した画像をコピー",
+    copied:
+      "画像をコピーしました。対応している場合は Google 画像検索に貼り付けるか、ファイルをアップロードしてください。",
+    copyFailed: "画像をコピーできませんでした。ダウンロードしてください。",
+    paste: "スクリーンショットを貼り付け",
+    pasteHelp: "ここをクリックして Ctrl+V または Cmd+V",
+    pasteEmpty: "貼り付けた内容に画像がありません。",
   },
 };
 export function visualSearchCopy(locale: string) {
