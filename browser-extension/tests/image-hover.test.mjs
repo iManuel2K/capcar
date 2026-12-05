@@ -841,7 +841,9 @@ test("paused on-page videos stage pixels, never a video source URL", async () =>
   Object.defineProperty(h.movie, "paused", { value: false });
   h.listeners.play({ target: h.movie });
   h.hover();
-  expect(h.host.style.display).toBe("none");
+  expect(h.host.style.display).toBe("block");
+  expect(h.shadow.querySelector("button").textContent).toContain("Pause for Lens");
+  expect(h.shadow.querySelector(".menu").hidden).toBe(true);
   h.dom.window.close();
 });
 
@@ -872,5 +874,130 @@ test("wishlist intent opens a named local save without sending the image", async
   });
   expect(h.w.fetch).not.toHaveBeenCalled();
   expect(h.send).toHaveBeenCalledTimes(1);
+  h.dom.window.close();
+});
+
+test("YouTube-style sibling controls keep the badge anchored even without a video in the hit stack", async () => {
+  const h = hoverHarness({ video: true });
+  const player = h.doc.createElement("div");
+  player.className = "html5-video-player";
+  h.doc.body.append(player);
+  player.append(h.movie);
+  const overlay = h.doc.createElement("div");
+  overlay.className = "ytp-chrome-bottom";
+  player.append(overlay);
+  const control = h.doc.createElement("button");
+  control.textContent = "Play";
+  overlay.append(control);
+  h.doc.elementFromPoint = () => overlay;
+  h.doc.elementsFromPoint = () => [overlay, player];
+  const move = (target) => h.listeners.pointermove({
+    isTrusted: true, clientX: 300, clientY: 250,
+    composedPath: () => [target, overlay, player, h.doc.body],
+  });
+  move(overlay);
+  expect(h.host.style.display).toBe("block");
+  expect(h.host.style.left).toBe("458px");
+  move(control);
+  expect(h.host.style.display).toBe("block");
+  h.listeners.focusin({ target: control, composedPath: () => [control, overlay, player] });
+  expect(h.host.style.display).toBe("block");
+  h.open();
+  expect(h.shadow.querySelector(".menu").hidden).toBe(false);
+  move(control);
+  expect(h.shadow.querySelector(".menu").hidden).toBe(false);
+  expect(h.send).not.toHaveBeenCalled();
+  h.hover(h.doc.getElementById("elsewhere"));
+  expect(h.host.style.display).toBe("none");
+  h.dom.window.close();
+});
+
+test("the badge stays available during playback, but only a trusted click pauses the video and opens actions", async () => {
+  const h = hoverHarness({ video: true });
+  Object.defineProperty(h.movie, "paused", { value: false, configurable: true });
+  h.movie.pause = vi.fn(() => {
+    Object.defineProperty(h.movie, "paused", { value: true, configurable: true });
+    h.listeners.pause({ target: h.movie });
+  });
+  h.hover();
+  expect(h.host.style.display).toBe("block");
+  expect(h.shadow.querySelector("button").textContent).toContain("Pause for Lens");
+  expect(h.shadow.querySelector(".menu").hidden).toBe(true);
+  expect(h.movie.pause).not.toHaveBeenCalled();
+  h.shadow.querySelector("button").click();
+  expect(h.movie.pause).not.toHaveBeenCalled();
+  expect(h.send).not.toHaveBeenCalled();
+  h.open();
+  expect(h.movie.pause).toHaveBeenCalledTimes(1);
+  expect(h.shadow.querySelector("button").textContent).toContain("Lens this frame");
+  expect(h.shadow.querySelector(".menu").hidden).toBe(false);
+  expect(h.send).not.toHaveBeenCalled();
+  await h.click(2);
+  expect(h.send).toHaveBeenCalledExactlyOnceWith({
+    type: "image-hover-stage", intent: "ai", image,
+  });
+  h.dom.window.close();
+});
+
+test("video seek keeps badge available but disables actions until a decoded paused frame exists", () => {
+  const h = hoverHarness({ video: true });
+  h.hover();
+  h.open();
+  Object.defineProperty(h.movie, "seeking", { value: true, configurable: true });
+  h.listeners.seeking({ target: h.movie });
+  expect(h.host.style.display).toBe("block");
+  expect(h.shadow.querySelector("button").disabled).toBe(true);
+  expect(h.shadow.querySelector(".menu").hidden).toBe(true);
+  expect(h.shadow.querySelector("button").textContent).toContain("Wait for frame");
+  Object.defineProperty(h.movie, "seeking", { value: false, configurable: true });
+  h.listeners.seeked({ target: h.movie });
+  expect(h.shadow.querySelector("button").disabled).toBe(false);
+  expect(h.shadow.querySelector("button").textContent).toContain("Lens this frame");
+  expect(h.send).not.toHaveBeenCalled();
+  h.dom.window.close();
+});
+
+test("video avoids existing player buttons and preserves the normal image collision behavior", () => {
+  const h = hoverHarness({ video: true });
+  const player = h.doc.createElement("div");
+  player.className = "html5-video-player";
+  h.doc.body.append(player);
+  player.append(h.movie);
+  const control = h.doc.createElement("button");
+  player.append(control);
+  h.doc.elementFromPoint = (x, y) => x > 450 && y < 75 ? control : h.movie;
+  h.hover();
+  expect(h.host.style.display).toBe("block");
+  expect(h.host.style.left).toBe("18px");
+  expect(h.send).not.toHaveBeenCalled();
+  h.dom.window.close();
+});
+
+test("the overlay moves into fullscreen player and returns to the document on exit", () => {
+  const h = hoverHarness({ video: true });
+  const player = h.doc.createElement("div");
+  player.className = "html5-video-player";
+  h.doc.body.append(player);
+  player.append(h.movie);
+  h.hover();
+  Object.defineProperty(h.doc, "fullscreenElement", { value: player, configurable: true });
+  h.listeners.fullscreenchange();
+  expect(h.host.parentElement).toBe(player);
+  expect(h.host.style.display).toBe("block");
+  Object.defineProperty(h.doc, "fullscreenElement", { value: null, configurable: true });
+  h.listeners.fullscreenchange();
+  expect(h.host.parentElement).toBe(h.doc.body);
+  expect(h.host.style.display).toBe("block");
+  h.dom.window.close();
+});
+
+test("blocked video frame never falls back to the video source URL", async () => {
+  const h = hoverHarness({ video: true, tainted: true });
+  h.movie.src = "https://example.com/private-video.mp4";
+  h.hover();
+  await h.click(2);
+  expect(h.send).not.toHaveBeenCalled();
+  expect(h.shadow.querySelector("button").textContent).toContain("Capture instead");
+  expect(h.host.style.display).toBe("block");
   h.dom.window.close();
 });
