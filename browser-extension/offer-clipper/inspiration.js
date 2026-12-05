@@ -4,6 +4,7 @@
     if (!findings.length) return;
     const section = document.createElement("section");
     section.className = "lens-finding";
+    section.setAttribute("data-garage-feature", "");
     textNode(section, "Build from inspiration", "h3");
     textNode(
       section,

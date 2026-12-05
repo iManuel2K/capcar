@@ -16,9 +16,53 @@
         <img src="icons/icon-48.png" width="40" height="40" alt="" />
         <div>
           <h1>CapCar settings</h1>
-          <p>Offer Clipper &amp; Parts Lens</p>
+          <p>Offer Clipper &amp; Parts Lens · 3.0.2 preview</p>
         </div>
       </header>
+      <section class="card account-settings">
+        <h2>Account</h2>
+        <span id="account-badge" class="beta">Not connected</span>
+        <p id="account-status" role="status">
+          Connect once to save offers without leaving the listing.
+        </p>
+        <div id="connect-details">
+          <button id="pair-account" type="button">Connect with CapCar ↗</button>
+          <details>
+            <summary>Use a connection code instead</summary>
+            <p class="note">
+              Open CapCar, sign in and create a private connection code in Saved
+              Offers. Paste it below. Do not share the code.
+            </p>
+            <a
+              href="https://capcar.dev/marketplace?view=saved#clipper-account"
+              target="_blank"
+              rel="noopener noreferrer"
+              >Get connection code ↗</a
+            >
+            <label
+              >Connection code<input
+                id="token"
+                type="password"
+                autocomplete="off"
+                spellcheck="false"
+                placeholder="cc_…"
+                maxlength="46"
+            /></label>
+            <button id="connect" type="button" class="secondary">
+              Connect securely
+            </button>
+          </details>
+        </div>
+        <button id="disconnect" type="button" class="secondary" hidden>
+          Disconnect account
+        </button>
+      </section>
+      <section class="card">
+        <h2>Extension layout</h2>
+        <label class="choice"><input type="checkbox" id="show-garage" />
+          Show Garage tools in Shopping and Lens</label>
+        <p class="note">Off by default. Turn this on to choose a vehicle, check fitment and plan builds. Your garage stays in CapCar; this setting does not grant or revoke account access.</p>
+      </section>
       <section class="card">
         <h2>Search preferences</h2>
         <label class="choice"
@@ -104,6 +148,7 @@
         </button>
       </section>
       <p id="settings-status" role="status"></p>
+      <a href="https://capcar.dev/extensions/offer-clipper-privacy.html" target="_blank" rel="noopener noreferrer">Privacy notice ↗</a>
     </main>
   </body>
 </html>

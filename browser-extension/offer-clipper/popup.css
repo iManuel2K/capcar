@@ -692,3 +692,14 @@ body.lens-prefill #lens-capture-actions {
   border-radius: 4px;
   background: var(--primary);
 }
+
+/* Compact primary surface; settings and optional shopping tools remain discoverable. */
+.settings-link { display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-height: 44px; padding: 7px; border-radius: 8px; color: var(--muted-foreground); font-size: 12px; text-decoration: none; white-space: nowrap; }
+.settings-link:hover { background: var(--card); color: var(--foreground); }
+.account-settings { display: grid; gap: 8px; }
+.account-settings .connected { color: var(--success); }
+.garage-group { display: grid; gap: 8px; min-width: 0; }
+main > footer { border-top: 1px solid var(--border); padding-top: 6px; }
+
+.primary-capture { grid-template-columns: minmax(0, 1fr); }
+body.lens-prefill #lens-import #lens-capture-full { display: none; }

@@ -1,4 +1,4 @@
-# Offer Clipper shopping assistant — v2.0.1 release candidate
+# Offer Clipper shopping assistant — v2.0.2 release candidate
 
 ## Features
 
@@ -53,7 +53,7 @@ CapCar Offer Clipper helps automotive enthusiasts capture and save public offers
 
 ## Versions 2.1–3.0 developer preview (separate from 2.0 RC)
 
-2.0.1 is a video-hover hotfix for the 2.0 release candidate. The independent 3.0.1 developer preview is `public/extensions/capcar-offer-clipper-v3-preview.zip`. The preview backend is deployed; store submission and declaring the preview stable remain gated on installed-browser and authorized-provider tests.
+2.0.2 includes the video-hover hotfix and the simplified extension layout. The independent 3.0.2 developer preview is `public/extensions/capcar-offer-clipper-v3-preview.zip`. The preview backend is deployed; store submission and declaring the preview stable remain gated on installed-browser and authorized-provider tests.
 
 - 2.1 private research library: migration `20261205174002_clipper_private_research.sql`; new optional research_access credential scope. Existing credentials remain offer-only. Future history sync is explicit and credential-bound (50 per account, no prior-history import); wishlist copy is explicit (100); drafts capped at 20. No images retained. The website uses signed-in owner identity and extension uses scoped bearer credential. Read/write service-only rows through account-filtered API. Local settings remain local.
 - 2.2: direct specialist-shop links (DAPARTO and AUTODOC catalogs and domain-scoped searches, not live prices), exact listing/variant deduplication, filters, same-currency/condition known-subtotal comparison, explicit confirmed quantity field and per-piece cost, recorded history graph and optional target price. Existing authorized partner feed contract remains; no new retailer credentials are presumed.
@@ -61,3 +61,8 @@ CapCar Offer Clipper helps automotive enthusiasts capture and save public offers
 - 2.4: select start/end time and sample 2–4 moments, retaining the overall maximum of four still frames per AI request (existing cost/consent limits). Local seek timeout, cancellation, preview and timestamp citations; does not perform continuous motion recognition or access protected streams.
 - 3.0: image-menu Build from inspiration opens a selected-media workflow. After identifying parts and explicitly selecting garage vehicle, eligible visible parts, and stage, save a named draft. My research → Build drafts → Review → Confirm & create garage build. Atomic local build write routed through existing garage sync, idempotent import, planned items with unknown costs, no implicit fitment or purchase. Find alternatives links to marketplace; use Build Planner to select quotes and budgets. Website also accepts manually uploaded photo/video with the same draft workflow.
 - New permission scope requires reconnecting once after preview deployment. The extension currently points at capcar.dev; backend/migration must both be deployed for sync/catalog/drafts. Before release, run end-to-end pairing, consent, account switch, catalog feed fixtures, real retailer authorized staging, actual video file decode, narrow side panel and garage synchronization in Chrome/Edge.
+
+## Simplified layout (2.0.2 / 3.0.2)
+
+- Shopping and Lens are the two primary tabs. Secondary shopping tools and website Lens controls are collapsed. Account pairing, manual connection and revocation are in Extension settings. Saved offers and price tracking remain independently available.
+- Garage tools are hidden by default and enabled with the local **Show Garage tools** layout preference. Turning it off clears the selected vehicle/build from the visible workspace and keeps saved offers available. This does not grant or revoke Garage access or alter cloud data. Garage-specific Lens actions require the display preference and existing permission.

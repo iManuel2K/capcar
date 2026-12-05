@@ -274,3 +274,121 @@ el("wishlist-upload").addEventListener(
       await renderCloud();
     }),
 );
+
+// Account pairing is deliberately confined to the extension settings page.
+(() => {
+  const key = "capcarClipperToken";
+  let active = "";
+  let revision = 0;
+  const status = el("account-status");
+  const badge = el("account-badge");
+  function display(token, message) {
+    active = token;
+    badge.textContent = token ? "Connected" : "Not connected";
+    badge.classList.toggle("connected", Boolean(token));
+    el("connect-details").hidden = Boolean(token);
+    el("disconnect").hidden = !token;
+    status.textContent = message;
+  }
+  async function session(method, token) {
+    const response = await fetch("https://capcar.dev/api/clipper/session", {
+      method, credentials: "omit", redirect: "error", cache: "no-store",
+      headers: { Authorization: "Bearer " + token },
+      signal: AbortSignal.timeout(25000),
+    });
+    const body = await response.json();
+    if (!response.ok) {
+      const error = Error(body?.error || "CapCar service unavailable.");
+      error.status = response.status;
+      throw error;
+    }
+    return body;
+  }
+  async function clearToken(expected) {
+    const data = await store.get(key);
+    if (data[key] !== expected) return;
+    await store.remove(key);
+    await store.remove("clipperNotifySince");
+    await chrome.alarms?.clear("capcar-price-alerts");
+  }
+  async function refreshAccount() {
+    const currentRevision = ++revision;
+    try {
+      await store.setAccessLevel?.({ accessLevel: "TRUSTED_CONTEXTS" });
+      const data = await store.get(key);
+      if (currentRevision !== revision) return;
+      const token = typeof data[key] === "string" ? data[key] : "";
+      display(token, token ? "Checking connection…" : "Connect once to save offers directly to your private account.");
+      if (!token) return;
+      try {
+        const result = await session("GET", token);
+        if (currentRevision !== revision) return;
+        if (result.connected !== true) throw Error("Connection could not be verified.");
+        display(token, "Connected. Your saved offers are private.");
+      } catch (error) {
+        if (currentRevision !== revision) return;
+        if (error.status === 401) {
+          await clearToken(token);
+          display("", "Connection expired. Connect again.");
+        } else display(token, "Could not check your connection. Try again when online.");
+      }
+    } catch { status.textContent = "Account storage unavailable."; }
+  }
+  el("connect").addEventListener("click", async () => {
+    const candidate = el("token").value.trim();
+    if (!/^cc_[A-Za-z0-9_-]{43}$/.test(candidate)) {
+      status.textContent = "Enter the connection code from CapCar Saved Offers.";
+      return;
+    }
+    el("connect").disabled = true;
+    status.textContent = "Connecting…";
+    try {
+      const result = await session("GET", candidate);
+      if (result.connected !== true) throw Error("Connection could not be verified.");
+      await store.set({ [key]: candidate });
+      await store.remove("clipperNotifySince");
+      await chrome.alarms?.clear("capcar-price-alerts");
+      el("token").value = "";
+      display(candidate, "Connected. Return to the extension to start shopping.");
+    } catch (error) { status.textContent = error.message || "Could not connect."; }
+    finally { el("connect").disabled = false; }
+  });
+  el("pair-account").addEventListener("click", async () => {
+    try {
+      const result = await chrome.runtime.sendMessage({ type: "capcar-pair-start" });
+      if (!result?.ok) throw Error();
+      status.textContent = "Approve the connection in the CapCar tab, then return here.";
+    } catch { status.textContent = "Could not open CapCar. Try a connection code instead."; }
+  });
+  el("disconnect").addEventListener("click", async () => {
+    const candidate = active;
+    if (!candidate) return;
+    el("disconnect").disabled = true;
+    try {
+      try { await session("DELETE", candidate); }
+      catch (error) { if (error.status !== 401) throw error; }
+      await clearToken(candidate);
+      await refreshAccount();
+      if (!active) status.textContent = "Disconnected. Your saved account offers remain.";
+    } catch { status.textContent = "Could not revoke access. Try again or revoke in CapCar Saved Offers."; }
+    finally { el("disconnect").disabled = false; }
+  });
+  const preference = el("show-garage");
+  async function readPreference() {
+    const data = await store.get("capcarShowGarage");
+    preference.checked = data.capcarShowGarage === true;
+  }
+  preference.addEventListener("change", async () => {
+    try {
+      await store.set({ capcarShowGarage: preference.checked });
+      report("Layout preference saved.");
+    } catch { await readPreference(); report("Could not save layout preference."); }
+  });
+  chrome.storage.onChanged?.addListener((changes, area) => {
+    if (area !== "local") return;
+    if (changes[key]) void refreshAccount();
+    if (changes.capcarShowGarage) void readPreference();
+  });
+  void readPreference().catch(() => {});
+  void refreshAccount();
+})();

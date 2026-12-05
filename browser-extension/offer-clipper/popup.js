@@ -41,10 +41,6 @@ $("show-manual-search").addEventListener("click", () => {
   if (open) fields.title.focus?.();
 });
 function setAccount() {
-  $("account-badge").textContent = token ? "Connected" : "Connect";
-  $("account-badge").classList?.toggle("connected", Boolean(token));
-  $("connect-details").hidden = Boolean(token);
-  $("disconnect").hidden = !token;
   $("web-review").hidden = !token;
   review.textContent = token ? "Save listing" : "Review listing ↗";
   compare.textContent = token ? "Find similar" : "Find similar ↗";
@@ -133,67 +129,44 @@ async function api(path, method = "GET", body, credential = token) {
   }
   return result;
 }
+let garageVisible = false;
+function updateGarageDisplay(enabled) {
+  garageVisible = enabled === true;
+  for (const node of document.querySelectorAll?.("[data-garage-feature]") || [])
+    node.hidden = !garageVisible;
+  $("workspace-heading").textContent = garageVisible ? "Garage & tracking" : "Saved offers & tracking";
+  $("load-workspace").textContent = garageVisible ? "Load saved offers & garage" : "Load saved offers";
+  $("lens-quick-heading").textContent = garageVisible ? "Wishlist & fitment" : "Wishlist";
+  if (!garageVisible) {
+    $("garage-select").value = "";
+    $("build-select").value = "";
+    $("fitment-result").replaceChildren?.();
+    $("advice-result").replaceChildren?.();
+  }
+  window.dispatchEvent?.(new Event("clipper-garage-preference"));
+}
 async function initAccount() {
   try {
-    await chrome.storage.local.setAccessLevel?.({
-      accessLevel: "TRUSTED_CONTEXTS",
-    });
-    const stored = await chrome.storage.local.get(tokenKey);
-    if (typeof stored?.[tokenKey] !== "string") return;
-    token = stored[tokenKey];
+    await chrome.storage.local.setAccessLevel?.({ accessLevel: "TRUSTED_CONTEXTS" });
+    const stored = await chrome.storage.local.get([tokenKey, "capcarShowGarage"]);
+    updateGarageDisplay(stored.capcarShowGarage);
+    const next = typeof stored?.[tokenKey] === "string" ? stored[tokenKey] : "";
+    if (token && token !== next)
+      window.dispatchEvent?.(new Event("clipper-disconnected"));
+    token = next;
     setAccount();
-    await api("session");
-    $("account-status").textContent =
-      "Connected. Save directly to your private CapCar account.";
-  } catch {
-    $("account-status").textContent = token
-      ? "Connection could not be checked. Try again when online."
-      : "Connect your CapCar account to save directly.";
-  }
+    if (token) await api("session");
+  } catch { /* Existing connection can be retried in Settings. */ }
 }
-$("connect").addEventListener("click", async () => {
-  const candidate = $("token").value.trim();
-  if (!/^cc_[A-Za-z0-9_-]{43}$/.test(candidate)) {
-    $("account-status").textContent =
-      "Enter the connection code from CapCar Saved Offers.";
-    return;
-  }
-  $("connect").disabled = true;
-  $("account-status").textContent = "Connecting…";
-  try {
-    const session = await api("session", "GET", undefined, candidate);
-    if (session.connected !== true)
-      throw Error("Connection could not be verified.");
-    await chrome.storage.local.set({ [tokenKey]: candidate });
-    await chrome.storage.local.remove("clipperNotifySince");
-    await chrome.alarms?.clear("capcar-price-alerts");
-    token = candidate;
-    $("token").value = "";
-    setAccount();
-    $("account-status").textContent =
-      "Connected. Save directly to your private account.";
-  } catch (error) {
-    $("account-status").textContent = error.message || "Could not connect.";
-  } finally {
-    $("connect").disabled = false;
-  }
+chrome.storage.onChanged?.addListener((changes, area) => {
+  if (area !== "local") return;
+  if (changes[tokenKey]) void initAccount();
+  else if (changes.capcarShowGarage) updateGarageDisplay(changes.capcarShowGarage.newValue);
 });
-$("disconnect").addEventListener("click", async () => {
-  $("disconnect").disabled = true;
-  try {
-    await api("session", "DELETE");
-    await clearConnection();
-    $("account-status").textContent =
-      "Disconnected. Your saved account offers remain.";
-  } catch {
-    // A network failure must not pretend the server token was revoked.
-    $("account-status").textContent = token
-      ? "Could not revoke access. Try again or revoke it in CapCar Saved Offers."
-      : "Connection ended. Reconnect from CapCar if needed.";
-  } finally {
-    $("disconnect").disabled = false;
-  }
-});
+function openClipperSettings() {
+  if (chrome.runtime?.openOptionsPage) void chrome.runtime.openOptionsPage();
+  else if (chrome.runtime?.getURL) void chrome.tabs.create({ url: chrome.runtime.getURL("options.html") });
+}
 function setListingAvailable(available) {
   $("listing-empty").hidden = available;
   $("offer-form").hidden = !available;
@@ -707,7 +680,7 @@ compare.addEventListener("click", async (event = {}) => {
       "Searching connected retailers and your saved offers…";
     const result = await api("compare", "POST", {
       query,
-      ...($("garage-select").value
+      ...(garageVisible && $("garage-select").value
         ? { vehicleId: $("garage-select").value }
         : {}),
     });
@@ -734,7 +707,4 @@ $("side-panel").addEventListener("click", () => {
 });
 void init();
 
-document.addEventListener("clipper-open-account", () => {
-  const account = $("account-status")?.closest("details");
-  if (account && !token) account.open = true;
-});
+document.addEventListener("clipper-open-account", () => { if (!token) openClipperSettings(); });

@@ -1,0 +1,38 @@
+name: Offer Clipper simplified layout QA
+on:
+  push:
+    branches: [extension-simple-ui]
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Fetch both release source trees
+        run: |
+          git init
+          git remote add origin https://github.com/${GITHUB_REPOSITORY}.git
+          git fetch --depth=1 origin "${GITHUB_SHA}"
+          git checkout --detach FETCH_HEAD
+          git fetch --depth=1 origin extension-simple-v2
+          git worktree add --detach "$RUNNER_TEMP/clipper-v2" FETCH_HEAD
+      - name: Verify archive integrity and source parity
+        run: |
+          unzip -t public/extensions/capcar-offer-clipper.zip
+          unzip -t public/extensions/capcar-offer-clipper-v3-preview.zip
+          mkdir -p "$RUNNER_TEMP/package-v2" "$RUNNER_TEMP/package-v3"
+          unzip -q public/extensions/capcar-offer-clipper.zip -d "$RUNNER_TEMP/package-v2"
+          unzip -q public/extensions/capcar-offer-clipper-v3-preview.zip -d "$RUNNER_TEMP/package-v3"
+          diff -qr "$RUNNER_TEMP/package-v2" "$RUNNER_TEMP/clipper-v2/browser-extension/offer-clipper"
+          diff -qr "$RUNNER_TEMP/package-v3" browser-extension/offer-clipper
+          for f in "$RUNNER_TEMP"/package-v{2,3}/*.js; do node --check "$f"; done
+      - name: Install locked test dependencies
+        run: npx --yes pnpm@11.12.0 install --frozen-lockfile
+      - name: Test 3.0.2 preview
+        run: npx --yes pnpm@11.12.0 exec vitest run browser-extension/tests
+      - name: Test 2.0.2 RC
+        run: |
+          ln -s "$GITHUB_WORKSPACE/node_modules" "$RUNNER_TEMP/clipper-v2/node_modules"
+          cd "$RUNNER_TEMP/clipper-v2"
+          "$GITHUB_WORKSPACE/node_modules/.bin/vitest" run browser-extension/tests

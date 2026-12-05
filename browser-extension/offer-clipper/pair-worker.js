@@ -11,7 +11,7 @@ function pairTrustedExtensionPage(sender) {
       url.origin === new URL(chrome.runtime.getURL("/")).origin &&
       url.protocol === new URL(chrome.runtime.getURL("/")).protocol &&
       url.hostname === chrome.runtime.id &&
-      ["/popup.html", "/panel.html"].includes(url.pathname) &&
+      ["/popup.html", "/panel.html", "/options.html"].includes(url.pathname) &&
       !sender.tab?.incognito
     );
   } catch {

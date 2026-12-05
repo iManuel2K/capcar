@@ -28,7 +28,7 @@
           <h1>CapCar</h1>
           <span class="header-caption">Offer Clipper</span>
         </div>
-        <span class="version">v3.0.0</span>
+        <a class="settings-link" href="options.html" target="_blank" rel="noopener" aria-label="Extension settings" title="Extension settings"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"/><path d="m19.4 15 .1 2.3-2.2 2.2-2.3-.1-1.3 1-3.4 0-1.3-1-2.3.1-2.2-2.2.1-2.3-1-1.3v-3.4l1-1.3-.1-2.3 2.2-2.2 2.3.1 1.3-1h3.4l1.3 1 2.3-.1 2.2 2.2-.1 2.3 1 1.3v3.4Z"/></svg><span>Settings</span></a>
       </header>
       <nav class="tool-tabs" aria-label="Clipper tools">
         <button
@@ -37,7 +37,7 @@
           aria-pressed="true"
           aria-controls="listing-view"
         >
-          Listing
+          Shopping
         </button>
         <button
           id="view-lens"
@@ -49,38 +49,6 @@
           Lens
         </button>
       </nav>
-      <div id="hover-settings" class="hover-settings" hidden>
-        <button
-          id="hover-toggle"
-          type="button"
-          class="secondary"
-          aria-pressed="false"
-          disabled
-        >
-          Show Lens on images
-        </button>
-        <p
-          id="hover-site-status"
-          class="note"
-          role="status"
-          aria-live="polite"
-        ></p>
-        <button
-          id="hover-global-toggle"
-          type="button"
-          class="quiet"
-          aria-pressed="false"
-          disabled
-        >
-          Enable Lens on all websites
-        </button>
-        <p
-          id="hover-global-status"
-          class="note"
-          role="status"
-          aria-live="polite"
-        ></p>
-      </div>
       <div id="listing-view">
         <section class="listing">
           <div class="listing-top">
@@ -173,13 +141,12 @@
             </details>
           </form>
         </section>
-        <div class="shopping-panel">
+        <details class="compact-details shopping-panel">
+          <summary>More shopping tools</summary>
           <div id="retailer-links" class="clipper-shortcuts"></div>
           <p id="retailer-note" class="note" hidden>
             Open a retailer search. Prices and stock aren't verified by CapCar.
           </p>
-          <details class="compact-details">
-            <summary>Compare or save multiple offers</summary>
             <button type="button" class="secondary" id="pin-listing">
               Compare current listing
             </button>
@@ -195,8 +162,7 @@
               Save selected offers
             </button>
             <p id="bulk-status" role="status"></p>
-          </details>
-        </div>
+        </details>
         <section
           id="comparison-results"
           class="comparison"
@@ -209,7 +175,7 @@
             <h3>Side-by-side comparison</h3>
             <div id="compare-selected" class="clipper-compare-grid"></div>
           </div>
-          <div class="shopping-panel">
+          <details class="compact-details shopping-panel"><summary>Filter results</summary>
             <label
               >Retailer<select id="deal-retailer">
                 <option value="">All retailers</option>
@@ -230,7 +196,7 @@
               Results may have different quantities, condition and fitment.
               Confirm exact part number and charges.
             </p>
-          </div>
+          </details>
           <div id="deal-summary" role="status"></div>
           <div id="matches"></div>
           <a
@@ -244,30 +210,6 @@
       </div>
       <section id="lens-view" hidden>
         <h2 id="lens-heading">Capture a car part</h2>
-        <details id="lens-quick" class="compact-details">
-          <summary>Wishlist &amp; fitment</summary>
-          <form id="wishlist-form">
-            <label
-              >Part name
-              <input
-                id="wishlist-title"
-                maxlength="100"
-                required
-                placeholder="e.g. BMW Style 193 wheel"
-            /></label>
-            <button type="submit" class="secondary">
-              Save on this browser
-            </button>
-            <label class="choice"
-              ><input type="checkbox" id="wishlist-cloud" /> Also save to my
-              private CapCar wishlist</label
-            >
-            <p id="wishlist-status" role="status"></p>
-          </form>
-          <button id="lens-fitment" type="button" class="secondary">
-            Check fitment for my car
-          </button>
-        </details>
         <p class="note" id="lens-intro">
           Capture the visible tab or a full website (up to 24 screens).
         </p>
@@ -277,11 +219,8 @@
             Load selected image
           </button>
         </div>
-        <div class="capture-actions" id="lens-capture-actions">
+        <div class="capture-actions primary-capture" id="lens-capture-actions">
           <button id="lens-capture-tab" type="button">Select area</button>
-          <button id="lens-capture-full" type="button" class="secondary">
-            Full page
-          </button>
         </div>
         <button id="lens-more-region" type="button" class="quiet" hidden>
           Select another area from capture
@@ -291,7 +230,8 @@
           Cancel capture
         </button>
         <details id="lens-import" class="compact-details">
-          <summary>Upload or paste</summary>
+          <summary>Other capture methods</summary>
+          <button id="lens-capture-full" type="button" class="secondary">Capture full page</button>
           <label
             >Paste screenshot<textarea
               id="lens-paste"
@@ -505,8 +445,8 @@
               maxlength="100"
               placeholder="BMW 318i E90 2011"
           /></label>
-          <p class="note">
-            If a garage car is selected in your workspace, it is used instead.
+          <p class="note" data-garage-feature hidden>
+            A selected garage vehicle is used instead.
           </p>
           <label class="check"
             ><input id="lens-consent" type="checkbox" />I have permission to
@@ -516,6 +456,64 @@
           <button type="button" id="lens-scan" disabled>Identify parts</button>
         </div>
         <div id="lens-results"></div>
+        <details id="lens-quick" class="compact-details">
+          <summary id="lens-quick-heading">Wishlist</summary>
+          <form id="wishlist-form">
+            <label
+              >Part name
+              <input
+                id="wishlist-title"
+                maxlength="100"
+                required
+                placeholder="e.g. BMW Style 193 wheel"
+            /></label>
+            <button type="submit" class="secondary">
+              Save on this browser
+            </button>
+            <label class="choice"
+              ><input type="checkbox" id="wishlist-cloud" /> Also save to my
+              private CapCar wishlist</label
+            >
+            <p id="wishlist-status" role="status"></p>
+          </form>
+          <button id="lens-fitment" data-garage-feature hidden type="button" class="secondary">
+            Check fitment for my car
+          </button>
+        </details>
+        <details class="compact-details"><summary>Website Lens settings</summary>
+      <div id="hover-settings" class="hover-settings" hidden>
+        <button
+          id="hover-toggle"
+          type="button"
+          class="secondary"
+          aria-pressed="false"
+          disabled
+        >
+          Show Lens on images
+        </button>
+        <p
+          id="hover-site-status"
+          class="note"
+          role="status"
+          aria-live="polite"
+        ></p>
+        <button
+          id="hover-global-toggle"
+          type="button"
+          class="quiet"
+          aria-pressed="false"
+          disabled
+        >
+          Enable Lens on all websites
+        </button>
+        <p
+          id="hover-global-status"
+          class="note"
+          role="status"
+          aria-live="polite"
+        ></p>
+      </div>
+        </details>
         <a
           href="https://capcar.dev/marketplace?view=lens"
           target="_blank"
@@ -523,54 +521,14 @@
           >Open on CapCar ↗</a
         >
       </section>
-      <details class="account">
-        <summary class="account-heading">
-          <span class="eyebrow">Account</span
-          ><span id="account-badge" class="beta">Connect</span>
-        </summary>
-        <p id="account-status" role="status">
-          Connect once to save offers without leaving the listing.
-        </p>
-        <div id="connect-details">
-          <button id="pair-account" type="button">Connect with CapCar ↗</button>
-          <details>
-            <summary>Use a connection code instead</summary>
-            <p class="note">
-              Open CapCar, sign in and create a private connection code in Saved
-              Offers. Paste it below. Do not share the code.
-            </p>
-            <a
-              href="https://capcar.dev/marketplace?view=saved#clipper-account"
-              target="_blank"
-              rel="noopener noreferrer"
-              >Get connection code ↗</a
-            >
-            <label
-              >Connection code<input
-                id="token"
-                type="password"
-                autocomplete="off"
-                spellcheck="false"
-                placeholder="cc_…"
-                maxlength="46"
-            /></label>
-            <button id="connect" type="button" class="secondary">
-              Connect securely
-            </button>
-          </details>
-        </div>
-        <button id="disconnect" type="button" class="secondary" hidden>
-          Disconnect account
-        </button>
-      </details>
       <details id="workspace-tools" class="assistant-tools" hidden>
-        <summary><strong>Garage &amp; tracking</strong></summary>
+        <summary><strong id="workspace-heading">Saved offers &amp; tracking</strong></summary>
         <button id="load-workspace" class="secondary" type="button">
-          Load saved offers &amp; garage
+          Load saved offers
         </button>
         <p id="workspace-status" role="status"></p>
         <div id="workspace-content" hidden>
-          <label
+          <div class="garage-group" data-garage-feature hidden><label
             >Selected garage vehicle<select id="garage-select">
               <option value="">No vehicle selected</option>
             </select></label
@@ -578,7 +536,7 @@
           <p id="garage-note" class="note">
             Optional garage access must be granted when creating the connection
             code.
-          </p>
+          </p></div>
           <label
             >Saved offer<select id="saved-select">
               <option value="">Select saved offer</option>
@@ -614,10 +572,10 @@
               maxlength="80"
               placeholder="Enter if known"
           /></label>
-          <button id="fitment-check" type="button" class="secondary">
+          <button id="fitment-check" data-garage-feature hidden type="button" class="secondary">
             Check vehicle fitment
           </button>
-          <div id="fitment-result" role="status"></div>
+          <div id="fitment-result" data-garage-feature hidden role="status"></div>
           <details class="compact-details">
             <summary>Part number &amp; OEM references</summary>
             <label
@@ -632,7 +590,7 @@
               exact catalog reference is not vehicle-fitment approval.
             </p>
           </details>
-          <label
+          <div class="garage-group" data-garage-feature hidden><label
             >Planned build item<select id="build-select">
               <option value="">Select planned item</option>
             </select></label
@@ -643,11 +601,11 @@
           <p class="note">
             Confirm the queued quote in CapCar Saved Offers to avoid overwriting
             unsynced garage changes.
-          </p>
+          </p></div>
           <button id="rule-review" type="button" class="secondary">
             Free buying checklist
           </button>
-          <button id="ai-review" type="button" class="secondary">
+          <button id="ai-review" data-garage-feature hidden type="button" class="secondary">
             Review with connected AI (uses provider credits)
           </button>
           <div id="advice-result" role="status"></div>
@@ -665,15 +623,6 @@
         <button id="side-panel" type="button" class="quiet">
           Side panel ↗
         </button>
-        <a
-          href="https://capcar.dev/extensions/offer-clipper-privacy.html"
-          target="_blank"
-          rel="noopener noreferrer"
-          >Privacy</a
-        >
-        <a href="options.html" target="_blank" rel="noopener"
-          >Extension settings ↗</a
-        >
       </footer>
     </main>
   </body>

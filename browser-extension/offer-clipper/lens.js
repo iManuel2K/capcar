@@ -1,4 +1,4 @@
-/* global capcarVideoMoments, capcarSeekVideo, $, api, token, workspace, vehicle, textNode, amountPreview, compare, captureLensScreenshot, lensCropRect, appendResult, showClipperView, hoverPublicImageUrl, hoverOrigin, hoverValidJpeg, hoverEncodeImage */
+/* global garageVisible, capcarVideoMoments, capcarSeekVideo, $, api, token, workspace, vehicle, textNode, amountPreview, compare, captureLensScreenshot, lensCropRect, appendResult, showClipperView, hoverPublicImageUrl, hoverOrigin, hoverValidJpeg, hoverEncodeImage */
 (() => {
   const frames = [];
   const video = $("lens-video");
@@ -870,7 +870,7 @@
           output,
           "No identifiable automotive part found. Try a closer image.",
         );
-      window.capcarInspiration?.render(
+      if (garageVisible) window.capcarInspiration?.render(
         output,
         review.findings,
         selectedVehicle,
