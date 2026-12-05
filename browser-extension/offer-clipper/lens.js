@@ -1,4 +1,4 @@
-/* global $, api, token, workspace, vehicle, textNode, amountPreview, compare, captureLensScreenshot, lensCropRect, appendResult */
+/* global $, api, token, workspace, vehicle, textNode, amountPreview, compare, captureLensScreenshot, lensCropRect, appendResult, showClipperView, hoverPublicImageUrl, hoverOrigin, hoverValidJpeg, hoverEncodeImage */
 (() => {
   const frames = [];
   const video = $("lens-video");
@@ -708,5 +708,174 @@
       }
     }
   });
+  // A private Lens tab can be opened from the on-image badge or browser
+  // context menu. The selected image is consumed from a one-use worker token.
+  // No external search runs until the user presses its existing consent/action.
+  function addHoveredImage(image) {
+    if (!hoverValidJpeg(image) || frames.length >= 4)
+      throw Error("Could not prepare the selected image.");
+    frames.push({ image });
+    invalidate();
+    update();
+    $("lens-visual-frame").value = String(frames.length - 1);
+    refreshVisualSearch();
+    $("lens-visual").open = true;
+    tell(
+      "Image ready. Choose Google Lens, eBay image search or Identify parts.",
+    );
+  }
+  async function boundedImageBlob(response) {
+    const mime = (response.headers.get("content-type") || "")
+      .split(";")[0]
+      .trim()
+      .toLowerCase();
+    const max = 20 * 1024 * 1024;
+    if (
+      !response.ok ||
+      ![
+        "image/jpeg",
+        "image/png",
+        "image/webp",
+        "image/avif",
+        "image/gif",
+        "image/bmp",
+      ].includes(mime) ||
+      Number(response.headers.get("content-length") || 0) > max ||
+      !response.body
+    )
+      throw Error("Image host did not return a supported photo.");
+    const reader = response.body.getReader(),
+      chunks = [];
+    let received = 0;
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        received += value.byteLength;
+        if (received > max) {
+          await reader.cancel();
+          throw Error("Photo is larger than 20 MB.");
+        }
+        chunks.push(value);
+      }
+    } finally {
+      reader.releaseLock();
+    }
+    if (!received) throw Error("Empty image.");
+    return new Blob(chunks, { type: mime });
+  }
+  async function initializeHoveredPhoto() {
+    if (
+      location.protocol !== "chrome-extension:" ||
+      location.pathname !== "/panel.html"
+    )
+      return;
+    const nonce = new URLSearchParams(location.hash.slice(1)).get("hover");
+    if (!nonce) return;
+    document.body.classList.add("lens-prefill");
+    showClipperView("lens");
+    $("lens-heading").textContent = "Search this image";
+    $("lens-intro").textContent =
+      "Review the selected photo before choosing a search. Nothing is sent to a search provider automatically.";
+    const fallback = (message) => {
+      tell(
+        message +
+          " Open Upload or paste to use a permitted screenshot instead.",
+      );
+      $("lens-import").open = true;
+    };
+    tell("Preparing your selected photo…");
+    try {
+      const result = await chrome.runtime.sendMessage({
+        type: "image-hover-take",
+        nonce,
+      });
+      if (result?.status !== "ready") {
+        fallback("The image handoff expired.");
+        return;
+      }
+      if (result.image) {
+        addHoveredImage(result.image);
+        return;
+      }
+      const url = hoverPublicImageUrl(result.url),
+        origin = url && hoverOrigin(url);
+      if (!url || !origin) {
+        fallback("This image source is not supported.");
+        return;
+      }
+      const host = new URL(url).hostname;
+      const button = $("hover-load-remote"),
+        remote = $("hover-remote");
+      let fetching = false;
+      const load = async () => {
+        if (fetching) return;
+        fetching = true;
+        preparing = true;
+        button.disabled = true;
+        update();
+        const epoch = generation;
+        tell("Loading the selected photo from " + host + "…");
+        let objectUrl;
+        try {
+          // Host permission is checked here too, not merely assumed from
+          // a click. No login cookies, referrer, redirect or CapCar-server fetch.
+          if (!(await chrome.permissions.contains({ origins: [origin] })))
+            throw Error("Image source access unavailable.");
+          const response = await fetch(url, {
+            credentials: "omit",
+            redirect: "error",
+            cache: "no-store",
+            referrerPolicy: "no-referrer",
+            signal: AbortSignal.timeout(12000),
+          });
+          const photo = await boundedImageBlob(response);
+          objectUrl = URL.createObjectURL(photo);
+          const img = await decode(objectUrl);
+          if (epoch !== generation) return;
+          addHoveredImage(hoverEncodeImage(img));
+          remote.hidden = true;
+        } catch {
+          if (epoch === generation)
+            fallback(
+              "This image host blocked loading or returned an unsupported photo.",
+            );
+        } finally {
+          if (objectUrl) URL.revokeObjectURL(objectUrl);
+          fetching = false;
+          button.disabled = false;
+          if (epoch === generation) {
+            preparing = false;
+            update();
+          }
+        }
+      };
+      remote.hidden = false;
+      $("hover-remote-note").textContent =
+        "This photo is hosted on " +
+        host +
+        ". Allow access to that exact image host to load it locally. The optional grant remains until revoked in browser settings.";
+      button.textContent = "Load photo from " + host;
+      button.addEventListener("click", async () => {
+        if (fetching) return;
+        try {
+          // Direct click only; optional host scope is the displayed origin.
+          const allowed = await chrome.permissions.request({
+            origins: [origin],
+          });
+          if (allowed) await load();
+          else fallback("Image host permission declined.");
+        } catch {
+          fallback("Could not request image host permission.");
+        }
+      });
+      if (await chrome.permissions.contains({ origins: [origin] }))
+        await load();
+      else tell("Image host permission needed before the photo can be loaded.");
+    } catch {
+      fallback("Could not open the selected photo.");
+    }
+  }
   update();
+  void initializeHoveredPhoto();
 })();

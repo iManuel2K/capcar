@@ -593,3 +593,21 @@ footer button {
 input[aria-invalid="true"] {
   border-color: #f3a7a1;
 }
+
+.hover-settings {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+#hover-remote {
+  display: grid;
+  gap: 8px;
+}
+body.lens-prefill main {
+  max-width: 620px;
+  margin: 20px auto;
+  padding: 16px;
+}
+body.lens-prefill #lens-capture-actions {
+  display: none;
+}
