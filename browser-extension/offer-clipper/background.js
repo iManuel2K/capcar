@@ -5,6 +5,10 @@ importScripts(
   "image-hover-worker.js",
   "pair-worker.js",
 );
+// Keep private credentials and browser preferences out of content-script storage access.
+try {
+  void chrome.storage.local.setAccessLevel?.({ accessLevel: "TRUSTED_CONTEXTS" }).catch(() => {});
+} catch { /* older browser; pairing also enforces trusted access */ }
 // Optional account alert polling; never reads tabs or marketplace pages.
 const NAME = "capcar-price-alerts";
 chrome.alarms.onAlarm.addListener(async (alarm) => {

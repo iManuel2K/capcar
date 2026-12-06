@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "CapCar Offer Clipper",
   "description": "Capture, compare and save automotive offers, and identify parts from selected images with your connected AI.",
-  "version": "2.0.2",
+  "version": "2.0.3",
   "permissions": [
     "activeTab",
     "scripting",
@@ -34,7 +34,7 @@
   "background": {
     "service_worker": "background.js"
   },
-  "version_name": "2.0.2 release candidate",
+  "version_name": "2.0.3 release candidate",
   "optional_host_permissions": ["https://*/*"],
   "content_scripts": [
     {

@@ -1,4 +1,4 @@
-/* global garageVisible, $, api, token, workspace, vehicle, textNode, amountPreview, compare, captureLensScreenshot, lensCropRect, appendResult, showClipperView, hoverPublicImageUrl, hoverOrigin, hoverValidJpeg, hoverEncodeImage */
+/* global clipperFeedback, clipperBusy, garageVisible, $, api, token, workspace, vehicle, textNode, amountPreview, compare, captureLensScreenshot, lensCropRect, appendResult, showClipperView, hoverPublicImageUrl, hoverOrigin, hoverValidJpeg, hoverEncodeImage */
 (() => {
   const frames = [];
   const video = $("lens-video");
@@ -32,10 +32,11 @@
     "lens-visual-frame",
     "lens-visual-consent",
   ];
-  const tell = (message) => {
-    status.textContent = message;
-  };
+  const tell = (message, state = "info") => clipperFeedback(status, message, state);
   function update() {
+    clipperBusy($("lens-scan"), scanning, scanning ? "Identifying parts…" : "Identify parts");
+    clipperBusy($("lens-capture-tab"), capturing, capturing ? "Capturing…" : "Select area");
+    clipperBusy($("lens-capture-full"), capturing, capturing ? "Capturing…" : "Capture full page");
     $("lens-count").textContent = frames.length + " / 4 images";
     $("lens-scan-tools").hidden = frames.length === 0;
     $("lens-cancel").hidden = !capturing;
@@ -100,6 +101,9 @@
     });
   }
   function refreshVisualSearch() {
+    clipperBusy($("lens-google"), googleBusy, googleBusy ? "Opening Google Lens…" : "Search with Google Lens ↗");
+    clipperBusy($("lens-crop-google"), googleBusy, googleBusy ? "Opening Google Lens…" : "Search with Google Lens ↗");
+    clipperBusy($("lens-visual-run"), visualBusy, visualBusy ? "Finding matches…" : "Search eBay by image");
     const select = $("lens-visual-frame");
     const index = Math.min(
       Math.max(0, Number(select.value) || 0),
@@ -150,17 +154,16 @@
     if (!image || scanning || visualBusy || preparing || googleBusy) return;
     googleBusy = true;
     refreshVisualSearch();
-    $(statusId).textContent = "Opening Google Lens with your image…";
+    clipperFeedback($(statusId), "Opening Google Lens with your image…", "loading");
     try {
       const result = await chrome.runtime.sendMessage({
         type: "google-lens-stage",
         image,
       });
       if (result?.status !== "opened") throw Error("Handoff unavailable");
-      $(statusId).textContent = "Google Lens handoff opened.";
+      clipperFeedback($(statusId), "Google Lens handoff opened.", "success");
     } catch {
-      $(statusId).textContent =
-        "Could not open Google Lens. Reload the extension and try again.";
+      clipperFeedback($(statusId), "Could not open Google Lens. Reload the extension and try again.", "error");
     } finally {
       googleBusy = false;
       refreshVisualSearch();
@@ -190,8 +193,7 @@
     )
       return;
     if (!token) {
-      $("lens-visual-status").textContent =
-        "Connect your CapCar account first.";
+      clipperFeedback($("lens-visual-status"), "Connect your CapCar account in Settings first. Google Lens is available without an account.", "error");
       return;
     }
     const credential = token,
@@ -199,7 +201,7 @@
     visualBusy = true;
     resetVisualSearch();
     update();
-    $("lens-visual-status").textContent = "Finding visual matches on eBay…";
+    clipperFeedback($("lens-visual-status"), "Finding visual matches on eBay…", "loading");
     try {
       void window.capcarShopping?.remember("eBay image search");
       const result = await api("visual-search", "POST", {
@@ -210,13 +212,12 @@
       const matches = $("lens-visual-results");
       for (const item of (result.items || []).slice(0, 12))
         appendResult(matches, item, "Visual match", result.checkedAt);
-      $("lens-visual-status").textContent = (result.items || []).length
+      clipperFeedback($("lens-visual-status"), (result.items || []).length
         ? "Visual matches only. Exact identity and fitment are not verified."
-        : "No visual matches found. Try a closer crop or Google Lens.";
+        : "No visual matches found. Try a closer crop or Google Lens.", (result.items || []).length ? "success" : "info");
     } catch (error) {
       if (token === credential && epoch === generation)
-        $("lens-visual-status").textContent =
-          error.message || "Visual search unavailable. Try Google Lens.";
+        clipperFeedback($("lens-visual-status"), error.message || "Visual search unavailable. Try Google Lens.", "error");
     } finally {
       if (token === credential && epoch === generation) {
         visualBusy = false;
@@ -404,6 +405,7 @@
       mode === "full"
         ? "Preparing full-page capture. Keep this panel open; the page may scroll."
         : "Capturing the visible page…",
+      "loading",
     );
     try {
       const source = await captureLensScreenshot(mode, {
@@ -424,6 +426,7 @@
         mode === "full"
           ? "Full page captured. You can crop a closer section for more detail. Sticky or animated content may repeat."
           : "Search Google Lens now, or crop a closer region first.",
+        "success",
       );
     } catch (e) {
       if (epoch === generation) {
@@ -432,6 +435,7 @@
           cancelCapture
             ? "Capture cancelled."
             : e.message || "Unable to capture this tab.",
+          cancelCapture ? "info" : "error",
         );
       }
     } finally {
@@ -449,7 +453,7 @@
     if (!capturing) return;
     cancelCapture = true;
     update();
-    tell("Cancelling capture…");
+    tell("Cancelling capture…", "loading");
   }
   $("lens-cancel").addEventListener("click", requestCancel);
   window.addEventListener("clipper-listing-view", requestCancel);
@@ -522,7 +526,7 @@
           "Choose JPEG, PNG, WebP (≤20 MB) or MP4, WebM, MOV (≤150 MB). Maximum four images.",
         );
     } catch (e) {
-      if (epoch === generation) tell(e.message);
+      if (epoch === generation) tell(e.message || "Unable to prepare this file.", "error");
     } finally {
       if (epoch === generation) {
         preparing = false;
@@ -617,7 +621,7 @@
   $("lens-scan").addEventListener("click", async () => {
     if (scanning || visualBusy || !consent.checked || !frames.length) return;
     if (!token) {
-      tell("Connect your CapCar account first.");
+      tell("Connect your CapCar account in Settings first. Google Lens is available without an account.", "error");
       return;
     }
     const credential = token,
@@ -631,7 +635,7 @@
     scanning = true;
     update();
     $("lens-results").replaceChildren();
-    tell("Scanning selected images with your connected AI…");
+    tell("Scanning selected images with your connected AI…", "loading");
     try {
       const { review, provider } = await api("parts-lens", "POST", {
         consent: true,
@@ -767,10 +771,10 @@
         );
       textNode(output, "Limitations", "h3");
       review.limitations.forEach((l) => textNode(output, "• " + l));
-      tell("Scan complete. Compare offers or open Parts Lens in CapCar.");
+      tell("Scan complete. Compare offers or open Parts Lens in CapCar.", "success");
     } catch (e) {
       if (token === credential)
-        tell(e.message || "Scan unavailable. No result substituted.");
+        tell(e.message || "Scan unavailable. No result substituted.", "error");
     } finally {
       if (token === credential) {
         scanning = false;
@@ -858,7 +862,7 @@
       );
       $("lens-import").open = true;
     };
-    tell("Preparing your selected photo…");
+    tell("Preparing your selected photo…", "loading");
     try {
       const result = await chrome.runtime.sendMessage({
         type: "image-hover-take",

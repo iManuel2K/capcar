@@ -148,26 +148,32 @@ void render();
   let revision = 0;
   const status = el("account-status");
   const badge = el("account-badge");
-  function display(token, message) {
+  function accountFeedback(message, state = "info") {
+    status.textContent = message;
+    status.setAttribute("data-feedback", state);
+  }
+  function display(token, message, state = "info") {
     active = token;
-    badge.textContent = token ? "Connected" : "Not connected";
+    badge.textContent = token ? (state === "loading" ? "Checking…" : state === "error" ? "Unverified" : "Connected") : "Not connected";
     badge.classList.toggle("connected", Boolean(token));
     el("connect-details").hidden = Boolean(token);
     el("disconnect").hidden = !token;
-    status.textContent = message;
+    accountFeedback(message, state);
   }
   async function session(method, token) {
-    const response = await fetch("https://capcar.dev/api/clipper/session", {
+    let response;
+    try { response = await fetch("https://capcar.dev/api/clipper/session", {
       method, credentials: "omit", redirect: "error", cache: "no-store",
       headers: { Authorization: "Bearer " + token },
       signal: AbortSignal.timeout(25000),
-    });
-    const body = await response.json();
+    }); } catch { throw Error("Could not reach CapCar. Check your connection and try again."); }
+    const body = await response.json().catch(() => null);
     if (!response.ok) {
       const error = Error(body?.error || "CapCar service unavailable.");
       error.status = response.status;
       throw error;
     }
+    if (!body || typeof body !== "object") throw Error("CapCar returned an unexpected response. Try again.");
     return body;
   }
   async function clearToken(expected) {
@@ -184,19 +190,19 @@ void render();
       const data = await store.get(key);
       if (currentRevision !== revision) return;
       const token = typeof data[key] === "string" ? data[key] : "";
-      display(token, token ? "Checking connection…" : "Connect once to save offers directly to your private account.");
+      display(token, token ? "Checking connection…" : "Connect once to save offers directly to your private account.", token ? "loading" : "info");
       if (!token) return;
       try {
         const result = await session("GET", token);
         if (currentRevision !== revision) return;
         if (result.connected !== true) throw Error("Connection could not be verified.");
-        display(token, "Connected. Your saved offers are private.");
+        display(token, "Connected. Your saved offers are private.", "success");
       } catch (error) {
         if (currentRevision !== revision) return;
         if (error.status === 401) {
           await clearToken(token);
-          display("", "Connection expired. Connect again.");
-        } else display(token, "Could not check your connection. Try again when online.");
+          display("", "Connection expired. Connect again.", "error");
+        } else display(token, "Could not check your connection. Try again when online.", "error");
       }
     } catch { status.textContent = "Account storage unavailable."; }
   }
@@ -207,7 +213,8 @@ void render();
       return;
     }
     el("connect").disabled = true;
-    status.textContent = "Connecting…";
+    accountFeedback("Connecting…", "loading");
+    el("connect").setAttribute("aria-busy", "true");
     try {
       const result = await session("GET", candidate);
       if (result.connected !== true) throw Error("Connection could not be verified.");
@@ -215,9 +222,9 @@ void render();
       await store.remove("clipperNotifySince");
       await chrome.alarms?.clear("capcar-price-alerts");
       el("token").value = "";
-      display(candidate, "Connected. Return to the extension to start shopping.");
-    } catch (error) { status.textContent = error.message || "Could not connect."; }
-    finally { el("connect").disabled = false; }
+      display(candidate, "Connected. Return to the extension to start shopping.", "success");
+    } catch (error) { accountFeedback(error.message || "Could not connect.", "error"); }
+    finally { el("connect").disabled = false; el("connect").setAttribute("aria-busy", "false"); }
   });
   el("pair-account").addEventListener("click", async () => {
     try {
@@ -230,14 +237,16 @@ void render();
     const candidate = active;
     if (!candidate) return;
     el("disconnect").disabled = true;
+    el("disconnect").setAttribute("aria-busy", "true");
+    accountFeedback("Disconnecting…", "loading");
     try {
       try { await session("DELETE", candidate); }
       catch (error) { if (error.status !== 401) throw error; }
       await clearToken(candidate);
       await refreshAccount();
-      if (!active) status.textContent = "Disconnected. Your saved account offers remain.";
-    } catch { status.textContent = "Could not revoke access. Try again or revoke in CapCar Saved Offers."; }
-    finally { el("disconnect").disabled = false; }
+      if (!active) accountFeedback("Disconnected. Your saved account offers remain.", "success");
+    } catch { accountFeedback("Could not revoke access. Try again or revoke in CapCar Saved Offers.", "error"); }
+    finally { el("disconnect").disabled = false; el("disconnect").setAttribute("aria-busy", "false"); }
   });
   const preference = el("show-garage");
   async function readPreference() {
@@ -258,3 +267,10 @@ void render();
   void readPreference().catch(() => {});
   void refreshAccount();
 })();
+
+el("replay-tour").addEventListener("click", async () => {
+  try {
+    await store.set({ capcarOnboardingDone: false });
+    report("Quick-start guide enabled. Reopen the extension.");
+  } catch { report("Could not save the quick-start preference. Try again."); }
+});

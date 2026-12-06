@@ -1,4 +1,17 @@
 const $ = (id) => document.getElementById(id);
+// Shared status semantics: readable text plus a non-color state cue.
+function clipperFeedback(element, message, state = "info") {
+  if (!element) return;
+  element.textContent = message;
+  if (message) element.setAttribute?.("data-feedback", state);
+  else element.removeAttribute?.("data-feedback");
+}
+function clipperBusy(element, busy, label) {
+  if (!element) return;
+  element.setAttribute?.("aria-busy", String(busy));
+  if (typeof label === "string") element.textContent = label;
+}
+
 const fields = Object.fromEntries(
   ["title", "price", "currency", "shipping", "extraCosts"].map((key) => [
     key,
@@ -85,11 +98,12 @@ function amountPreview() {
       : "Enter price and currency";
 }
 for (const el of Object.values(fields))
-  el.addEventListener("input", amountPreview);
+  el.addEventListener("input", () => { amountPreview(); markEdited(); });
 $("search-query").addEventListener("input", amountPreview);
 fields.title.addEventListener("input", () => {
   detectedPartNumber = "";
   amountPreview();
+  markEdited();
 });
 async function clearConnection() {
   const wasConnected = Boolean(token);
@@ -105,7 +119,8 @@ async function clearConnection() {
   if (wasConnected) window.dispatchEvent?.(new Event("clipper-disconnected"));
 }
 async function api(path, method = "GET", body, credential = token) {
-  const response = await fetch("https://capcar.dev/api/clipper/" + path, {
+  let response;
+  try { response = await fetch("https://capcar.dev/api/clipper/" + path, {
     method,
     credentials: "omit",
     redirect: "error",
@@ -116,17 +131,21 @@ async function api(path, method = "GET", body, credential = token) {
     },
     ...(body ? { body: JSON.stringify(body) } : {}),
     signal: AbortSignal.timeout(path === "parts-lens" ? 52000 : 25000),
-  });
-  const result = await response.json();
+  }); } catch (error) {
+    throw Error(error?.name === "TimeoutError" || error?.name === "AbortError"
+      ? "CapCar took too long to respond. Try again." : "Could not reach CapCar. Check your connection and try again.");
+  }
+  const result = await response.json().catch(() => null);
   if (!response.ok) {
     if (response.status === 401 && token && credential === token)
       await clearConnection();
     throw Error(
-      typeof result?.error === "string"
+      typeof result?.error === "string" && result.error.length <= 300
         ? result.error
-        : "CapCar service unavailable.",
+        : response.status === 429 ? "Too many requests. Please try again later." : "CapCar service unavailable. Try again in a moment.",
     );
   }
+  if (!result || typeof result !== "object") throw Error("CapCar returned an unexpected response. Try again.");
   return result;
 }
 let garageVisible = false;
@@ -145,16 +164,52 @@ function updateGarageDisplay(enabled) {
   }
   window.dispatchEvent?.(new Event("clipper-garage-preference"));
 }
+
+const tourSteps = [
+  ["Find and save offers", "Open a car-part listing. Shopping reads the public price when available, lets you review it, and helps find similar offers."],
+  ["Search with an image", "Open Lens and select an area, upload a photo or use the image context menu. Nothing is sent until you choose a search."],
+  ["Make it yours", "Connect your account in Settings to save privately, and enable Garage tools only if you want them. Both are optional."],
+];
+let tourStep = 0;
+function showTour(stored) {
+  const directLens = typeof location !== "undefined" &&
+    (location.hash === "#lens" || location.hash.startsWith("#hover="));
+  const seen = stored?.capcarOnboardingDone;
+  const hide = directLens || seen === true || (Boolean(stored?.[tokenKey]) && seen !== false);
+  $("quick-tour").hidden = hide;
+  if (!hide) renderTour();
+}
+function renderTour() {
+  $("tour-progress").textContent = "QUICK START · " + (tourStep + 1) + " OF " + tourSteps.length;
+  $("tour-title").textContent = tourSteps[tourStep][0];
+  $("tour-copy").textContent = tourSteps[tourStep][1];
+  $("tour-back").hidden = tourStep === 0;
+  $("tour-next").textContent = tourStep === tourSteps.length - 1 ? "Get started" : "Next";
+}
+function finishTour() {
+  $("quick-tour").hidden = true;
+  void chrome.storage.local.set({ capcarOnboardingDone: true }).catch(() => {});
+}
+$("tour-next").addEventListener("click", () => {
+  if (tourStep === tourSteps.length - 1) finishTour();
+  else { tourStep++; renderTour(); }
+});
+$("tour-back").addEventListener("click", () => {
+  if (tourStep > 0) { tourStep--; renderTour(); }
+});
+$("tour-skip").addEventListener("click", finishTour);
+
 async function initAccount() {
   try {
     await chrome.storage.local.setAccessLevel?.({ accessLevel: "TRUSTED_CONTEXTS" });
-    const stored = await chrome.storage.local.get([tokenKey, "capcarShowGarage"]);
+    const stored = await chrome.storage.local.get([tokenKey, "capcarShowGarage", "capcarOnboardingDone"]);
     updateGarageDisplay(stored.capcarShowGarage);
     const next = typeof stored?.[tokenKey] === "string" ? stored[tokenKey] : "";
     if (token && token !== next)
       window.dispatchEvent?.(new Event("clipper-disconnected"));
     token = next;
     setAccount();
+    showTour(stored);
     if (token) await api("session");
   } catch { /* Existing connection can be retried in Settings. */ }
 }
@@ -162,6 +217,7 @@ chrome.storage.onChanged?.addListener((changes, area) => {
   if (area !== "local") return;
   if (changes[tokenKey]) void initAccount();
   else if (changes.capcarShowGarage) updateGarageDisplay(changes.capcarShowGarage.newValue);
+  if (changes.capcarOnboardingDone) { tourStep = 0; showTour({ capcarOnboardingDone: changes.capcarOnboardingDone.newValue, [tokenKey]: token }); }
 });
 function openClipperSettings() {
   if (chrome.runtime?.openOptionsPage) void chrome.runtime.openOptionsPage();
@@ -223,8 +279,10 @@ async function init() {
     void window.capcarShopping?.maybeCompare(priceCompareQuery(), listing);
 }
 async function readCurrentListing(mode) {
+  if (read.disabled) return;
   read.disabled = true;
-  status.textContent = "Reading public listing metadata…";
+  clipperBusy(read, true, "Reading…");
+  clipperFeedback(status, "Reading public listing metadata…", "loading");
   try {
     const [active] = await chrome.tabs.query({
       active: true,
@@ -298,21 +356,20 @@ async function readCurrentListing(mode) {
       fields.price.value = price;
       fields.currency.value = currency;
     }
-    status.textContent =
-      price && currency
-        ? "Page price found. Confirm the amount, currency and shipping."
-        : "No reliable price found. Enter it manually if available.";
+    clipperFeedback(status, price && currency
+      ? "Page price found. Confirm the amount, currency and shipping."
+      : "No reliable price found. Enter it manually if available.", price && currency ? "success" : "info");
     amountPreview();
     window.capcarShopping?.directLinks(priceCompareQuery());
     if (exactQuote)
       void window.capcarShopping?.maybeCompare(priceCompareQuery(), listing);
   } catch {
-    status.textContent =
-      "Could not read details. Click CapCar on the listing, or enter them manually.";
+    clipperFeedback(status, "Could not read details. Click CapCar on the listing, or enter them manually.", "error");
     // Never show save controls for a browser-internal/unsupported tab.
     if (!listing) setListingAvailable(false);
   } finally {
     read.disabled = false;
+    clipperBusy(read, false, "Refresh");
   }
 }
 read.addEventListener("click", readCurrentListing);
@@ -355,17 +412,30 @@ async function draftValues(requireComplete = false) {
     currency: normalizeCurrency(values.currency),
   };
 }
+let saving = false;
+let draftRevision = 0;
+function markEdited() {
+  draftRevision++;
+  if (review.textContent === "Saved ✓") {
+    review.textContent = token ? "Save listing" : "Review listing ↗";
+    clipperFeedback(status, "Changes not saved yet.");
+  }
+}
 async function submit(forceWebsite = false) {
+  if (saving) return;
+  saving = true;
+  const revision = draftRevision;
   review.disabled = true;
+  clipperBusy(review, true, token && !forceWebsite ? "Saving…" : "Opening…");
   try {
     const values = await draftValues(Boolean(token) && !forceWebsite);
     if (token && !forceWebsite) {
-      status.textContent = "Saving to your account…";
+      clipperFeedback(status, "Saving to your account…", "loading");
       const result = await api("save", "POST", { url: listing, ...values });
       if (result.saved !== true) throw Error("The offer was not saved.");
-      status.textContent =
-        "Saved to your CapCar account. You can continue shopping or open Saved Offers.";
-      review.textContent = "Saved ✓";
+      const unchanged = draftRevision === revision;
+      clipperFeedback(status, unchanged ? "Saved to your CapCar account. You can continue shopping or open Saved Offers." : "Earlier details saved. Your latest changes are not saved yet.", unchanged ? "success" : "info");
+      review.textContent = unchanged ? "Saved ✓" : "Save listing";
       window.dispatchEvent?.(
         new CustomEvent("clipper-saved", { detail: result.key }),
       );
@@ -374,14 +444,16 @@ async function submit(forceWebsite = false) {
       window.close();
     }
   } catch (error) {
-    status.textContent = error.message || "Could not save. Try again.";
+    clipperFeedback(status, error.message || "Could not save. Try again.", "error");
     if (
       !normalizeAmount(fields.price.value) ||
       !normalizeCurrency(fields.currency.value)
     )
       $("offer-details").open = true;
   } finally {
+    saving = false;
     review.disabled = false;
+    clipperBusy(review, false, review.textContent === "Saved ✓" ? "Saved ✓" : token ? "Save listing" : "Review listing ↗");
   }
 }
 $("offer-form").addEventListener("submit", (event) => {
@@ -561,12 +633,10 @@ function renderComparison(result) {
 }
 compare.addEventListener("click", async (event = {}) => {
   if (!$("search-query").value && listing) {
-    const [active] = await chrome.tabs.query({
-      active: true,
-      currentWindow: true,
-    });
+    let active;
+    try { [active] = await chrome.tabs.query({ active: true, currentWindow: true }); } catch { /* show actionable refresh message */ }
     if (active?.id !== tabId || active?.url !== initialUrl) {
-      status.textContent = "Page changed. Read / refresh the listing first.";
+      clipperFeedback(status, "Page changed. Read / refresh the listing first.", "error");
       return;
     }
   }
@@ -576,8 +646,10 @@ compare.addEventListener("click", async (event = {}) => {
   window.capcarShopping?.directLinks(query);
   if (event.isTrusted)
     void window.capcarShopping?.remember("Compare offers", query);
+  if (busy) return;
   compare.disabled = true;
   busy = true;
+  clipperBusy(compare, true, "Searching…");
   try {
     if (!token) {
       await chrome.tabs.create({ url: target });
@@ -588,8 +660,7 @@ compare.addEventListener("click", async (event = {}) => {
     $("comparison-results").hidden = false;
     $("matches").replaceChildren();
     $("compare-web").href = target;
-    $("compare-status").textContent =
-      "Searching connected retailers and your saved offers…";
+    clipperFeedback($("compare-status"), "Searching connected retailers and your saved offers…", "loading");
     const result = await api("compare", "POST", {
       query,
       ...(garageVisible && $("garage-select").value
@@ -597,13 +668,13 @@ compare.addEventListener("click", async (event = {}) => {
         : {}),
     });
     renderComparison(result);
+    $("compare-status").setAttribute?.("data-feedback", result.liveStatus === "live" ? "success" : "info");
   } catch (error) {
-    $("compare-status").textContent =
-      error.message || "Comparison unavailable.";
-    status.textContent =
-      "Comparison could not load. Try the full Marketplace search.";
+    clipperFeedback($("compare-status"), error.message || "Comparison unavailable.", "error");
+    clipperFeedback(status, "Comparison could not load. Try the full Marketplace search.", "error");
   } finally {
     busy = false;
+    clipperBusy(compare, false, token ? "Find similar" : "Find similar ↗");
     amountPreview();
   }
 });

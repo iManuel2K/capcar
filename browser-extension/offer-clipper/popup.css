@@ -679,3 +679,18 @@ main > footer { border-top: 1px solid var(--border); padding-top: 6px; }
 
 .primary-capture { grid-template-columns: minmax(0, 1fr); }
 body.lens-prefill #lens-import #lens-capture-full { display: none; }
+
+/* Release-quality guided setup and actionable feedback. */
+.quick-tour { padding: 12px; display: grid; gap: 8px; border: 1px solid var(--border); border-radius: 10px; background: var(--card); min-width: 0; }
+.tour-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+.tour-top .quiet { min-height: 36px; }
+.tour-actions { display: flex; gap: 8px; }
+.tour-actions button { flex: 1; min-width: 0; }
+[data-feedback]:not(:empty) { border-inline-start: 2px solid var(--border); padding: 5px 8px; }
+[data-feedback="loading"] { border-color: var(--primary); color: var(--primary); }
+[data-feedback="success"] { border-color: var(--success); color: var(--success); }
+[data-feedback="error"] { border-color: #ff8c9c; color: #ffb8c3; }
+[data-feedback="error"]::before { content: "Action needed: "; font-weight: 650; }
+button[aria-busy="true"] { cursor: progress; }
+.settings-page .privacy-summary { line-height: 1.5; }
+.settings-page .card { min-width: 0; }
