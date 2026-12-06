@@ -1,5 +1,5 @@
 // Uses the popup's private, scoped CapCar API; never injects account data into a website.
-/* global $, api, token, normalizeAmount, garageVisible */
+/* global clipperFeedback, clipperBusy, $, api, token, normalizeAmount, garageVisible */
 let workspace = null,
   currentKey = "",
   notificationsEnabled = false;
@@ -144,7 +144,8 @@ function showSaved() {
 async function loadWorkspace(preferred) {
   if (!token) return;
   const credential = token;
-  workspaceStatus.textContent = "Loading your saved offers…";
+  clipperFeedback(workspaceStatus, "Loading your saved offers…", "loading");
+  clipperBusy($("load-workspace"), true, "Loading…");
   $("load-workspace").disabled = true;
   try {
     const result = await api("workspace");
@@ -180,17 +181,17 @@ async function loadWorkspace(preferred) {
     $("workspace-content").hidden = false;
     showBuilds();
     showSaved();
-    workspaceStatus.textContent =
-      (result.offers || []).length + " private saved offers.";
+    clipperFeedback(workspaceStatus, (result.offers || []).length + " private saved offers.", "success");
     const local = await chrome.storage.local.get("clipperNotifySince");
     notificationsEnabled = Boolean(local.clipperNotifySince);
     $("notify-toggle").textContent = notificationsEnabled
       ? "Disable desktop alerts"
       : "Enable desktop alerts";
   } catch (e) {
-    workspaceStatus.textContent = e.message || "Workspace unavailable.";
+    clipperFeedback(workspaceStatus, e.message || "Workspace unavailable. Try again.", "error");
   } finally {
     $("load-workspace").disabled = false;
+    clipperBusy($("load-workspace"), false, garageVisible ? "Load saved offers & garage" : "Load saved offers");
   }
 }
 $("load-workspace").addEventListener("click", () => loadWorkspace());
@@ -221,13 +222,17 @@ window.addEventListener("clipper-disconnected", () => {
 async function action(button, task) {
   const el = $(button);
   el.disabled = true;
-  workspaceStatus.textContent = "Working…";
+  clipperFeedback(workspaceStatus, "Working…", "loading");
+  const originalLabel = el.textContent;
+  clipperBusy(el, true, "Working…");
   try {
     await task();
+    workspaceStatus.setAttribute?.("data-feedback", "success");
   } catch (e) {
-    workspaceStatus.textContent = e.message || "CapCar request failed.";
+    clipperFeedback(workspaceStatus, e.message || "CapCar request failed. Try again.", "error");
   } finally {
     el.disabled = false;
+    clipperBusy(el, false, originalLabel);
   }
 }
 $("watch-save").addEventListener("click", () =>

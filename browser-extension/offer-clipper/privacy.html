@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>CapCar Offer Clipper privacy notice</title>
+    <style>
+      html {
+        color-scheme: light dark;
+      }
+      body {
+        font:
+          16px/1.65 system-ui,
+          sans-serif;
+        max-width: 46rem;
+        margin: 3rem auto;
+        padding: 0 1.25rem;
+      }
+      h1 {
+        line-height: 1.2;
+      }
+      a {
+        overflow-wrap: anywhere;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <p><a href="https://capcar.dev/">CapCar</a> / Offer Clipper</p>
+      <h1>Privacy notice for CapCar Offer Clipper</h1>
+      <p>Version 2.0.3 release candidate / 3.0.3 preview · 6 December 2026</p>
+      <h2>Current-tab capture</h2>
+      <p>
+        The extension reads the active public HTTPS URL when opened using
+        activeTab. Opening on an exact public eBay item (outside incognito), or
+        clicking “Read / refresh listing”, runs a local script on that tab to
+        read its title and published product metadata (price, currency and
+        manufacturer part number if provided). The optional “Read visible search
+        results” action reads public listing cards on the current eBay or
+        Kleinanzeigen results page only. Nothing is saved until you pick offers
+        and confirm. It does not read forms, passwords, cookies or browsing
+        history, and does not monitor tabs or scan other websites in the
+        background. The side panel uses the same temporary access; on a new tab
+        you may need to click the toolbar icon. Query strings and fragments are
+        removed except supported numeric eBay variants. Do not use it on
+        account-only or private links because sensitive path or metadata values
+        might remain.
+      </p>
+      <h2>Account connection and permissions</h2>
+      <p>
+        Use without an account to prepare a draft in CapCar. Account connection is
+        optional and managed from Extension settings. If you choose to
+        connect, approve a 30-day connection on a signed-in CapCar tab or use a
+        private connection code. The browser-generated pairing credential is
+        never placed in the website or its address; the page receives its digest
+        only. The extension stores the credential locally and sends it only to
+        capcar.dev over HTTPS. CapCar stores its digest, account association,
+        expiry and rate-limit counters. Revoke or replace it in Saved Offers.
+        Old codes have offer-only access. Optional garage access, and optional
+        AI access, must be selected when generating a new code. The local
+        Show Garage tools setting is off by default and controls visible
+        vehicle selection, fitment and build tools. It does not grant or revoke
+        the account's existing garage scope. A workspace request may still
+        return its authorized summary; the hidden UI does not use a vehicle
+        selection for comparison or Lens. Garage access
+        returns limited synchronized vehicle identity and planned build
+        summaries, not VIN, photos, diagnostics, maintenance or the full garage
+        snapshot. It does not directly modify the garage. A queued build quote
+        can be explicitly confirmed in your CapCar account.
+      </p>
+      <h2>Offers, prices and comparison</h2>
+      <p>
+        Saving stores the selected listing URL, title, price, currency,
+        shipping, additional charges (if entered), and observation time in your
+        private account. Repeat observations keep up to 30 recorded changed item
+        prices. The website may display eBay thumbnails from the authorized
+        retailer API; images load from the retailer CDN without passing the
+        CapCar code or the source-page referrer. An explicit comparison uses the
+        entered query and, if granted and selected, limited vehicle identity
+        (without VIN) with CapCar's authorized retailer services. Previously
+        captured observations and current provider results are separated.
+        Optional automatic comparison sends only the detected public title or
+        manufacturer part number while the extension is open, not images.
+        Retailer links send the search phrase to the chosen site on click. A
+        retailer result is not proof of fitment or a guaranteed checkout price.
+      </p>
+      <h2>Price watches and browser alerts</h2>
+      <p>
+        If you explicitly enable automatic checking for an exact supported eBay
+        or authorized retailer offer, CapCar stores the target, watch setting,
+        next check and result, and checks in bounded scheduled batches. It does
+        not remotely access your browser or other marketplaces. Manual targets
+        are available for other offers. Price alerts refer to item prices in the
+        same currency, not total delivered costs. Optional desktop notifications
+        require your browser's permission. If enabled, a background alarm
+        periodically reads recent price alerts from CapCar and displays them on
+        this device. It does not access browsing activity. Disable desktop
+        alerts in the extension and stop automatic server checks in Saved
+        Offers; deleting an account offer also stops its watch. Uninstalling or
+        disconnecting the extension does not by itself delete saved account
+        offers or disable server-side watches.
+      </p>
+      <h2>Buying guidance</h2>
+      <p>
+        The free checklist uses a saved offer and the part number you enter. A
+        selected vehicle and exact part number may be sent to an authorized
+        fitment provider only when you request a fitment check. If you
+        specifically enable optional AI access and click the AI review button,
+        CapCar uses your connected AI provider to send limited selected vehicle
+        and offer context, without VIN, photos, private account IDs or the
+        connection code. Provider usage may consume your own credits. AI
+        responses are educational guidance, not a certified compatibility or
+        safety assessment. No AI provider is contacted for the free checklist.
+      </p>
+      <h2>Parts Lens (optional visual scanning)</h2>
+      <p>
+        Choose local photos, selected video frames, or explicitly capture the
+        visible area of a permitted tab, or choose full-page capture on a
+        permitted HTTPS website. When the browser permits explicit visible-tab
+        capture, the new-tab page or an active tab with withheld URL metadata
+        can also be previewed locally; incognito and known restricted settings
+        pages are excluded. You may paste an image you explicitly copied or
+        select a local file. The extension does not read clipboard history or
+        text. Full-page mode temporarily scrolls the active document and
+        stitches up to twenty-four screen captures locally, then attempts to
+        restore its original position. It does not read private form fields or
+        cookies but the screenshot itself contains visible page pixels; remove
+        private information before submitting. Capture and crop previews remain
+        in the open extension until you explicitly consent and request a scan.
+        Review crops to remove people, plates, and other private content, and
+        only use images you have permission to share. Up to four compressed JPEG
+        previews and optional target vehicle identity (no VIN) are sent via
+        CapCar to your connected AI provider. Full video and audio are not
+        transferred. CapCar does not persist scan images or results; provider
+        retention and usage terms apply. The extension does not capture tabs in
+        the background and does not require access to all websites. The AI may
+        be wrong about a part; compatible fitment, stock and prices are not
+        inferred from images. A separate requested comparison sends a search
+        phrase and optional selected vehicle to authorized retailer services.
+      </p>
+      <h2>Visual product search (optional)</h2>
+      <p>
+        After you explicitly select a preview, confirm permission and request
+        eBay image search, only that compressed JPEG is sent through CapCar to
+        eBay's authorized visual search API. It is not sent automatically, or
+        persisted by CapCar. Image similarity is not exact identity or fitment.
+        When you click Search with Google Lens, the selected JPEG is handed
+        directly to Google's visible image upload control. The browser may ask
+        for optional access to www.google.com on first use. This permission is
+        used only for the explicitly requested handoff on a newly opened Google
+        Images page; it does not enable background browsing. This optional
+        site-access grant persists until you revoke it through Chrome or Edge
+        extension site-access settings or uninstall the extension. During a
+        handoff, session-only storage makes the associated browser tab ID
+        available for up to two hours, to return to Google after the extension
+        worker sleeps. It is removed when either tab closes or an expired entry
+        is accessed, and is also cleared on extension reload or browser restart;
+        no screenshot, URL or search results are stored in that session record.
+        An isolated script runs on capcar.dev so that the handoff also works
+        after navigation in the app. It responds only to a real click on the
+        Marketplace Google Lens button and reads only the selected preview, not
+        account data, other page content or clipboard contents. The temporary
+        preview stays in extension memory (not in a public URL, account storage,
+        or CapCar's servers). If automatic insertion is unavailable, you can
+        explicitly copy or download it and upload it yourself. Google and eBay
+        process submitted images under their own terms. These actions do not
+        invoke the connected AI provider.
+      </p>
+      <h2>On-image CapCar Lens button (optional)</h2>
+      <p>
+        Choose “Show Lens on images” in the extension to enable a small button
+        on eligible images of that particular public HTTPS website. The browser
+        asks for access to only the selected website. Alternatively, choose
+        “Enable Lens on all websites” to explicitly request optional access to
+        all HTTPS websites. This broader grant is never requested automatically.
+        The global registration excludes CapCar and Google pages by default, and
+        you can add site exclusions in extension settings. The overlay does not
+        operate in incognito or on restricted and internal URLs. Disabling
+        all-sites mode stops the global registration and requests removal of the
+        broad grant; prior individual sites may need access renewed. The content
+        script observes hover and focus locally; it does not scan the page,
+        capture the screen or send image data while you browse. Only when you
+        click CapCar Lens, or select “Search image with CapCar Lens” in the
+        browser's image context menu, does the extension prepare the selected
+        image in a private extension tab after you pick a quick action. On
+        supported videos the badge stays available during playback. Only an
+        explicit click on “Pause for Lens” pauses the video. Choosing a search
+        on a ready paused frame captures that one frame; it does not read or
+        download the video stream.
+      </p>
+      <p>
+        If browser image isolation prevents local copying, the current selected
+        image's HTTPS source URL is held temporarily in extension memory, not in
+        a public URL or on CapCar's servers. If needed, the extension offers
+        optional access to that exact image host and loads the selected photo
+        directly in the browser without login cookies, referrer or redirects.
+        Protected or unavailable images can be manually uploaded or pasted. An
+        image is sent to Google, eBay or your connected AI only when you
+        explicitly choose the corresponding search. Optional website and
+        image-host grants persist until revoked. Disable the button on that
+        website or disable all-sites mode from the extension, or revoke site
+        access in your browser's extension settings.
+      </p>
+      <h2>Local wishlist and optional search history</h2>
+      <p>
+        The extension settings page lets you save and remove named wishlist
+        items or opt into keeping the last 30 searches. The wishlist stores
+        titles only; history stores the action, date and text query if present.
+        Neither stores images, video, source URLs, or external results. History
+        is off by default and can be cleared or disabled in settings. The
+        browser also remembers whether you finished or skipped the quick-start
+        guide and whether Garage tools are visible. These preferences are local;
+        the guide does not request permissions, send images or require an account.
+      </p>
+      <h2>3.0 preview: private research and selected video moments</h2>
+      <p>
+        When you enable private research access during account connection, you
+        can explicitly copy local wishlist names to CapCar and save new named
+        wishes. Optional future search-history sync stores the action and query
+        only for the currently authorized connection, is disabled by default,
+        and retains the last 50 account entries. You can clear account history
+        separately from this device. Existing offer-only connections do not gain
+        research access. Your private research library is accessible from
+        Marketplace; you can remove saved entries individually. New wishlist
+        entries, search history and inspiration drafts live in a separate
+        account collection, not your garage snapshot.
+      </p>
+      <p>
+        Choosing a video time range prepares no more than four still frames on
+        your device; review them and explicitly approve before contacting your
+        connected AI. Full video, audio and captured images are not stored in
+        the research library. A draft stores selected part titles, observed
+        clues, category confidence, candidate printed number, checks, intended
+        build stage, selected vehicle ID and your optional budget. It does not
+        create or purchase any part until you explicitly create a planned build
+        in your own garage. Part-catalog queries send a confirmed part number
+        and optional manufacturer to a separately authorized provider; the
+        catalog call does not include VIN or vehicle or account IDs.
+        Cross-references are not evidence of fitment.
+      </p>
+      <h2>Browser permission choices</h2>
+      <p>
+        The required browser permissions enable current-tab access, local
+        script injection on permitted pages, local preferences and account
+        credentials, the side panel, optional scheduled alert polling, and the
+        native image context-menu action. Required host access is limited to
+        capcar.dev. Optional HTTPS host access is granted for individual sites,
+        a selected image host, Google image handoff, or the separately chosen
+        all-sites Lens mode. All-sites access is never enabled by the quick-start guide.
+        Notifications are also optional. The extension contains no advertising
+        or analytics SDK and does not sell browsing activity.
+      </p>
+      <h2>Control and contact</h2>
+      <p>
+        Remove saved account offers or revoke extension access in
+        <a href="https://capcar.dev/marketplace?view=saved">Saved Offers</a>.
+        Browser-local tracking data is separate and can be cleared from your
+        browser. Standard website data handling, account rights and contact are
+        described in the
+        <a href="https://capcar.dev/privacy">CapCar privacy policy</a> and
+        <a href="https://capcar.dev/imprint">legal notice</a>.
+      </p>
+    </main>
+  </body>
+</html>

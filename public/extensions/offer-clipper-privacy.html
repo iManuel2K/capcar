@@ -28,7 +28,7 @@
     <main>
       <p><a href="https://capcar.dev/">CapCar</a> / Offer Clipper</p>
       <h1>Privacy notice for CapCar Offer Clipper</h1>
-      <p>Version 2.0.0 release candidate · 5 December 2026</p>
+      <p>Version 2.0.3 release candidate / 3.0.3 preview · 6 December 2026</p>
       <h2>Current-tab capture</h2>
       <p>
         The extension reads the active public HTTPS URL when opened using
@@ -48,7 +48,8 @@
       </p>
       <h2>Account connection and permissions</h2>
       <p>
-        Use without an account to prepare a draft in CapCar. If you choose to
+        Use without an account to prepare a draft in CapCar. Account connection is
+        optional and managed from Extension settings. If you choose to
         connect, approve a 30-day connection on a signed-in CapCar tab or use a
         private connection code. The browser-generated pairing credential is
         never placed in the website or its address; the page receives its digest
@@ -56,7 +57,12 @@
         capcar.dev over HTTPS. CapCar stores its digest, account association,
         expiry and rate-limit counters. Revoke or replace it in Saved Offers.
         Old codes have offer-only access. Optional garage access, and optional
-        AI access, must be selected when generating a new code. Garage access
+        AI access, must be selected when generating a new code. The local
+        Show Garage tools setting is off by default and controls visible
+        vehicle selection, fitment and build tools. It does not grant or revoke
+        the account's existing garage scope. A workspace request may still
+        return its authorized summary; the hidden UI does not use a vehicle
+        selection for comparison or Lens. Garage access
         returns limited synchronized vehicle identity and planned build
         summaries, not VIN, photos, diagnostics, maintenance or the full garage
         snapshot. It does not directly modify the garage. A queued build quote
@@ -177,8 +183,10 @@
         click CapCar Lens, or select “Search image with CapCar Lens” in the
         browser's image context menu, does the extension prepare the selected
         image in a private extension tab after you pick a quick action. On
-        supported, paused videos the action captures one available frame; it
-        does not read or download the video stream.
+        supported videos the badge stays available during playback. Only an
+        explicit click on “Pause for Lens” pauses the video. Choosing a search
+        on a ready paused frame captures that one frame; it does not read or
+        download the video stream.
       </p>
       <p>
         If browser image isolation prevents local copying, the current selected
@@ -199,7 +207,10 @@
         items or opt into keeping the last 30 searches. The wishlist stores
         titles only; history stores the action, date and text query if present.
         Neither stores images, video, source URLs, or external results. History
-        is off by default and can be cleared or disabled in settings.
+        is off by default and can be cleared or disabled in settings. The
+        browser also remembers whether you finished or skipped the quick-start
+        guide and whether Garage tools are visible. These preferences are local;
+        the guide does not request permissions, send images or require an account.
       </p>
       <h2>3.0 preview: private research and selected video moments</h2>
       <p>
@@ -226,6 +237,18 @@
         and optional manufacturer to a separately authorized provider; the
         catalog call does not include VIN or vehicle or account IDs.
         Cross-references are not evidence of fitment.
+      </p>
+      <h2>Browser permission choices</h2>
+      <p>
+        The required browser permissions enable current-tab access, local
+        script injection on permitted pages, local preferences and account
+        credentials, the side panel, optional scheduled alert polling, and the
+        native image context-menu action. Required host access is limited to
+        capcar.dev. Optional HTTPS host access is granted for individual sites,
+        a selected image host, Google image handoff, or the separately chosen
+        all-sites Lens mode. All-sites access is never enabled by the quick-start guide.
+        Notifications are also optional. The extension contains no advertising
+        or analytics SDK and does not sell browsing activity.
       </p>
       <h2>Control and contact</h2>
       <p>
