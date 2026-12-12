@@ -8,6 +8,15 @@ const baseUrl = (
   "http://localhost:3000"
 ).replace(/\/$/, "");
 const productionMode = process.argv.includes("--production");
+const releaseOption = "--expected-release=";
+const expectedRelease = process.argv
+  .find((argument) => argument.startsWith(releaseOption))
+  ?.slice(releaseOption.length);
+
+if (expectedRelease !== undefined && !/^[a-f0-9]{40}$/i.test(expectedRelease)) {
+  console.error("--expected-release requires a full git commit SHA");
+  process.exit(1);
+}
 
 let failures = 0;
 
@@ -45,6 +54,10 @@ console.log(`CapCar smoke test: ${baseUrl}`);
 
 for (const path of [
   "/",
+  "/de",
+  "/login",
+  "/register",
+  "/forgot-password",
   "/roadmap",
   "/privacy",
   "/terms",
@@ -53,6 +66,7 @@ for (const path of [
   "/sound-studio",
   "/marketplace",
   "/connected-parts",
+  "/de/connected-parts",
   "/verified-work",
   "/specialists/apply",
   "/roadbook",
@@ -77,6 +91,16 @@ try {
   const body = await response.json();
   if (response.ok && body.status === "ok" && body.service === "capcar-web") {
     pass("/health");
+    if (expectedRelease !== undefined) {
+      if (body.release === expectedRelease.toLowerCase()) {
+        pass("deployed release");
+      } else {
+        fail(
+          "deployed release",
+          `expected ${expectedRelease}, found ${body.release ?? "no release"}`,
+        );
+      }
+    }
   } else {
     fail("/health", `unexpected response (${response.status})`);
   }

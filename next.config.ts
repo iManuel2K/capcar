@@ -3,7 +3,16 @@ import createNextIntlPlugin from "next-intl/plugin";
 
 const isDevelopment = process.env.NODE_ENV === "development";
 
+const buildCommit =
+  process.env.COMMIT_REF || process.env.VERCEL_GIT_COMMIT_SHA || "";
+const release = /^[a-f0-9]{40}$/i.test(buildCommit)
+  ? buildCommit.toLowerCase()
+  : "";
+
 const nextConfig: NextConfig = {
+  env: {
+    CAPCAR_BUILD_RELEASE: release,
+  },
   reactStrictMode: true,
   poweredByHeader: false,
   compress: true,

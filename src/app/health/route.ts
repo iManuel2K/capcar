@@ -6,8 +6,7 @@ export function GET() {
       service: "capcar-web",
       status: "ok",
       version: "0.1.0",
-      release:
-        process.env.COMMIT_REF ?? process.env.VERCEL_GIT_COMMIT_SHA ?? null,
+      release: process.env.CAPCAR_BUILD_RELEASE || null,
       checkedAt: new Date().toISOString(),
     },
     { headers: { "Cache-Control": "no-store" } },

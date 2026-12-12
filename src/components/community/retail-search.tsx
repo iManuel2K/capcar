@@ -22,9 +22,15 @@ import { MarketplaceVehiclePicker } from "./marketplace-vehicle-picker";
 import { RetailSaveDialog } from "./retail-save-dialog";
 
 const germanJournalGuides = [
-  ["teilenummern-angebot-und-altteil", "partNumberGuide"],
-  ["teileangebote-preisstand-festhalten", "priceComparisonGuide"],
-  ["bmw-e90-innenraumfilter-teilenummer-preisvergleich", "e90Guide"],
+  ["teilenummern-angebot-und-altteil", "Teilenummer am Altteil ablesen"],
+  [
+    "teileangebote-preisstand-festhalten",
+    "Teilepreise vergleichen und festhalten",
+  ],
+  [
+    "bmw-e90-innenraumfilter-teilenummer-preisvergleich",
+    "BMW E90: Teilenummer prüfen und Filterpreise vergleichen",
+  ],
 ] as const;
 
 type SaveSelection = {
@@ -131,7 +137,7 @@ export function RetailSearch({
                       href={journalArticlePath(slug, "de")}
                       className="inline-flex min-h-11 items-center text-sm underline underline-offset-4"
                     >
-                      {t(label)}
+                      {label}
                     </Link>
                   ))}
               </div>
