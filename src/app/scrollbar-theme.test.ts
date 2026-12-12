@@ -24,7 +24,7 @@ describe("CapCar native scrollbar theme", () => {
       /@media \(forced-colors: active\)[\s\S]*?scrollbar-color: auto !important;[\s\S]*?scrollbar-width: auto !important;/,
     );
   });
-  it("removes low-contrast local overrides without changing map-chip scrolling", () => {
+  it("keeps garage scrollbars themed and preserves the map rails' intended scrollbars", () => {
     const rail = readFileSync(
       "src/components/garage/garage-showroom.module.css",
       "utf8",
@@ -35,11 +35,13 @@ describe("CapCar native scrollbar theme", () => {
     );
     expect(rail).not.toContain("scrollbar-color:");
     expect(sidebar).not.toContain("[scrollbar-color:");
-    for (const file of [
-      "src/app/roadbook/roadbook.css",
-      "src/app/ai/trip-map.css",
-    ]) {
-      expect(readFileSync(file, "utf8")).toContain("scrollbar-width: none");
-    }
+    const roadbook = readFileSync("src/app/roadbook/roadbook.css", "utf8");
+    const trip = readFileSync("src/app/ai/trip-map.css", "utf8");
+    expect(roadbook).toMatch(
+      /\.roadbook-style-chips\s*\{[^}]*scrollbar-width:\s*thin/,
+    );
+    expect(trip).toMatch(
+      /\.trip-route-style-rail\s*\{[^}]*scrollbar-width:\s*none/,
+    );
   });
 });
