@@ -105,6 +105,23 @@ Use two accounts and a private browser window:
 
 Record every acceptance result as **pass**, **blocked by configuration**, or **product defect**. Configuration blockers must not be disguised with demo results on a feature labelled live.
 
+## Public launch target: December 19, 2026 (Berlin)
+
+| By          | Required evidence                                                                                                                                                                                                                                                                         |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| December 15 | Two disposable accounts complete confirmation, password reset and sign-back-in. On a phone, create a vehicle and its first record, then verify the same record in a second browser.                                                                                                       |
+| December 17 | Verify account isolation, offline and cross-device sync, Passport publish and revoke, export and restore, and deletion of a disposable account. Verify a German part-number search through compare and save to the garage. Record the result of the existing beta expansion checks below. |
+| December 18 | Resolve failures and rerun affected journeys. Confirm the final legal pages and public pricing and beta copy with the site owner. Confirm the previous good Netlify deploy is available for rollback.                                                                                     |
+| December 19 | Release after the checks pass. Verify the deployed commit and rerun the signed-out checks and mobile garage flow on the public URL. Roll back if sign-in, garage data access, or account privacy regresses.                                                                               |
+
+Use the full commit SHA shown on the Netlify deploy:
+
+```powershell
+node scripts/capcar-smoke.mjs --production https://capcar.dev --expected-release=<full-commit-sha>
+```
+
+Record the browser, viewport, outcome, and any issue link for each manual check. The readiness endpoint confirms configuration, while the manual checks establish that people can use the configured services. Merchant feed approvals and new product features can continue after launch.
+
 ## Release strategy
 
 ### Private beta
