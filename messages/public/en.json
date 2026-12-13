@@ -128,8 +128,8 @@
       "answer": "CapCar is being built by a car enthusiast who enjoys driving, working on cars and that simple feeling of warm air through an open window. The goal is practical: make projects easier to understand, organize and finish."
     },
     "three": {
-      "question": "Is CapCar free during the Beta?",
-      "answer": "Yes. The Beta is free while the core garage is tested with real users. If paid features arrive later, the basic garage and your own exported data will remain accessible."
+      "question": "Is CapCar free?",
+      "answer": "Yes. The digital garage, maintenance history, build plans, parts comparison and Roadbook are free. No payment card is required."
     },
     "four": {
       "question": "Does CapCar guarantee that a part fits?",
@@ -547,7 +547,7 @@
     "concept": "Concept",
     "ctaTitle": "Your garage starts here.",
     "openGarage": "Start your free garage",
-    "ctaNote": "Free during beta · No credit card required · Private by default",
+    "ctaNote": "Core features are free · No credit card required · Private by default",
     "liveDemo": "Live demo",
     "fitment": "Fitment",
     "fitmentTitle": "Buy the right part.",
