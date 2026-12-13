@@ -27,11 +27,18 @@ import {
   applyLocalSnapshot,
   collectLocalSnapshot,
   localSnapshotSchema,
+  snapshotsMatch,
   type LocalSnapshot,
 } from "@/features/sync/local-snapshot";
 import { GARAGE_SYNC_META_KEY } from "@/features/sync/sync-metadata";
 import { ACTIVE_GARAGE_USER_KEY } from "@/components/account/garage-account-boundary";
 import { createClient } from "@/lib/supabase/client";
+import { syncGarageSnapshot } from "@/features/sync/garage-cloud-sync";
+import {
+  clearGarageSyncBase,
+  readGarageSyncBase,
+  rememberGarageSyncBase,
+} from "@/features/sync/garage-sync-base";
 import { csvCell, downloadTextFile } from "@/features/export/download";
 
 export function AccountWorkspace({ status }: { status: AuthStatus }) {
@@ -80,6 +87,32 @@ export function AccountWorkspace({ status }: { status: AuthStatus }) {
     }
   }
 
+  async function backUpGarage(
+    client: ReturnType<typeof createClient>,
+    userId: string,
+  ) {
+    const storage = window.localStorage;
+    const originalOwner = storage.getItem(ACTIVE_GARAGE_USER_KEY);
+    if (originalOwner && originalOwner !== userId)
+      throw new Error("Open your garage before syncing this account.");
+
+    const local = collectLocalSnapshot(storage);
+    const result = await syncGarageSnapshot({
+      client,
+      userId,
+      local,
+      base: await readGarageSyncBase(userId),
+      canWrite: () => storage.getItem(ACTIVE_GARAGE_USER_KEY) === originalOwner,
+    });
+    if (!result || !snapshotsMatch(local, collectLocalSnapshot(storage))) {
+      throw new Error("Your device data changed during the backup. Try again.");
+    }
+    clearLocalSnapshot(storage);
+    applyLocalSnapshot(result.snapshot, storage);
+    await rememberGarageSyncBase(userId, result.snapshot);
+    return result.conflict;
+  }
+
   async function uploadSnapshot() {
     setLoading(true);
     setError("");
@@ -87,16 +120,12 @@ export function AccountWorkspace({ status }: { status: AuthStatus }) {
       const client = createClient();
       const { data } = await client.auth.getUser();
       if (!data.user) throw new Error("Sign in before syncing.");
-      const snapshot = collectLocalSnapshot(window.localStorage);
-      const { error: syncError } = await client
-        .from("garage_snapshots")
-        .upsert({
-          user_id: data.user.id,
-          payload: snapshot,
-          updated_at: new Date().toISOString(),
-        });
-      if (syncError) throw syncError;
-      setMessage("Local CapCar data was backed up to your account.");
+      const conflict = await backUpGarage(client, data.user.id);
+      setMessage(
+        conflict
+          ? "Garage backed up and overlapping changes reconciled."
+          : "Local CapCar data was backed up to your account.",
+      );
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Upload failed.");
     } finally {
@@ -127,6 +156,7 @@ export function AccountWorkspace({ status }: { status: AuthStatus }) {
       const snapshot = localSnapshotSchema.parse(data.payload) as LocalSnapshot;
       clearLocalSnapshot(window.localStorage);
       applyLocalSnapshot(snapshot, window.localStorage);
+      await rememberGarageSyncBase(auth.user.id, snapshot);
       window.location.reload();
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Restore failed.");
@@ -142,23 +172,11 @@ export function AccountWorkspace({ status }: { status: AuthStatus }) {
       const { data, error: userError } = await client.auth.getUser();
       if (userError) throw userError;
       if (data.user) {
-        const snapshot = collectLocalSnapshot(window.localStorage);
-        const { error: syncError } = await client
-          .from("garage_snapshots")
-          .upsert({
-            user_id: data.user.id,
-            payload: snapshot,
-            updated_at: new Date().toISOString(),
-          });
-        if (syncError) {
-          throw new Error(
-            "CapCar could not save your latest changes. Your device data was kept and you remain signed in.",
-          );
-        }
+        await backUpGarage(client, data.user.id);
       }
       const { error: signOutError } = await client.auth.signOut();
       if (signOutError) throw signOutError;
-      clearDeviceAccountData();
+      await clearDeviceAccountData();
       router.replace("/login");
       router.refresh();
     } catch (caught) {
@@ -167,10 +185,11 @@ export function AccountWorkspace({ status }: { status: AuthStatus }) {
     }
   }
 
-  function clearDeviceAccountData() {
+  async function clearDeviceAccountData() {
     clearLocalSnapshot(window.localStorage);
     window.localStorage.removeItem(ACTIVE_GARAGE_USER_KEY);
     window.localStorage.removeItem(GARAGE_SYNC_META_KEY);
+    await clearGarageSyncBase();
   }
 
   async function deleteCloudGarage() {
@@ -190,7 +209,7 @@ export function AccountWorkspace({ status }: { status: AuthStatus }) {
         "delete_current_user_data",
       );
       if (deleteError) throw deleteError;
-      clearDeviceAccountData();
+      await clearDeviceAccountData();
       setMessage("Cloud and device garage data deleted.");
       router.replace("/garage");
       router.refresh();
@@ -212,7 +231,7 @@ export function AccountWorkspace({ status }: { status: AuthStatus }) {
       await deleteOwnVehicleDocuments(client);
       const { error: deleteError } = await client.rpc("delete_current_user");
       if (deleteError) throw deleteError;
-      clearDeviceAccountData();
+      await clearDeviceAccountData();
       await client.auth.signOut({ scope: "local" });
       router.replace("/");
       router.refresh();

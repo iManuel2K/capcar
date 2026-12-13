@@ -161,7 +161,14 @@ export function hasSnapshotData(snapshot: LocalSnapshot) {
 }
 
 export function snapshotsMatch(left: LocalSnapshot, right: LocalSnapshot) {
-  return JSON.stringify(left.data) === JSON.stringify(right.data);
+  const keys = Object.keys(left.data);
+  return (
+    keys.length === Object.keys(right.data).length &&
+    keys.every(
+      (key) =>
+        Object.hasOwn(right.data, key) && left.data[key] === right.data[key],
+    )
+  );
 }
 
 export function clearLocalSnapshot(storage: ClearableStorage) {
