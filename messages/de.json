@@ -437,7 +437,7 @@
       "title": "Plane dein Projektauto",
       "accent": "ohne den Überblick zu verlieren.",
       "description": "Verwalte Teile, Passform-Recherche, Kosten, Wartung und Baufortschritt in einer privaten digitalen Garage.",
-      "note": "Während der Beta kostenlos. Keine Kreditkarte nötig. Deine Garage ist standardmäßig privat.",
+      "note": "Die Grundfunktionen sind kostenlos. Keine Kreditkarte nötig. Deine Garage ist standardmäßig privat.",
       "flowLabel": "Der CapCar-Ablauf",
       "flow": {
         "car": "Auto hinzufügen",
@@ -619,7 +619,7 @@
       },
       "eight": {
         "question": "Ist CapCar kostenlos?",
-        "answer": "Ja. CapCar ist während der Beta kostenlos und es ist keine Kreditkarte erforderlich. Falls später kostenpflichtige Tarife eingeführt werden, werden Funktionen und Preise angezeigt, bevor du dich entscheidest."
+        "answer": "Ja. Die digitale Garage, der Wartungsverlauf, die Projektplanung, der Teilevergleich und das Roadbook sind kostenlos. Du brauchst keine Kreditkarte."
       }
     }
   },

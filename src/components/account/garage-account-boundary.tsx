@@ -1,6 +1,5 @@
 "use client";
 
-import {} from "lucide-react";
 import { MotionLoader as LoaderCircle } from "@/components/ui/motion-loader";
 import { GarageSyncNotice, type SyncState } from "./garage-sync-notice";
 import { usePathname, useRouter } from "next/navigation";
@@ -14,14 +13,22 @@ import {
 } from "react";
 
 import {
-  applyLocalSnapshot,
-  clearLocalSnapshot,
   collectLocalSnapshot,
   garageStorageEvents,
-  localSnapshotSchema,
+  snapshotsMatch,
+  type LocalSnapshot,
   snapshotKeys,
 } from "@/features/sync/local-snapshot";
 import { decideInitialSnapshot } from "@/features/sync/snapshot-reconciliation";
+import {
+  readGarageCloudSnapshot,
+  syncGarageSnapshot,
+} from "@/features/sync/garage-cloud-sync";
+import {
+  readGarageSyncBase,
+  rememberGarageSyncBase,
+} from "@/features/sync/garage-sync-base";
+import { mergeGarageSnapshots } from "@/features/sync/merge-garage-snapshots";
 import {
   markGarageChanged,
   markGarageSynced,
@@ -52,77 +59,99 @@ export function GarageAccountBoundary({
   const [syncState, setSyncState] = useState<SyncState>(
     configured ? "loading" : "offline",
   );
-  const lastPayload = useRef("");
+  const base = useRef<LocalSnapshot | undefined>(undefined);
   const [serializeUpload] = useState(createSerialTask);
   const applyingSnapshot = useRef(false);
   const uploadTimer = useRef<number | undefined>(undefined);
 
+  const installSnapshot = useCallback((snapshot: LocalSnapshot) => {
+    applyingSnapshot.current = true;
+    try {
+      // Only replace keys that actually changed and notify mounted garage views.
+      for (const key of snapshotKeys) {
+        const value = snapshot.data[key];
+        if (value === undefined) window.localStorage.removeItem(key);
+        else if (window.localStorage.getItem(key) !== value) {
+          window.localStorage.setItem(key, value);
+        }
+      }
+      garageStorageEvents.forEach((name) =>
+        window.dispatchEvent(new Event(name)),
+      );
+    } finally {
+      applyingSnapshot.current = false;
+    }
+  }, []);
+
   const upload = useCallback(
-    (activeUserId: string) =>
+    (activeUserId: string, pendingOnly = false) =>
       serializeUpload(async () => {
+        const storage = window.localStorage;
+        const canWrite = () =>
+          storage.getItem(ACTIVE_GARAGE_USER_KEY) === activeUserId;
         try {
-          // A queued save must never read the next signed-in owner's snapshot.
-          if (localStorage.getItem(ACTIVE_GARAGE_USER_KEY) !== activeUserId)
-            return false;
+          if (!canWrite()) return false;
           if (!navigator.onLine) {
             setSyncState("offline");
             return false;
           }
 
-          const snapshot = collectLocalSnapshot(window.localStorage);
-          const serialized = JSON.stringify(snapshot.data);
-          if (serialized === lastPayload.current) {
-            setSyncState("synced");
+          const local = collectLocalSnapshot(storage);
+          const baseline = base.current;
+          if (pendingOnly && baseline && snapshotsMatch(local, baseline))
             return true;
-          }
 
           setSyncState("saving");
-          const syncedAt = new Date().toISOString();
-          const { error: uploadError } = await createClient()
-            .from("garage_snapshots")
-            .upsert({
-              user_id: activeUserId,
-              payload: snapshot,
-              updated_at: syncedAt,
-            });
+          const result = await syncGarageSnapshot({
+            client: createClient(),
+            userId: activeUserId,
+            base: baseline,
+            local,
+            canWrite,
+          });
 
-          if (localStorage.getItem(ACTIVE_GARAGE_USER_KEY) !== activeUserId)
-            return false;
-          if (uploadError) {
-            setError(uploadError.message);
-            setSyncState("error");
-            return false;
-          }
-
-          lastPayload.current = serialized;
-          // Edits made while the request was in flight are still unsaved. Do not
-          // stamp them as synced: reload reconciliation must preserve those edits.
-          if (
-            JSON.stringify(collectLocalSnapshot(window.localStorage).data) !==
-            serialized
-          ) {
+          if (!result || !canWrite()) return false;
+          const current = collectLocalSnapshot(storage);
+          const pending = !snapshotsMatch(current, local);
+          const next = pending
+            ? mergeGarageSnapshots(local, current, result.snapshot).snapshot
+            : result.snapshot;
+          if (!snapshotsMatch(current, next)) installSnapshot(next);
+          base.current = result.snapshot;
+          await rememberGarageSyncBase(activeUserId, result.snapshot);
+          if (!canWrite()) return false;
+          setError("");
+          if (!snapshotsMatch(collectLocalSnapshot(storage), result.snapshot)) {
             setSyncState("unsaved");
             return false;
           }
-          markGarageSynced(activeUserId, window.localStorage, syncedAt);
-          setError("");
-          setSyncState("synced");
+          markGarageSynced(activeUserId, storage);
+          setSyncState(result.conflict ? "conflict" : "synced");
           return true;
-        } catch {
-          setError("Garage sync failed. Your changes remain on this device.");
-          setSyncState("error");
+        } catch (caught) {
+          if (!canWrite()) return false;
+          setError(
+            caught instanceof Error
+              ? caught.message
+              : "Garage sync failed. Your changes remain on this device.",
+          );
+          setSyncState(navigator.onLine ? "error" : "offline");
           return false;
         }
       }),
-    [serializeUpload],
+    [installSnapshot, serializeUpload],
   );
 
   useEffect(() => {
     if (!configured) return;
 
     let cancelled = false;
+    let initializing = false;
+    let needsInitialization = true;
 
     async function initialize() {
+      if (initializing || !needsInitialization) return;
+      initializing = true;
       try {
         const client = createClient();
         const { data, error: authError } = await client.auth.getUser();
@@ -130,6 +159,7 @@ export function GarageAccountBoundary({
           if (authError && authError.name !== "AuthSessionMissingError")
             throw authError;
           if (cancelled) return;
+          needsInitialization = false;
           const hasAccountSnapshot =
             allowGuest && Boolean(localStorage.getItem(ACTIVE_GARAGE_USER_KEY));
           if (!guestAllowed || hasAccountSnapshot) {
@@ -146,62 +176,55 @@ export function GarageAccountBoundary({
         const previousUserId = window.localStorage.getItem(
           ACTIVE_GARAGE_USER_KEY,
         );
+        const baseline =
+          previousUserId === activeUserId
+            ? await readGarageSyncBase(activeUserId)
+            : undefined;
+        const remote = await readGarageCloudSnapshot(client, activeUserId);
+        if (cancelled) return;
+
         const local = collectLocalSnapshot(window.localStorage);
         const metadata = readSyncMetadata(window.localStorage);
-        const { data: remoteRow, error: downloadError } = await client
-          .from("garage_snapshots")
-          .select("payload, updated_at")
-          .eq("user_id", activeUserId)
-          .maybeSingle();
-        if (downloadError) throw downloadError;
+        const decision = baseline
+          ? !snapshotsMatch(local, baseline)
+            ? "use-local"
+            : remote
+              ? "use-remote"
+              : "empty"
+          : decideInitialSnapshot({
+              currentUserId: activeUserId,
+              previousUserId,
+              local,
+              remote: remote?.snapshot,
+              localChangedAt:
+                metadata?.userId === activeUserId
+                  ? metadata.changedAt
+                  : undefined,
+              remoteUpdatedAt: remote?.updatedAt,
+            });
 
-        const parsedRemote = remoteRow?.payload
-          ? localSnapshotSchema.safeParse(remoteRow.payload)
-          : undefined;
-        if (parsedRemote && !parsedRemote.success) {
-          throw new Error(
-            "The cloud snapshot could not be validated. Your device data was left unchanged.",
-          );
-        }
-
-        const remote = parsedRemote?.success ? parsedRemote.data : undefined;
-        const decision = decideInitialSnapshot({
-          currentUserId: activeUserId,
-          previousUserId,
-          local,
-          remote,
-          localChangedAt:
-            metadata && metadata.userId === activeUserId
-              ? metadata.changedAt
-              : undefined,
-          remoteUpdatedAt: remoteRow?.updated_at,
-        });
-
-        applyingSnapshot.current = true;
-        if (decision === "use-remote" && remote) {
-          clearLocalSnapshot(window.localStorage);
-          applyLocalSnapshot(remote, window.localStorage);
-          lastPayload.current = JSON.stringify(remote.data);
-          markGarageSynced(
-            activeUserId,
-            window.localStorage,
-            remoteRow?.updated_at ?? remote.capturedAt,
-          );
-        } else if (decision === "empty") {
-          clearLocalSnapshot(window.localStorage);
-          lastPayload.current = JSON.stringify({});
+        if (decision === "use-local") {
+          base.current = baseline;
+        } else {
+          const snapshot =
+            decision === "use-remote" && remote
+              ? remote.snapshot
+              : { ...local, data: {} };
+          installSnapshot(snapshot);
+          base.current = snapshot;
           markGarageSynced(activeUserId, window.localStorage);
         }
-        applyingSnapshot.current = false;
 
         window.localStorage.setItem(ACTIVE_GARAGE_USER_KEY, activeUserId);
-        if (!cancelled) {
-          setUserId(activeUserId);
-          setReady(true);
-          setSyncState(decision === "use-local" ? "unsaved" : "synced");
-        }
+        needsInitialization = false;
+        setError("");
+        setUserId(activeUserId);
+        setReady(true);
+        setSyncState(decision === "use-local" ? "unsaved" : "synced");
 
         if (decision === "use-local") await upload(activeUserId);
+        else if (base.current)
+          await rememberGarageSyncBase(activeUserId, base.current);
       } catch (caught) {
         applyingSnapshot.current = false;
         if (!cancelled) {
@@ -211,14 +234,18 @@ export function GarageAccountBoundary({
           setSyncState("error");
           setReady(true);
         }
+      } finally {
+        initializing = false;
       }
     }
 
     void initialize();
+    window.addEventListener("online", initialize);
     return () => {
       cancelled = true;
+      window.removeEventListener("online", initialize);
     };
-  }, [configured, router, upload, allowGuest, guestAllowed]);
+  }, [configured, router, upload, allowGuest, guestAllowed, installSnapshot]);
 
   useEffect(() => {
     if (!configured || !ready || !userId) return;
@@ -237,7 +264,7 @@ export function GarageAccountBoundary({
     }
 
     function flushWhenHidden() {
-      if (document.visibilityState === "hidden") void upload(userId);
+      if (document.visibilityState === "hidden") void upload(userId, true);
     }
 
     function handleOnline() {
@@ -253,6 +280,7 @@ export function GarageAccountBoundary({
     );
     window.addEventListener("storage", handleStorage);
     window.addEventListener("online", handleOnline);
+    window.addEventListener("focus", handleOnline);
     window.addEventListener("offline", handleOffline);
     window.addEventListener("pagehide", flushWhenHidden);
     document.addEventListener("visibilitychange", flushWhenHidden);
@@ -264,6 +292,7 @@ export function GarageAccountBoundary({
       );
       window.removeEventListener("storage", handleStorage);
       window.removeEventListener("online", handleOnline);
+      window.removeEventListener("focus", handleOnline);
       window.removeEventListener("offline", handleOffline);
       window.removeEventListener("pagehide", flushWhenHidden);
       document.removeEventListener("visibilitychange", flushWhenHidden);

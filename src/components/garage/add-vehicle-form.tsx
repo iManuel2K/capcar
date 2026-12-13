@@ -5,7 +5,7 @@ import { trackAnalytics } from "@/features/analytics/client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRight, Info, LockKeyhole } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { VehicleArt } from "@/components/garage/vehicle-art";
 import {
@@ -17,6 +17,7 @@ import {
 } from "@/features/vehicles/vehicle-schema";
 import {
   announceVehicleChange,
+  readVehicles,
   saveVehicle,
   updateVehicle,
 } from "@/features/vehicles/vehicle-storage";
@@ -75,6 +76,7 @@ export function AddVehicleForm({
 }) {
   const router = useRouter();
   const [form, setForm] = useState(() => formFromVehicle(vehicle));
+  const formBase = useRef(form);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
 
@@ -95,10 +97,27 @@ export function AddVehicleForm({
     event.preventDefault();
     setSubmitting(true);
 
+    const current =
+      vehicle &&
+      readVehicles(window.localStorage).find((item) => item.id === vehicle.id);
+    if (vehicle && !current) {
+      router.refresh();
+      setSubmitting(false);
+      return;
+    }
+    const changes = current
+      ? Object.fromEntries(
+          Object.entries(form).filter(
+            ([field, value]) =>
+              value !== formBase.current[field as keyof FormState],
+          ),
+        )
+      : form;
+    const input = { ...formFromVehicle(current), ...changes };
     const result = vehicleInputSchema.safeParse({
-      ...vehicle,
-      ...form,
-      ...(vehicle?.mileageKnown === false && form.mileage !== "0"
+      ...current,
+      ...input,
+      ...(current?.mileageKnown === false && input.mileage !== "0"
         ? { mileageKnown: true }
         : {}),
     });
@@ -121,6 +140,14 @@ export function AddVehicleForm({
       : saveVehicle(result.data, window.localStorage);
     announceVehicleChange();
     if (!vehicle) trackAnalytics("vehicle_added");
+    if (vehicle && !navigator.onLine) {
+      // Keep the loaded page and its reconnect listener available after saving.
+      const savedForm = formFromVehicle(savedVehicle);
+      formBase.current = savedForm;
+      setForm(savedForm);
+      setSubmitting(false);
+      return;
+    }
     if (returnTo?.startsWith("/garage/journal?")) {
       const destination = new URL(returnTo, window.location.origin);
       destination.searchParams.set("vehicle", savedVehicle.id);

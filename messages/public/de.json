@@ -128,8 +128,8 @@
       "answer": "CapCar wird von einem Autoenthusiasten entwickelt, der gerne fährt, an Autos arbeitet und dieses einfache Gefühl warmer Luft durchs offene Fenster mag. Das Ziel ist praktisch: Projekte leichter verstehen, organisieren und abschließen."
     },
     "three": {
-      "question": "Ist CapCar während der Beta kostenlos?",
-      "answer": "Ja. Die Beta ist kostenlos, während die zentrale Garage mit echten Nutzern getestet wird. Sollten später kostenpflichtige Funktionen hinzukommen, bleiben die Basis-Garage und deine exportierten Daten zugänglich."
+      "question": "Ist CapCar kostenlos?",
+      "answer": "Ja. Die digitale Garage, der Wartungsverlauf, die Projektplanung, der Teilevergleich und das Roadbook sind kostenlos. Du brauchst keine Kreditkarte."
     },
     "four": {
       "question": "Garantiert CapCar, dass ein Teil passt?",
@@ -547,7 +547,7 @@
     "concept": "Konzept",
     "ctaTitle": "Deine Garage beginnt hier.",
     "openGarage": "Kostenlose Garage starten",
-    "ctaNote": "Während der Beta kostenlos · Keine Kreditkarte nötig · Standardmäßig privat",
+    "ctaNote": "Grundfunktionen kostenlos · Keine Kreditkarte nötig · Standardmäßig privat",
     "liveDemo": "Live-Demo",
     "fitment": "Passgenauigkeit",
     "fitmentTitle": "Kaufe das richtige Teil.",

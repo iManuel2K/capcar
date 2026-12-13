@@ -9,6 +9,7 @@ import {
   VEHICLE_STORAGE_KEY,
   VEHICLE_STORAGE_EVENT,
 } from "@/features/vehicles/vehicle-storage";
+import { type LocalSnapshot } from "@/features/sync/local-snapshot";
 import { readSyncMetadata } from "@/features/sync/sync-metadata";
 
 vi.mock("@/lib/supabase/client", () => ({ createClient: vi.fn() }));
@@ -27,21 +28,36 @@ afterEach(() => {
 
 describe("garage cloud save races", () => {
   it("keeps mid-upload edits unsynced and serializes the next save", async () => {
-    let finish!: (value: { error: null }) => void;
-    const upsert = vi
-      .fn()
-      .mockImplementationOnce(
-        () =>
-          new Promise((resolve) => {
-            finish = resolve;
-          }),
-      )
-      .mockResolvedValue({ error: null });
+    let finish!: () => void;
+    let remote: { payload: LocalSnapshot; updated_at: string } | null = null;
+    const insert = vi.fn(
+      (row: NonNullable<typeof remote>) =>
+        new Promise((resolve) => {
+          finish = () => {
+            remote = row;
+            resolve({ error: null });
+          };
+        }),
+    );
+    const update = vi.fn((row: NonNullable<typeof remote>) => {
+      remote = row;
+      return {
+        eq: () => chain,
+      };
+    });
+    let updated = false;
     const chain = {
       select: () => chain,
       eq: () => chain,
-      maybeSingle: async () => ({ data: null, error: null }),
-      upsert,
+      maybeSingle: async () => ({
+        data: updated ? { user_id: "owner" } : remote,
+        error: null,
+      }),
+      insert,
+      update(row: NonNullable<typeof remote>) {
+        updated = true;
+        return update(row);
+      },
     };
     vi.mocked(createClient).mockReturnValue({
       auth: { getUser: async () => ({ data: { user: { id: "owner" } } }) },
@@ -60,21 +76,21 @@ describe("garage cloud save races", () => {
       window.dispatchEvent(new Event(VEHICLE_STORAGE_EVENT));
       window.dispatchEvent(new Event("online"));
     });
-    await waitFor(() => expect(upsert).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(insert).toHaveBeenCalledTimes(1));
     act(() => {
       localStorage.setItem(VEHICLE_STORAGE_KEY, "newer snapshot");
       window.dispatchEvent(new Event(VEHICLE_STORAGE_EVENT));
     });
     await act(async () => {
-      finish({ error: null });
+      finish();
     });
     expect(readSyncMetadata(localStorage)?.lastSyncedAt).toBe(syncedAt);
     expect(screen.getByRole("status")).toHaveTextContent(
       "Changes waiting to sync",
     );
     act(() => window.dispatchEvent(new Event("online")));
-    await waitFor(() => expect(upsert).toHaveBeenCalledTimes(2));
-    expect(upsert.mock.calls[1][0].payload.data[VEHICLE_STORAGE_KEY]).toBe(
+    await waitFor(() => expect(update).toHaveBeenCalledTimes(1));
+    expect(update.mock.calls[0][0].payload.data[VEHICLE_STORAGE_KEY]).toBe(
       "newer snapshot",
     );
     await waitFor(() =>

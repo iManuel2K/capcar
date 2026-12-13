@@ -89,7 +89,7 @@ Use two accounts and a private browser window:
 
 1. Register, confirm email, reset the password and sign back in.
 2. Add a vehicle plus maintenance, expense, wishlist and diagnostic records.
-3. Go offline, edit a record, reconnect and confirm the sync state returns to **Garage synced**.
+3. Open the same record in two browser profiles. Go offline in one, edit its mileage, and change its nickname online in the other. Reconnect and verify that both values appear in a fresh profile. Repeat with both profiles editing the nickname. The later synced change should win and the reconnecting profile should show a conflict notice.
 4. Sign in as the same user on another browser and verify the cloud garage appears.
 5. Create different changes on both browsers and confirm CapCar asks which garage version to keep.
 6. Publish a Vehicle Passport, open it signed out, revoke it and confirm its URL returns 404.
