@@ -13,8 +13,6 @@ import {
 } from "react";
 
 import {
-  applyLocalSnapshot,
-  clearLocalSnapshot,
   collectLocalSnapshot,
   garageStorageEvents,
   snapshotsMatch,

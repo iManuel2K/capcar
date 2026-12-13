@@ -5,7 +5,7 @@ const storeName = "base";
 
 // Keep the reconciliation baseline outside the localStorage quota used by the
 // editable garage, including its photos.
-async function useBaseStore<T>(
+async function withBaseStore<T>(
   mode: IDBTransactionMode,
   operation: (store: IDBObjectStore) => IDBRequest<T>,
 ): Promise<T | undefined> {
@@ -40,8 +40,9 @@ async function useBaseStore<T>(
 }
 
 export async function readGarageSyncBase(userId: string) {
-  const base: StoredBase | undefined = await useBaseStore("readonly", (store) =>
-    store.get("current"),
+  const base: StoredBase | undefined = await withBaseStore(
+    "readonly",
+    (store) => store.get("current"),
   );
   if (base?.userId !== userId) return undefined;
   const snapshot = localSnapshotSchema.safeParse(base.snapshot);
@@ -52,11 +53,11 @@ export async function rememberGarageSyncBase(
   userId: string,
   snapshot: LocalSnapshot,
 ) {
-  await useBaseStore("readwrite", (store) =>
+  await withBaseStore("readwrite", (store) =>
     store.put({ userId, snapshot } satisfies StoredBase, "current"),
   );
 }
 
 export async function clearGarageSyncBase() {
-  await useBaseStore("readwrite", (store) => store.delete("current"));
+  await withBaseStore("readwrite", (store) => store.delete("current"));
 }
