@@ -48,6 +48,7 @@ export default async function PrivacyPage() {
         <p>{t("s2b")}</p>
         <p>{t("s2c")}</p>
         <p>{t("s2d")}</p>
+        <p>{t("s2e")}</p>
       </LegalSection>
 
       <LegalSection title={t("s3t")}>

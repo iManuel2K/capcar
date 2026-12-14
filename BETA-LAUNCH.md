@@ -91,7 +91,7 @@ Use two accounts and a private browser window:
 2. Add a vehicle plus maintenance, expense, wishlist and diagnostic records.
 3. Open the same record in two browser profiles. Go offline in one, edit its mileage, and change its nickname online in the other. Reconnect and verify that both values appear in a fresh profile. Repeat with both profiles editing the nickname. The later synced change should win and the reconnecting profile should show a conflict notice.
 4. Sign in as the same user on another browser and verify the cloud garage appears.
-5. Create different changes on both browsers and confirm CapCar asks which garage version to keep.
+5. Change the same field on both browsers. Confirm the last synced value appears in a fresh browser and the syncing browser shows a conflict notice.
 6. Publish a Vehicle Passport, open it signed out, revoke it and confirm its URL returns 404.
 7. Export account data and validate that malformed restore data is rejected without replacing the garage.
 8. With a disposable account, test **Delete cloud garage data**, then test **Delete account**.
@@ -121,6 +121,23 @@ node scripts/capcar-smoke.mjs --production https://capcar.dev --expected-release
 ```
 
 Record the browser, viewport, outcome, and any issue link for each manual check. The readiness endpoint confirms configuration, while the manual checks establish that people can use the configured services. Merchant feed approvals and new product features can continue after launch.
+
+## December 18 launch decision
+
+### Returning beta testers
+
+- On December 14, production had three confirmed accounts and two cloud garages. A December 13 snapshot check showed one account with later-dated maintenance or build activity tied to a non-demo vehicle. The aggregate does not establish that the account belongs to an independent tester.
+- Ask five independent beta testers to add or open their vehicle by December 15, return on a later day, and save a change to that same vehicle by December 17. An odometer edit or a saved maintenance update is enough.
+- For each completed test, record a tester alias, the two dates in Berlin time, and the type of update. The tester should confirm seeing the updated value after reopening the vehicle. Keep account addresses, licence plates, VINs and screenshots with private details out of the evidence.
+- Count each independent tester once. Keep disposable QA signups and owner testing separate from this count.
+
+### Legal review
+
+- Review the public Terms, Privacy Policy and Imprint in the deploy preview. Confirm the effective date before publishing. The changed copy records verified product behavior and still needs approval for public release.
+- Verify the responsible operator, contact address and any applicable register or identification details. Use [DDG § 5](https://www.gesetze-im-internet.de/ddg/__5.html) to check which details apply.
+- Check requests, retention, access and deletion for account and garage data, browser storage, public Passport links, Driving Review stills, optional Gmail and Calendar data, connected AI and analytics. Confirm vendor roles and agreements, international-transfer safeguards and the relevant supervisory authority. Check analytics consent and withdrawal in both languages against the [GDPR](https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng) and [TDDDG § 25](https://www.gesetze-im-internet.de/ttdsg/__25.html). The set of provider contracts and backup retention periods still needs factual confirmation.
+- Review signup and the free core offer under [BGB § 312](https://www.gesetze-im-internet.de/bgb/__312.html) and [§ 327](https://www.gesetze-im-internet.de/bgb/__327.html). Decide whether CapCar needs withdrawal information or a [§ 356a BGB withdrawal function](https://www.gesetze-im-internet.de/bgb/__356a.html), and confirm the safety, sharing and user-upload terms.
+- Record approval of the final wording and five tester confirmations before promoting the public launch candidate. Keep the approved legal revision and tester evidence with the launch decision.
 
 ## Release strategy
 
