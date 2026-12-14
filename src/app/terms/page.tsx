@@ -54,6 +54,9 @@ export default async function TermsPage() {
       <LegalSection title={t("s9t")}>
         <p>{t("s9")}</p>
       </LegalSection>
+      <LegalSection title={t("s10t")}>
+        <p>{t("s10")}</p>
+      </LegalSection>
     </LegalShell>
   );
 }

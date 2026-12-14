@@ -940,8 +940,11 @@
       "s4": "Netlify delivers the application and Supabase provides authentication and database storage. Opening an interactive 3D view connects your browser to Sketchfab. Vehicle, retailer and AI provider adapters remain in labelled demo mode unless the System page reports an activated external provider.",
       "s4b": "Google provides the optional Calendar and Gmail connection under Google’s own terms and privacy policy. The connection can be removed at any time from Account, and CapCar then deletes its stored connection record.",
       "s4c": "Gemini, OpenAI or Anthropic processes AI requests only when you connect that provider. Map and route links may open Google Maps, Apple Maps, Waze or OpenStreetMap under their own terms. CapCar currently uses no advertising tracker, session replay recorder or third-party web font service.",
+      "s4d": "Supabase hosts the primary database, authentication and private files in Ireland. CapCar’s Netlify server functions currently run in the United States. An email delivery service sends account and password-reset messages. You can ask the privacy contact about international transfers and the safeguards that apply.",
+      "s4e": "For live parts searches, CapCar sends the search terms and delivery country to eBay. If you choose eBay image search, it sends the selected search image. Interactive maps may load tiles from OpenFreeMap or OpenStreetMap.",
       "s5t": "5. Retention and deletion",
       "s5": "Garage snapshots and private records remain until you delete the garage or account. Expired or revoked Passport records stop being public but remain stored until you delete the link or account. Per-user API rate-limit state is replaced as new request windows begin. Account controls let you export, delete cloud garage data or permanently delete the account.",
+      "s5b": "Temporary AI Trip Planner jobs expire one hour after creation. CapCar clears the request and its context when it records the outcome. It removes expired job rows during scheduled cleanup or the next trip request. Scheduled cleanup also removes per-account rate-limit records that began more than 24 hours earlier.",
       "s6t": "6. Your choices and rights",
       "s6": "You can export your garage records as JSON or CSV, correct them in the garage, revoke public links and delete cloud data from Account. Download original private documents separately. You can contact the privacy contact above to exercise applicable rights of access, rectification, erasure, restriction, portability or objection. You have the right to lodge a complaint with a data protection supervisory authority.",
       "s7t": "7. Service messages",
@@ -972,7 +975,9 @@
       "s8t": "8. Listings, uploads and reports",
       "s8": "Upload and publish only content you are entitled to use, and do not offer unlawful, unsafe or counterfeit goods. CapCar may restrict or remove content or accounts to protect users or comply with law. Use the in-product report control, or the privacy contact in the Privacy Notice, to report an unlawful listing or rights concern with enough detail to locate and assess it.",
       "s9t": "9. Payments and renewals",
-      "s9": "The core features are free. CapCar does not charge a subscription or renew a paid plan automatically. Independent merchants and connected services may charge separately. If CapCar offers paid plans, you will see the price, billing period, renewal terms and cancellation options before purchase."
+      "s9": "The core features are free. CapCar does not charge a subscription or renew a paid plan automatically. Independent merchants and connected services may charge separately. If CapCar offers paid plans, you will see the price, billing period, renewal terms and cancellation options before purchase.",
+      "s10t": "10. Account and consumer rights",
+      "s10": "You can manage or delete your account in Account and change your analytics choice in the Privacy Notice. For questions about the agreement or any applicable consumer withdrawal right, contact the CapCar operator listed in the Imprint."
     },
     "imprint": {
       "meta": "Imprint",

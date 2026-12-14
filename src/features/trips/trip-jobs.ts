@@ -152,6 +152,21 @@ async function dispatchTripJob(
   }
 }
 
+export async function deleteExpiredTripJobs(
+  admin: SupabaseClient,
+  cutoff = new Date().toISOString(),
+) {
+  const { error } = await admin
+    .from("trip_planning_jobs")
+    .delete()
+    .lt("expires_at", cutoff)
+    .abortSignal(AbortSignal.timeout(5000));
+  if (error)
+    throw new Error("Expired trip jobs could not be cleaned up", {
+      cause: error,
+    });
+}
+
 export async function startTripJob(
   admin: SupabaseClient,
   userId: string,
@@ -161,12 +176,9 @@ export async function startTripJob(
   id: string = randomUUID(),
 ) {
   // Short-lived private jobs only; no provider keys are stored in the payload.
-  const cleanup = await admin
-    .from("trip_planning_jobs")
-    .delete()
-    .lt("expires_at", new Date().toISOString())
-    .abortSignal(AbortSignal.timeout(5000));
-  if (cleanup.error) console.warn("Expired trip jobs could not be cleaned up");
+  await deleteExpiredTripJobs(admin).catch(() =>
+    console.warn("Expired trip jobs could not be cleaned up"),
+  );
   const { error } = await admin
     .from("trip_planning_jobs")
     .insert({

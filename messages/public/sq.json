@@ -940,8 +940,11 @@
       "s4": "Netlify shpërndan aplikacionin dhe Supabase ofron identifikimin e databazën. Hapja e pamjes 3D lidh shfletuesin me Sketchfab. Përshtatësit e automjeteve, shitësve dhe AI mbeten në demo të shënuar, përveçse kur faqja System tregon një ofrues aktiv.",
       "s4b": "Google ofron lidhjen opsionale Calendar dhe Gmail sipas kushteve dhe politikës së vet të privatësisë. Lidhja mund të hiqet kurdo nga llogaria dhe CapCar pastaj fshin regjistrin e ruajtur.",
       "s4c": "Gemini, OpenAI ose Anthropic përpunon kërkesa AI vetëm kur lidh atë ofrues. Lidhjet e hartës mund të hapin Google Maps, Apple Maps, Waze ose OpenStreetMap sipas kushteve të tyre. CapCar aktualisht nuk përdor gjurmues reklamash, session replay ose web fonts të jashtme.",
+      "s4d": "Supabase pret bazën kryesore të të dhënave, autentikimin dhe skedarët privatë në Irlandë. Funksionet e serverit të CapCar në Netlify aktualisht ekzekutohen në SHBA. Një shërbim emaili dërgon mesazhet e llogarisë dhe lidhjet për rivendosjen e fjalëkalimit. Mund t'i kërkosh kontaktit të privatësisë informacion mbi transferimet ndërkombëtare dhe masat mbrojtëse.",
+      "s4e": "Për kërkime të drejtpërdrejta të pjesëve, CapCar i dërgon eBay termat e kërkimit dhe shtetin e dorëzimit. Nëse zgjedh kërkim me imazh në eBay, dërgon imazhin e zgjedhur. Hartat ndërvepruese mund të ngarkojnë të dhëna harte nga OpenFreeMap ose OpenStreetMap.",
       "s5t": "5. Ruajtja dhe fshirja",
       "s5": "Regjistrat privatë mbeten derisa të fshish garazhin ose llogarinë. Pasaportat e skaduara ose të anuluara nuk janë më publike, por ruhen derisa të fshish lidhjen ose llogarinë. Nga Llogaria mund të eksportosh ose fshish të dhënat dhe llogarinë.",
+      "s5b": "Kërkesat e përkohshme të planifikuesit të udhëtimeve me AI skadojnë një orë pas krijimit. CapCar heq kërkesën dhe kontekstin kur regjistron rezultatin. Kërkesat e skaduara fshihen gjatë pastrimit të planifikuar ose me kërkesën tjetër të udhëtimit. Pastrimi i planifikuar fshin edhe regjistrat e kufirit të kërkesave të llogarisë kur dritarja e tyre ka filluar më shumë se 24 orë më parë.",
       "s6t": "6. Zgjedhjet dhe të drejtat",
       "s6": "Mund t'i eksportosh regjistrat e garazhit si JSON ose CSV, t'i korrigjosh, të anulosh lidhjet publike dhe të fshish të dhënat në cloud nga llogaria. Dokumentet private origjinale shkarkoji veçmas. Për të ushtruar të drejtat e zbatueshme, përdor kontaktin e privatësisë më sipër. Mund të ankohesh te një autoritet mbikëqyrës i mbrojtjes së të dhënave.",
       "s7t": "7. Mesazhet e shërbimit",
@@ -972,7 +975,9 @@
       "s8t": "8. Listimet, ngarkimet dhe raportet",
       "s8": "Publiko vetëm përmbajtje që ke të drejtë ta përdorësh dhe mos ofro mallra të paligjshme, të pasigurta ose të falsifikuara. CapCar mund të kufizojë ose heqë përmbajtje apo llogari. Përdor raportimin në aplikacion ose kontaktin e privatësisë për të raportuar një listim të paligjshëm ose shqetësim të të drejtave me hollësi të mjaftueshme.",
       "s9t": "9. Pagesat dhe rinovimet",
-      "s9": "Funksionet bazë janë falas. CapCar aktualisht nuk tarifon abonim dhe nuk rinovon automatikisht një plan me pagesë. Tregtarët dhe shërbimet e lidhura mund të tarifojnë veçmas. Nëse CapCar ofron plane me pagesë, çmimi, periudha e faturimit dhe kushtet e rinovimit e anulimit shfaqen para blerjes."
+      "s9": "Funksionet bazë janë falas. CapCar aktualisht nuk tarifon abonim dhe nuk rinovon automatikisht një plan me pagesë. Tregtarët dhe shërbimet e lidhura mund të tarifojnë veçmas. Nëse CapCar ofron plane me pagesë, çmimi, periudha e faturimit dhe kushtet e rinovimit e anulimit shfaqen para blerjes.",
+      "s10t": "10. Llogaria dhe të drejtat e konsumatorit",
+      "s10": "Mund ta menaxhosh ose fshish llogarinë te Llogaria dhe ta ndryshosh zgjedhjen për analitikën nga Njoftimi i privatësisë. Për pyetje mbi kontratën ose të drejtën e zbatueshme të tërheqjes, kontakto operatorin e CapCar te informacioni ligjor."
     },
     "imprint": {
       "meta": "Të dhënat ligjore",

@@ -940,8 +940,11 @@
       "s4": "Netlify liefert die Anwendung aus; Supabase stellt Anmeldung und Datenbank bereit. Beim Öffnen einer interaktiven 3D-Ansicht verbindet sich dein Browser mit Sketchfab. Fahrzeug-, Händler- und KI-Adapter bleiben im gekennzeichneten Demo-Modus, sofern die Systemseite keinen aktivierten Anbieter meldet.",
       "s4b": "Google stellt die optionale Kalender- und Gmail-Verbindung nach den eigenen Bedingungen und Datenschutzregeln bereit. Du kannst die Verbindung jederzeit im Konto entfernen; CapCar löscht dann den gespeicherten Verbindungsdatensatz.",
       "s4c": "Gemini, OpenAI oder Anthropic verarbeitet KI-Anfragen nur, wenn du den Anbieter verbindest. Karten- und Routenlinks können Google Maps, Apple Maps, Waze oder OpenStreetMap unter deren eigenen Bedingungen öffnen. CapCar nutzt derzeit weder Werbetracker noch Session-Replay noch externe Webfonts.",
+      "s4d": "Supabase betreibt die primäre Datenbank, die Anmeldung und den privaten Dateispeicher in Irland. CapCars Netlify-Serverfunktionen laufen derzeit in den USA. Ein E-Mail-Dienst versendet Kontonachrichten und Links zum Zurücksetzen des Passworts. Beim Datenschutzkontakt kannst du Informationen zu internationalen Übermittlungen und den geltenden Schutzmaßnahmen anfragen.",
+      "s4e": "Für die Live-Teilesuche sendet CapCar Suchbegriffe und Lieferland an eBay. Wenn du die eBay-Bildersuche auswählst, wird das gewählte Suchbild gesendet. Interaktive Karten können Kartenkacheln von OpenFreeMap oder OpenStreetMap laden.",
       "s5t": "5. Aufbewahrung und Löschung",
       "s5": "Garagen-Snapshots und private Datensätze bleiben, bis du Garage oder Konto löschst. Abgelaufene oder widerrufene Pässe sind nicht mehr öffentlich, bleiben aber bis zum Löschen des Links oder Kontos gespeichert. Rate-Limit-Zustände werden mit neuen Anfragefenstern ersetzt. In Konto kannst du exportieren, Cloud-Daten löschen oder das Konto dauerhaft entfernen.",
+      "s5b": "Temporäre Aufträge im KI-Routenplaner laufen eine Stunde nach ihrer Erstellung ab. Sobald das Ergebnis gespeichert wird, entfernt CapCar die Anfrage und ihren Kontext. Abgelaufene Aufträge werden beim geplanten Bereinigungslauf oder bei der nächsten Routenanfrage gelöscht. Die geplante Bereinigung entfernt außerdem kontobezogene Anfragelimit-Datensätze, deren Zeitfenster vor mehr als 24 Stunden begonnen hat.",
       "s6t": "6. Deine Wahlmöglichkeiten und Rechte",
       "s6": "Du kannst deine Garagendaten als JSON oder CSV exportieren, Einträge in der Garage berichtigen, öffentliche Links widerrufen und Cloud-Daten im Konto löschen. Lade private Originaldokumente separat herunter. Über den genannten Datenschutzkontakt kannst du deine anwendbaren Rechte auf Auskunft, Berichtigung, Löschung, Einschränkung, Datenübertragbarkeit und Widerspruch ausüben. Du hast das Recht, dich bei einer Datenschutzaufsichtsbehörde zu beschweren.",
       "s7t": "7. Service-Nachrichten",
@@ -972,7 +975,9 @@
       "s8t": "8. Anzeigen, Uploads und Meldungen",
       "s8": "Lade und veröffentliche nur Inhalte, die du verwenden darfst, und biete keine rechtswidrigen, unsicheren oder gefälschten Waren an. CapCar kann Inhalte oder Konten zum Schutz der Nutzer oder zur Einhaltung des Rechts einschränken oder entfernen. Nutze die Meldefunktion oder den Datenschutzkontakt, um rechtswidrige Anzeigen oder Rechtsverletzungen ausreichend genau zu melden.",
       "s9t": "9. Zahlungen und Verlängerungen",
-      "s9": "Die Grundfunktionen sind kostenlos. CapCar erhebt derzeit keine Abo-Gebühr, und es gibt keine automatische Verlängerung eines Bezahlplans. Händler und verbundene Dienste können eigene Kosten berechnen. Falls CapCar Bezahlpläne anbietet, siehst du vor dem Kauf Preis, Abrechnungszeitraum, Verlängerungsbedingungen und Kündigungsmöglichkeiten."
+      "s9": "Die Grundfunktionen sind kostenlos. CapCar erhebt derzeit keine Abo-Gebühr, und es gibt keine automatische Verlängerung eines Bezahlplans. Händler und verbundene Dienste können eigene Kosten berechnen. Falls CapCar Bezahlpläne anbietet, siehst du vor dem Kauf Preis, Abrechnungszeitraum, Verlängerungsbedingungen und Kündigungsmöglichkeiten.",
+      "s10t": "10. Konto und Verbraucherrechte",
+      "s10": "Dein Konto kannst du im Kontobereich verwalten oder löschen. Deine Entscheidung zur Analyse kannst du im Datenschutzhinweis ändern. Bei Fragen zum Vertrag oder zu einem anwendbaren Verbraucherwiderrufsrecht wende dich an den im Impressum genannten CapCar-Betreiber."
     },
     "imprint": {
       "meta": "Impressum",
