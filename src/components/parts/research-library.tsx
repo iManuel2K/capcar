@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import {
   actionClass,
   fieldClass,
@@ -79,6 +80,7 @@ export function ResearchLibrary({
   configured: boolean;
   initialItems: ResearchRow[] | null;
 }) {
+  const t = useTranslations("MarketplaceTools");
   const [items, setItems] = useState<ResearchRow[] | null>(initialItems);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("");
@@ -121,12 +123,12 @@ export function ResearchLibrary({
   if (!owner)
     return (
       <section className="bg-card rounded-xl border p-5">
-        <h2 className="text-xl font-semibold">Private research library</h2>
+        <h2 className="text-xl font-semibold">{t("researchGuestTitle")}</h2>
         <Link
           className="underline"
           href="/login?next=%2Fmarketplace%3Fview%3Dresearch"
         >
-          Sign in to see your wishlist and build drafts
+          {t("researchGuestSignIn")}
         </Link>
       </section>
     );

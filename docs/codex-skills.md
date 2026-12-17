@@ -1,6 +1,6 @@
 # Codex project skills
 
-The four requested upstream packs are checked into `.agents/skills/`. A normal Git checkout installs them for this project; no global skill installation, submodules, or application dependencies are needed. The existing 61 skill folders and their `skills-lock.json` entries are unchanged.
+The upstream packs are checked into `.agents/skills/`. A normal Git checkout installs them for this project without a global installation, submodules or application dependencies. This guide records the original four packs and the [December additions](#skills-from-the-coding-sloth-video).
 
 ## Verified official sources
 
@@ -13,7 +13,7 @@ Verified on 2026-10-23 against the authors' GitHub repositories, upstream README
 | Impeccable | [pbakaus/impeccable](https://github.com/pbakaus/impeccable) | `ea69c18d9f5308a04cfffb8785670a21d522d810` | 1, with command playbooks |
 | Matt Pocock Skills | [mattpocock/skills](https://github.com/mattpocock/skills) | `5beb35b040e3de97e54fa9e386d7e42d15c295c2` | 27 |
 
-The install contains **59 new skills**, 120 project skill folders in total. Matt's pack contains the published `skills/engineering/` and `skills/productivity/` sets listed in his README. Experimental `in-progress` and miscellaneous Claude-specific/setup utilities are outside that published set.
+The original installation added **59 skills**. Matt's pack contains the published `skills/engineering/` and `skills/productivity/` sets listed in his README. Experimental `in-progress` and miscellaneous Claude-specific/setup utilities are outside that published set.
 
 All upstream files are copied byte for byte. `.agents/skills-sources.lock.json` records every installed file's source path, source commit, SHA-256 and executable mode. License texts and Impeccable's third-party notice are under `.agents/licenses/`. Addy's shared checklists are under `.agents/references/`, preserving the skills' `../../references/` links. Ponytail Gain's cited benchmark is included in its skill folder.
 
@@ -106,6 +106,21 @@ Validated in the installation environment with Codex CLI **0.159.2**, Node **24.
 - Node syntax and launcher shell syntax passed. Isolated negative checks rejected altered content, missing files and duplicate skill names.
 
 Your Mac's running VS Code session cannot be inspected remotely here; the `/skills` check above completes verification in your actual extension session. Application build/tests were not run because no application files, package manifests or dependency locks changed.
+
+## Skills from The Coding Sloth video
+
+The December 2026 project installation includes 43 additional skills from [The Coding Sloth’s video](https://www.youtube.com/watch?v=e4fd9cG3N2Q). Impeccable and Matt Pocock’s `improve-codebase-architecture` and `grill-me` were already installed.
+
+| Source | Pinned commit | Project skills |
+| --- | --- | --- |
+| [Cursor plugins](https://github.com/cursor/plugins) | `21fd23b108e61ccfbc99f48a07a3168dbec8e052` | `deslop`, `thermo-nuclear-code-quality-review`, `create-verification-skill` |
+| [Cloudflare Oxlint config](https://github.com/cloudflare/oxlint-config) | `3a533e662d9a71a839b90f5ad0ab26fccebf1e9a` | `migrate-oxlint-config` |
+| [Jakub Krehel’s interface skills](https://github.com/jakubkrehel/skills) | `f8457b0f6c786ae1342d20ecd85ef8e332d652a2` | 17 skills listed in the upstream README, including `better-interface` and `better-accessibility` |
+| [Emil Kowalski’s design skills](https://github.com/emilkowalski/skills) | `82d613b20ae1ef6e8c1951232d8f8edabf784f95` | 22 skills listed in the upstream README, including `emil-design-eng` and `review-animations` |
+
+Use `$emil-prototype` for Emil’s visual prototyping workflow. `$prototype` still resolves to Matt Pocock’s skill. The lock records the original and installed hashes for the two Emil files adapted to route that name. Project `agents/openai.yaml` files carry explicit invocation settings where the upstream skill requests them and supplies no Codex metadata.
+
+Use `$verify-capcar` for evidence from the running app. Its feature map covers Marketplace, Sound Studio and account navigation. The Cloudflare skill guides a lint migration. CapCar’s existing lint command runs ESLint.
 
 ## Updates
 

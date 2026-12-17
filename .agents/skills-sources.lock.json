@@ -1488,6 +1488,1079 @@
           "mode": "100644"
         }
       ]
+    },
+    {
+      "id": "cursor-plugins",
+      "repository": "cursor/plugins",
+      "url": "https://github.com/cursor/plugins",
+      "commit": "21fd23b108e61ccfbc99f48a07a3168dbec8e052",
+      "skills": [
+        {
+          "name": "create-verification-skill",
+          "path": ".agents/skills/create-verification-skill/SKILL.md",
+          "upstreamPath": "pstack/skills/create-verification-skill/SKILL.md"
+        },
+        {
+          "name": "deslop",
+          "path": ".agents/skills/deslop/SKILL.md",
+          "upstreamPath": "cursor-team-kit/skills/deslop/SKILL.md"
+        },
+        {
+          "name": "thermo-nuclear-code-quality-review",
+          "path": ".agents/skills/thermo-nuclear-code-quality-review/SKILL.md",
+          "upstreamPath": "thermos/skills/thermo-nuclear-code-quality-review/SKILL.md"
+        }
+      ],
+      "files": [
+        {
+          "path": ".agents/licenses/cursor-plugins/cursor-team-kit/LICENSE",
+          "upstreamPath": "cursor-team-kit/LICENSE",
+          "sha256": "702f5f331b56aff0e33d8c7826df5202559f894145eb70355c6477b55b5bb8a0",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/licenses/cursor-plugins/pstack/LICENSE",
+          "upstreamPath": "pstack/LICENSE",
+          "sha256": "bc957ca6bee02792566a1a028d105e02e247c6e77cf057061674273da77b200e",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/licenses/cursor-plugins/thermos/LICENSE",
+          "upstreamPath": "thermos/LICENSE",
+          "sha256": "702f5f331b56aff0e33d8c7826df5202559f894145eb70355c6477b55b5bb8a0",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/create-verification-skill/SKILL.md",
+          "upstreamPath": "pstack/skills/create-verification-skill/SKILL.md",
+          "sha256": "d353973547bf8ad8977eca645f4cd4feaed0d32f4b43d1448f906b0a76c4d694",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/create-verification-skill/references/feature-map-example/README.md",
+          "upstreamPath": "pstack/skills/create-verification-skill/references/feature-map-example/README.md",
+          "sha256": "cb7bd782cf89968a4ba3d58a5151db837430db92d19a6f52a906973b77b516ba",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/create-verification-skill/references/feature-map-example/create-note.md",
+          "upstreamPath": "pstack/skills/create-verification-skill/references/feature-map-example/create-note.md",
+          "sha256": "644a44c74f35d38c2feb7cd05a0121fdebbb623e8dc376c185b565a581d1ccf7",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/create-verification-skill/references/feature-map-example/search.md",
+          "upstreamPath": "pstack/skills/create-verification-skill/references/feature-map-example/search.md",
+          "sha256": "6e87b9e7f2791a7776ba1bb83f371cd285c306c67f19d245cc4dd6ca3015c823",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/deslop/SKILL.md",
+          "upstreamPath": "cursor-team-kit/skills/deslop/SKILL.md",
+          "sha256": "2f7b7def74af7ed11f5b44b4d32f0f91fca8c5d1f92bf2171e8d12fd33a0f810",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/thermo-nuclear-code-quality-review/SKILL.md",
+          "upstreamPath": "thermos/skills/thermo-nuclear-code-quality-review/SKILL.md",
+          "sha256": "7faca08b51b643b2ddd0836f92af15574444024685dcc1e677dbbb39ae8c9e8f",
+          "mode": "100644"
+        }
+      ]
+    },
+    {
+      "id": "cloudflare-oxlint-config",
+      "repository": "cloudflare/oxlint-config",
+      "url": "https://github.com/cloudflare/oxlint-config",
+      "commit": "3a533e662d9a71a839b90f5ad0ab26fccebf1e9a",
+      "skills": [
+        {
+          "name": "migrate-oxlint-config",
+          "path": ".agents/skills/migrate-oxlint-config/SKILL.md",
+          "upstreamPath": "skills/migrate-oxlint-config/SKILL.md"
+        }
+      ],
+      "files": [
+        {
+          "path": ".agents/licenses/cloudflare-oxlint-config/LICENSE",
+          "upstreamPath": "LICENSE",
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/migrate-oxlint-config/SKILL.md",
+          "upstreamPath": "skills/migrate-oxlint-config/SKILL.md",
+          "sha256": "3200d36a90d26a58921983842817d268b25b9f50d8f17dfe1ad5919774fbfee3",
+          "mode": "100644"
+        }
+      ]
+    },
+    {
+      "id": "jakub-interface-skills",
+      "repository": "jakubkrehel/skills",
+      "url": "https://github.com/jakubkrehel/skills",
+      "commit": "f8457b0f6c786ae1342d20ecd85ef8e332d652a2",
+      "skills": [
+        {
+          "name": "afk",
+          "path": ".agents/skills/afk/SKILL.md",
+          "upstreamPath": "skills/afk/SKILL.md"
+        },
+        {
+          "name": "better-accessibility",
+          "path": ".agents/skills/better-accessibility/SKILL.md",
+          "upstreamPath": "skills/better-accessibility/SKILL.md"
+        },
+        {
+          "name": "better-colors",
+          "path": ".agents/skills/better-colors/SKILL.md",
+          "upstreamPath": "skills/better-colors/SKILL.md"
+        },
+        {
+          "name": "better-interface",
+          "path": ".agents/skills/better-interface/SKILL.md",
+          "upstreamPath": "skills/better-interface/SKILL.md"
+        },
+        {
+          "name": "better-layout",
+          "path": ".agents/skills/better-layout/SKILL.md",
+          "upstreamPath": "skills/better-layout/SKILL.md"
+        },
+        {
+          "name": "better-motion",
+          "path": ".agents/skills/better-motion/SKILL.md",
+          "upstreamPath": "skills/better-motion/SKILL.md"
+        },
+        {
+          "name": "better-typography",
+          "path": ".agents/skills/better-typography/SKILL.md",
+          "upstreamPath": "skills/better-typography/SKILL.md"
+        },
+        {
+          "name": "better-ui",
+          "path": ".agents/skills/better-ui/SKILL.md",
+          "upstreamPath": "skills/better-ui/SKILL.md"
+        },
+        {
+          "name": "better-writing",
+          "path": ".agents/skills/better-writing/SKILL.md",
+          "upstreamPath": "skills/better-writing/SKILL.md"
+        },
+        {
+          "name": "break",
+          "path": ".agents/skills/break/SKILL.md",
+          "upstreamPath": "skills/break/SKILL.md"
+        },
+        {
+          "name": "build-design",
+          "path": ".agents/skills/build-design/SKILL.md",
+          "upstreamPath": "skills/build-design/SKILL.md"
+        },
+        {
+          "name": "explain-interface",
+          "path": ".agents/skills/explain-interface/SKILL.md",
+          "upstreamPath": "skills/explain-interface/SKILL.md"
+        },
+        {
+          "name": "interface-review",
+          "path": ".agents/skills/interface-review/SKILL.md",
+          "upstreamPath": "skills/interface-review/SKILL.md"
+        },
+        {
+          "name": "state-machine",
+          "path": ".agents/skills/state-machine/SKILL.md",
+          "upstreamPath": "skills/state-machine/SKILL.md"
+        },
+        {
+          "name": "upskill",
+          "path": ".agents/skills/upskill/SKILL.md",
+          "upstreamPath": "skills/upskill/SKILL.md"
+        },
+        {
+          "name": "variant",
+          "path": ".agents/skills/variant/SKILL.md",
+          "upstreamPath": "skills/variant/SKILL.md"
+        },
+        {
+          "name": "viewport-audit",
+          "path": ".agents/skills/viewport-audit/SKILL.md",
+          "upstreamPath": "skills/viewport-audit/SKILL.md"
+        }
+      ],
+      "files": [
+        {
+          "path": ".agents/licenses/jakub-interface-skills/LICENSE",
+          "upstreamPath": "LICENSE",
+          "sha256": "ed1dfe988fc40511b4845ccd9050a143a2002fee3bedc8064c47fa342b5d8d4f",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/afk/SKILL.md",
+          "upstreamPath": "skills/afk/SKILL.md",
+          "sha256": "6b63cd7d5ca695a5edbbce9b829e6bef77fc0c71b0d6c855b92a53763cdc6c53",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/afk/agents/openai.yaml",
+          "upstreamPath": "skills/afk/agents/openai.yaml",
+          "sha256": "1f0f34f1022c4b9a0218f46ff4bd1cda0e5b4beb3dc87bb3a37b70a2d6f7867b",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/better-accessibility/SKILL.md",
+          "upstreamPath": "skills/better-accessibility/SKILL.md",
+          "sha256": "61e2d7a619c3f9dcc8377fff0b7a4052e96e9e1307b75af0343f6da6105a2602",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/better-accessibility/agents/openai.yaml",
+          "upstreamPath": "skills/better-accessibility/agents/openai.yaml",
+          "sha256": "98699206d4fb00b72bcaf69bb446f541644cc0cc3d23967e266731e100a55563",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/better-accessibility/focus-and-keyboard.md",
+          "upstreamPath": "skills/better-accessibility/focus-and-keyboard.md",
+          "sha256": "4269eb91cf977b184b43b27e0c432fe5a22bc5dcf364d8f49b571618ad6b8d1f",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/better-accessibility/forms.md",
+          "upstreamPath": "skills/better-accessibility/forms.md",
+          "sha256": "ed63f7424eb1d3515e4261504467d77840317dda7c0df86c965ee334b3499589",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/better-accessibility/hit-areas.md",
+          "upstreamPath": "skills/better-accessibility/hit-areas.md",
+          "sha256": "c723a5c5a0935148dbf54dcc1b9fa140251f50a6e953ed79f77af498eae3b615",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/better-accessibility/motion-and-zoom.md",
+          "upstreamPath": "skills/better-accessibility/motion-and-zoom.md",
+          "sha256": "2b494485f8bdbf559bc118c04374696a55bae8b9fb55cddcf376b2a84a968d2b",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/better-accessibility/reporting.md",
+          "upstreamPath": "skills/better-accessibility/reporting.md",
+          "sha256": "6203f74162d308d844bd6db8b677502757da922b274ef72cacdba63819073659",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/better-accessibility/screen-readers.md",
+          "upstreamPath": "skills/better-accessibility/screen-readers.md",
+          "sha256": "c160daac50123b9ea42cdb57f2c08aaebe6184b8b975f945c90bb6506f25d660",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/better-accessibility/semantics-and-aria.md",
+          "upstreamPath": "skills/better-accessibility/semantics-and-aria.md",
+          "sha256": "5e9da08a9564797894c977e91352f895211184e0d71c790fcbf58403da52c9a7",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/better-colors/SKILL.md",
+          "upstreamPath": "skills/better-colors/SKILL.md",
+          "sha256": "2cf6ea56e3dd6acae58f4d87c738ef1c636d37cc49e74544da5995f15c9f2889",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/better-colors/agents/openai.yaml",
+          "upstreamPath": "skills/better-colors/agents/openai.yaml",
+          "sha256": "9568572146c8d7d1dc2e12536c2b8ea63480f83f2f2ebfcf2f9a500a56830d4a",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/better-colors/color-formats.md",
+          "upstreamPath": "skills/better-colors/color-formats.md",
+          "sha256": "9f0afd3f963efb97609d1827c63ec13496dd7aea959cb8b20270052ed4c86c0f",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/better-colors/color-usage.md",
+          "upstreamPath": "skills/better-colors/color-usage.md",
+          "sha256": "1260c1658a2f5108bca0bf41b0a7b8521b588b7b2c94c722188fdf9d06bc5327",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/better-colors/contrast.md",
+          "upstreamPath": "skills/better-colors/contrast.md",
+          "sha256": "25cbbe55c61530d6170ae11f45353c5ab8798e2781a73aea8caaf122151d1919",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/better-colors/palette-generation.md",
+          "upstreamPath": "skills/better-colors/palette-generation.md",
+          "sha256": "5aa3e75737fc16cd3b99aa6f74ce8716361527c2033c08f6ad8982860df92d06",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/better-colors/palette-structure.md",
+          "upstreamPath": "skills/better-colors/palette-structure.md",
+          "sha256": "03b27e19943912455029ae71f890ac954a5d18ef917fa9e9f78561ad5c5453a5",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/better-colors/reporting.md",
+          "upstreamPath": "skills/better-colors/reporting.md",
+          "sha256": "a1bc3a334d51ae7d48da0fb5807cecd36f4446913240edb3365793527ef16bec",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/better-colors/token-naming.md",
+          "upstreamPath": "skills/better-colors/token-naming.md",
+          "sha256": "993d8adb1843fb9d2d32bf717dd33427a923c7831325d9fe6a7b2052adf47395",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/better-interface/SKILL.md",
+          "upstreamPath": "skills/better-interface/SKILL.md",
+          "sha256": "a2a33cad3cd3d9192fcf959a83af09d933f468e166825d8b9ea99f05e6e27120",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/better-interface/agents/openai.yaml",
+          "upstreamPath": "skills/better-interface/agents/openai.yaml",
+          "sha256": "541c5d823f474543d4f3a314a9292215f8c90c152249e72411ff3e3632cf55bc",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/better-interface/review-format.md",
+          "upstreamPath": "skills/better-interface/review-format.md",
+          "sha256": "21655c85833395f0a617a54ae4517e365e663aada17d8995f0b4a65cf31d2697",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/better-layout/SKILL.md",
+          "upstreamPath": "skills/better-layout/SKILL.md",
+          "sha256": "1678ef28c62e5d915fc216f318d629ca48cc213be24e3adad0a56ce25625506e",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/better-layout/agents/openai.yaml",
+          "upstreamPath": "skills/better-layout/agents/openai.yaml",
+          "sha256": "d51a2ca663c9331f8f23b7a550e5f848f83e81361e21f2280cc384e99cc0ae15",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/better-layout/grouping-and-alignment.md",
+          "upstreamPath": "skills/better-layout/grouping-and-alignment.md",
+          "sha256": "1e336424914cafb1e3afbcc599cacf1eb3211c24b09f4298b060a3ea84886ca2",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/better-layout/reporting.md",
+          "upstreamPath": "skills/better-layout/reporting.md",
+          "sha256": "57a9bb08903f5005254bf09fe771f72f383934272812c21160041a704121ee3c",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/better-layout/spacing-and-adaptivity.md",
+          "upstreamPath": "skills/better-layout/spacing-and-adaptivity.md",
+          "sha256": "72323eed8434d18e78ab8d216246caae09465d7f253d1f0dd62fa273e5d30e8e",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/better-motion/SKILL.md",
+          "upstreamPath": "skills/better-motion/SKILL.md",
+          "sha256": "9a8057a10f43feea51acb720122d8c4100c922ede0a65fd8ed966c931a5e4c3c",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/better-motion/agents/openai.yaml",
+          "upstreamPath": "skills/better-motion/agents/openai.yaml",
+          "sha256": "e1041cbdd5991b9ac21029ea108172876ec7bfff5b00d26bd5a3f3ff38821d09",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/better-motion/drag.md",
+          "upstreamPath": "skills/better-motion/drag.md",
+          "sha256": "d3b21e8bac26452a9a3833f8fef12dfe925b95fbcc0f75944ff193d4e77e143d",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/better-motion/enter-exit.md",
+          "upstreamPath": "skills/better-motion/enter-exit.md",
+          "sha256": "64e3ebb6345d9e4967f2a0938e13142fd550f1541438c44ed12438c84f77c5fe",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/better-motion/icon-transitions.md",
+          "upstreamPath": "skills/better-motion/icon-transitions.md",
+          "sha256": "e46ad034b392aad99f46a70a7f5de8caf5fb65f187c834fd15fa82bdf24b90bf",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/better-motion/layout-animation.md",
+          "upstreamPath": "skills/better-motion/layout-animation.md",
+          "sha256": "b56368d8e2e3e8fb3aba5f06700b1ddfb4dcf5d88e68d6aa22770fadab50bf2b",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/better-motion/performance.md",
+          "upstreamPath": "skills/better-motion/performance.md",
+          "sha256": "303e65a5289770cd556c7d156889ca6cf165838a2cebad1b5c1ec8b1259b570b",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/better-motion/reporting.md",
+          "upstreamPath": "skills/better-motion/reporting.md",
+          "sha256": "6678abcc298b094410621253d7fb19df6fe1970d4b667ca0b3987ec7cc6b24ea",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/better-motion/slow-motion.md",
+          "upstreamPath": "skills/better-motion/slow-motion.md",
+          "sha256": "23264f6b3ad314d4f5705fcf7d2a19b357720e7efca595e355c9dd8a2be60096",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/better-motion/transitions.md",
+          "upstreamPath": "skills/better-motion/transitions.md",
+          "sha256": "4b537ef891ead4a543efb46fe813bdc56bdcd6f7cc08ab402851fdb51fc29cc2",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/better-typography/SKILL.md",
+          "upstreamPath": "skills/better-typography/SKILL.md",
+          "sha256": "b3ce4facc8a774baa5b456d1f1958e91bf4b12e489789ea4308a25dcdc9bf2b4",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/better-typography/agents/openai.yaml",
+          "upstreamPath": "skills/better-typography/agents/openai.yaml",
+          "sha256": "01d8b8f835112e97ba0e4d97a07775e919407ebb5aab0cce9b4fa280e66b19b8",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/better-typography/choosing-fonts.md",
+          "upstreamPath": "skills/better-typography/choosing-fonts.md",
+          "sha256": "f5afd27055735fc48d03b2ffb92b26eb561421912fea6f9e47d5bcce1af2afd4",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/better-typography/css-cheat-sheet.md",
+          "upstreamPath": "skills/better-typography/css-cheat-sheet.md",
+          "sha256": "c8af752864f740583c183d1793bc6049c5e11475f4ddca16d325429f3578e3f8",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/better-typography/details-and-accessibility.md",
+          "upstreamPath": "skills/better-typography/details-and-accessibility.md",
+          "sha256": "aa4b8740252a90ae0e26b23104c7794a7d4450f0de2679497e19d4e8ce7500cd",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/better-typography/reporting.md",
+          "upstreamPath": "skills/better-typography/reporting.md",
+          "sha256": "f644606a4e399860501c2f106987e7d5d34518e59e427402fcaed75b0eba2991",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/better-typography/spacing-and-sizing.md",
+          "upstreamPath": "skills/better-typography/spacing-and-sizing.md",
+          "sha256": "d0805a042917001533785350f9ef5b6885cfc45d72f27659673cf0f8beb2f905",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/better-typography/variable-fonts-and-opentype.md",
+          "upstreamPath": "skills/better-typography/variable-fonts-and-opentype.md",
+          "sha256": "bd590fbb10001e69771ddfd0eaec656d72de04eaccba45cae769dcc8c7e4963d",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/better-typography/wrapping-and-punctuation.md",
+          "upstreamPath": "skills/better-typography/wrapping-and-punctuation.md",
+          "sha256": "db373af9d72884eb5d84cd7ad89a7e62519fe3e6cb03c7aa15f1bae818072e2c",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/better-ui/SKILL.md",
+          "upstreamPath": "skills/better-ui/SKILL.md",
+          "sha256": "6e1d613ee9f8fd03cbfb9eb321252855779e88cff2c941e18f84b31f35faaff1",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/better-ui/agents/openai.yaml",
+          "upstreamPath": "skills/better-ui/agents/openai.yaml",
+          "sha256": "799e0b58bded32edf5c217f97e08c364660ec24234978b2e3f7dee1868bea871",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/better-ui/icons.md",
+          "upstreamPath": "skills/better-ui/icons.md",
+          "sha256": "34208fc67b0be11bfa45362be9702ad841a507c5a2f5adbacc7a38b70f1a24ac",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/better-ui/reporting.md",
+          "upstreamPath": "skills/better-ui/reporting.md",
+          "sha256": "ef99d565552b45172c69410e073bbe1a198ef8160aa9b50b37fb661d440025d0",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/better-ui/surfaces.md",
+          "upstreamPath": "skills/better-ui/surfaces.md",
+          "sha256": "e25de5b595cbd96bdd8a29ce56f439ea8cd950cb82c0b9be84d171fb00599938",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/better-writing/SKILL.md",
+          "upstreamPath": "skills/better-writing/SKILL.md",
+          "sha256": "1dee72c6b813789811fd17b635b0e9ee398babf33d5a1768c5a3964e86455af1",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/better-writing/agents/openai.yaml",
+          "upstreamPath": "skills/better-writing/agents/openai.yaml",
+          "sha256": "a5aec7e0cbc87930962f139eff4341dcf87e83fd19b9447e3f614db2bc71de67",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/better-writing/patterns.md",
+          "upstreamPath": "skills/better-writing/patterns.md",
+          "sha256": "7ecc6a7d34f11cb501d31d8d3aff6e59ec211c096d0c8774daa9086a2224b2cf",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/better-writing/reporting.md",
+          "upstreamPath": "skills/better-writing/reporting.md",
+          "sha256": "fc0fd488c6c0ce2e1a9987ed56f4e1eba08d203546884d55d320c127453c7bcf",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/break/SKILL.md",
+          "upstreamPath": "skills/break/SKILL.md",
+          "sha256": "ea286368b3458b2b13080f41cfc215d90d42813038740ab9bec1d8addce38ec4",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/break/agents/openai.yaml",
+          "upstreamPath": "skills/break/agents/openai.yaml",
+          "sha256": "e3e6b1a83f90763fa8cb166b4ec483ebc78fc84311fb0594d29f03d8ef76eddc",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/break/scenarios.md",
+          "upstreamPath": "skills/break/scenarios.md",
+          "sha256": "08416dd130474b6b9a5f347c831b1d029c7d0083d9787d9b25448544ef1b9112",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/build-design/SKILL.md",
+          "upstreamPath": "skills/build-design/SKILL.md",
+          "sha256": "07f99a2c735de9bfd8cfae0fa52326188ca7e01a5069916c59cb8ce9c5a694dc",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/build-design/agents/openai.yaml",
+          "upstreamPath": "skills/build-design/agents/openai.yaml",
+          "sha256": "858842fc00a7d7f086201a02c33af730d41fb00fab1ace92b7109fd8ba23f518",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/build-design/figma.md",
+          "upstreamPath": "skills/build-design/figma.md",
+          "sha256": "998359b07687762f0d4a7dc320b76fb6e985ff1e468f91ef1a14e4bcaac18942",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/explain-interface/SKILL.md",
+          "upstreamPath": "skills/explain-interface/SKILL.md",
+          "sha256": "30d06b8e984be57675376bfc6a59288a88449f6372e1959d7935adb04ffd66a1",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/explain-interface/agents/openai.yaml",
+          "upstreamPath": "skills/explain-interface/agents/openai.yaml",
+          "sha256": "3858853344ece1dd145523bd9d61c8905c4b2cb6c7307f023cc8666b8f4dc0bc",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/explain-interface/find-the-effect.md",
+          "upstreamPath": "skills/explain-interface/find-the-effect.md",
+          "sha256": "7bdc909d8ec064f0a7a295a4632f3790e8bf0226a3b98c76cb2fbf5fac46580a",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/explain-interface/from-an-image.md",
+          "upstreamPath": "skills/explain-interface/from-an-image.md",
+          "sha256": "8b2287edc9d0c519251389257973fd237a1b44441cb265974ca66df842056e98",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/explain-interface/no-browser.md",
+          "upstreamPath": "skills/explain-interface/no-browser.md",
+          "sha256": "8d48861e81ff1c1634a9d0f0ffa5108aef78087b32e3f60a16edd46d864e2b17",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/explain-interface/read-the-system.md",
+          "upstreamPath": "skills/explain-interface/read-the-system.md",
+          "sha256": "d21bcb5a9a1176a31a19b32f223a719326b9ad813db6f004f9a3e170bede7787",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/interface-review/SKILL.md",
+          "upstreamPath": "skills/interface-review/SKILL.md",
+          "sha256": "51d38e6a44a6580db709d76c15ffe496539a6456c53318167f4198e43d42ed15",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/interface-review/agents/openai.yaml",
+          "upstreamPath": "skills/interface-review/agents/openai.yaml",
+          "sha256": "c8bb068bbd40629f03d7d4c0284924f8df1dfdf7f1a7b0fabb88b265202fa23f",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/interface-review/removed-signals.md",
+          "upstreamPath": "skills/interface-review/removed-signals.md",
+          "sha256": "85179b4e434cd2d2dbe68c0253e66d7f433a878147bfcdad8b904024c9e583cb",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/interface-review/scope-resolution.md",
+          "upstreamPath": "skills/interface-review/scope-resolution.md",
+          "sha256": "bbe09aeb8800ca741994aff3db47aed6fef9f55727e27c5959278fb2c66cd852",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/state-machine/SKILL.md",
+          "upstreamPath": "skills/state-machine/SKILL.md",
+          "sha256": "79adb1298e14a3d891b4ed0fc9ad8a857667b37986ed5c835f87e3dd60bf74ba",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/state-machine/agents/openai.yaml",
+          "upstreamPath": "skills/state-machine/agents/openai.yaml",
+          "sha256": "46f496a379f86d7ecd91912505b7545abd462fcaaec6529d7fe39e88ae7535ff",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/state-machine/switcher.md",
+          "upstreamPath": "skills/state-machine/switcher.md",
+          "sha256": "b56a64635a0e52d6fb99622126d1a51a72ea98380f0341175d117fc326061aa6",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/upskill/SKILL.md",
+          "upstreamPath": "skills/upskill/SKILL.md",
+          "sha256": "1c55175901efdf863d55332aa45c72d93fc47104d09d32e285c5f3df21760b39",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/upskill/agents/openai.yaml",
+          "upstreamPath": "skills/upskill/agents/openai.yaml",
+          "sha256": "b6af6987fb2a274a77f55454f6826a82721244f979be82d360a8a11814352e84",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/upskill/reader-brief.md",
+          "upstreamPath": "skills/upskill/reader-brief.md",
+          "sha256": "6e05423dcfa3148c02fe8e8b7bc97cd2fe33d33225b1d69abd4ba8dc9fcdd2a2",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/upskill/sources.md",
+          "upstreamPath": "skills/upskill/sources.md",
+          "sha256": "3bd00e47f0e47e01a9b813d7289c185a783d7d41d21f80b4c158edfe753e752e",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/variant/SKILL.md",
+          "upstreamPath": "skills/variant/SKILL.md",
+          "sha256": "59a516a25557ac9c2028967ce6f87637debef6da0ac215ae10b6f6d56ddb9cce",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/variant/agents/openai.yaml",
+          "upstreamPath": "skills/variant/agents/openai.yaml",
+          "sha256": "24e006ea99aed264541692cfd778aa758ff111fa242ec81126fd51fdf1b29ff0",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/variant/picker.md",
+          "upstreamPath": "skills/variant/picker.md",
+          "sha256": "0dfcd34d6ee69e45f45332d2b6ae853fe57fa6d11904768260a6d0846091a82b",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/viewport-audit/SKILL.md",
+          "upstreamPath": "skills/viewport-audit/SKILL.md",
+          "sha256": "b31ec987ca4869bad79f28c530e0b8666b52af213d235f2f6f8229d3fcbedb9e",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/viewport-audit/agents/openai.yaml",
+          "upstreamPath": "skills/viewport-audit/agents/openai.yaml",
+          "sha256": "edc3db6a37ec333f68c1147b0c3956bcaf54d448adbfeddf185878323106af29",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/viewport-audit/browsers.md",
+          "upstreamPath": "skills/viewport-audit/browsers.md",
+          "sha256": "6d2291cd5c4c038af476c2e98b81b73e3fcea358367130768b84f0f89a85a85f",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/viewport-audit/checks.md",
+          "upstreamPath": "skills/viewport-audit/checks.md",
+          "sha256": "d750e5cd916e0baba5bbd789588f01374803fe364f9e05c1b33356ffcd367c97",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/viewport-audit/measure.js",
+          "upstreamPath": "skills/viewport-audit/measure.js",
+          "sha256": "54f993de446ecc761424b8cab14699ad9f9b51f42e52a45ba778ad21cb157618",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/viewport-audit/no-browser.md",
+          "upstreamPath": "skills/viewport-audit/no-browser.md",
+          "sha256": "b21f2969e0fb4c4aec19c03d702087429330f4543b87ec847e9048d271b777c9",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/viewport-audit/regression-test.md",
+          "upstreamPath": "skills/viewport-audit/regression-test.md",
+          "sha256": "20daf599c574ef02f43e23c86b51faf3f0d268f8ace715993994a63815b5575b",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/viewport-audit/reporting.md",
+          "upstreamPath": "skills/viewport-audit/reporting.md",
+          "sha256": "0255d6272507a6335cdce6d078a75b35e478bcca36f842932337cc14a64c141c",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/viewport-audit/sweep.mjs",
+          "upstreamPath": "skills/viewport-audit/sweep.mjs",
+          "sha256": "3208c7ae4a0deb9281d8d56fe1cd46caff442b139fa73d9d42049bdf6ea63c42",
+          "mode": "100644"
+        }
+      ]
+    },
+    {
+      "id": "emil-interface-skills",
+      "repository": "emilkowalski/skills",
+      "url": "https://github.com/emilkowalski/skills",
+      "commit": "82d613b20ae1ef6e8c1951232d8f8edabf784f95",
+      "skills": [
+        {
+          "name": "animate",
+          "path": ".agents/skills/animate/SKILL.md",
+          "upstreamPath": "skills/animate/SKILL.md"
+        },
+        {
+          "name": "animate-expo",
+          "path": ".agents/skills/animate-expo/SKILL.md",
+          "upstreamPath": "skills/animate-expo/SKILL.md"
+        },
+        {
+          "name": "animation-performance",
+          "path": ".agents/skills/animation-performance/SKILL.md",
+          "upstreamPath": "skills/animation-performance/SKILL.md"
+        },
+        {
+          "name": "animation-vocabulary",
+          "path": ".agents/skills/animation-vocabulary/SKILL.md",
+          "upstreamPath": "skills/animation-vocabulary/SKILL.md"
+        },
+        {
+          "name": "apple-design",
+          "path": ".agents/skills/apple-design/SKILL.md",
+          "upstreamPath": "skills/apple-design/SKILL.md"
+        },
+        {
+          "name": "ask-emil",
+          "path": ".agents/skills/ask-emil/SKILL.md",
+          "upstreamPath": "skills/ask-emil/SKILL.md"
+        },
+        {
+          "name": "ask-sonner",
+          "path": ".agents/skills/ask-sonner/SKILL.md",
+          "upstreamPath": "skills/ask-sonner/SKILL.md"
+        },
+        {
+          "name": "break-ui",
+          "path": ".agents/skills/break-ui/SKILL.md",
+          "upstreamPath": "skills/break-ui/SKILL.md"
+        },
+        {
+          "name": "choreograph",
+          "path": ".agents/skills/choreograph/SKILL.md",
+          "upstreamPath": "skills/choreograph/SKILL.md"
+        },
+        {
+          "name": "emil-design-eng",
+          "path": ".agents/skills/emil-design-eng/SKILL.md",
+          "upstreamPath": "skills/emil-design-eng/SKILL.md"
+        },
+        {
+          "name": "emil-prototype",
+          "path": ".agents/skills/emil-prototype/SKILL.md",
+          "upstreamPath": "skills/prototype/SKILL.md"
+        },
+        {
+          "name": "find-animation-opportunities",
+          "path": ".agents/skills/find-animation-opportunities/SKILL.md",
+          "upstreamPath": "skills/find-animation-opportunities/SKILL.md"
+        },
+        {
+          "name": "fix-layout-shift",
+          "path": ".agents/skills/fix-layout-shift/SKILL.md",
+          "upstreamPath": "skills/fix-layout-shift/SKILL.md"
+        },
+        {
+          "name": "gestures",
+          "path": ".agents/skills/gestures/SKILL.md",
+          "upstreamPath": "skills/gestures/SKILL.md"
+        },
+        {
+          "name": "improve-animations",
+          "path": ".agents/skills/improve-animations/SKILL.md",
+          "upstreamPath": "skills/improve-animations/SKILL.md"
+        },
+        {
+          "name": "interrupt-ui",
+          "path": ".agents/skills/interrupt-ui/SKILL.md",
+          "upstreamPath": "skills/interrupt-ui/SKILL.md"
+        },
+        {
+          "name": "learn-taste",
+          "path": ".agents/skills/learn-taste/SKILL.md",
+          "upstreamPath": "skills/learn-taste/SKILL.md"
+        },
+        {
+          "name": "mobile-native",
+          "path": ".agents/skills/mobile-native/SKILL.md",
+          "upstreamPath": "skills/mobile-native/SKILL.md"
+        },
+        {
+          "name": "pick-ui-library",
+          "path": ".agents/skills/pick-ui-library/SKILL.md",
+          "upstreamPath": "skills/pick-ui-library/SKILL.md"
+        },
+        {
+          "name": "remove-animations",
+          "path": ".agents/skills/remove-animations/SKILL.md",
+          "upstreamPath": "skills/remove-animations/SKILL.md"
+        },
+        {
+          "name": "review-animations",
+          "path": ".agents/skills/review-animations/SKILL.md",
+          "upstreamPath": "skills/review-animations/SKILL.md"
+        },
+        {
+          "name": "ui-research",
+          "path": ".agents/skills/ui-research/SKILL.md",
+          "upstreamPath": "skills/ui-research/SKILL.md"
+        }
+      ],
+      "files": [
+        {
+          "path": ".agents/licenses/emil-interface-skills/LICENSE",
+          "upstreamPath": "LICENSE",
+          "sha256": "4ff5bdb7887ec1435c9cab0e8d1a7caee704d894d65c2a008ccc68b1cc2f260b",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/animate-expo/RECIPES.md",
+          "upstreamPath": "skills/animate-expo/RECIPES.md",
+          "sha256": "31373774c7eef1d3d9f366b638fa2b722f9c730a98e292cda1aa7df2c2b39a56",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/animate-expo/SKILL.md",
+          "upstreamPath": "skills/animate-expo/SKILL.md",
+          "sha256": "3abfc71f1594215e65bee5affae5838869e2bd466c9ecf605e06771ba308c1d7",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/animate/RECIPES.md",
+          "upstreamPath": "skills/animate/RECIPES.md",
+          "sha256": "129cddcba35dedacd307ef2de7f2c71e6d23efd9c1756dde44168241207581f9",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/animate/SKILL.md",
+          "upstreamPath": "skills/animate/SKILL.md",
+          "sha256": "939215f29270167564e16538112ab4c4a344427665afe4c8d30cbf5b1d7c5e79",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/animation-performance/SKILL.md",
+          "upstreamPath": "skills/animation-performance/SKILL.md",
+          "sha256": "dbe7b3e2291ca5aeab851f846d5de8a10792e8f191f77c64e9b2c957c529fea0",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/animation-vocabulary/SKILL.md",
+          "upstreamPath": "skills/animation-vocabulary/SKILL.md",
+          "sha256": "223da1a4a53b65ee3ef4d070ee733c807a00040c35708f3e0252fdf2f5cfad64",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/apple-design/SKILL.md",
+          "upstreamPath": "skills/apple-design/SKILL.md",
+          "sha256": "9f2bcfe67110632119406acc2582a13a7c3d5e04f92cb71f6c67edac2bae7ed1",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/ask-emil/SKILL.md",
+          "upstreamPath": "skills/ask-emil/SKILL.md",
+          "sha256": "ec84f5e4effffb344ea2ec092080ce906ea92c6b08cb8f0923f4132bcbc6be56",
+          "mode": "100644",
+          "upstreamSha256": "ebdf5e00f2b9f2c22fab4838918479ccda16168f3974c0cf39e1e6f24fb7e062"
+        },
+        {
+          "path": ".agents/skills/ask-sonner/API.md",
+          "upstreamPath": "skills/ask-sonner/API.md",
+          "sha256": "0e0c44a4a28c5f2ceaefc5fb215bf75febe29166066dd502fc7a47ef390c0593",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/ask-sonner/SKILL.md",
+          "upstreamPath": "skills/ask-sonner/SKILL.md",
+          "sha256": "3663d2c7c47eb51c324cc95e5e842a26d954b8cf646f373afabb6f87cb3abcfb",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/break-ui/CATALOG.md",
+          "upstreamPath": "skills/break-ui/CATALOG.md",
+          "sha256": "c1781f8966a05438e8923b589db5818fe78686ac9f6a01cda470466394da17bf",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/break-ui/SKILL.md",
+          "upstreamPath": "skills/break-ui/SKILL.md",
+          "sha256": "350dec2a6b65dfa36d247e2d7091cb8a9fd121254b0a9a6f11f54c04f3de0683",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/choreograph/RECIPES.md",
+          "upstreamPath": "skills/choreograph/RECIPES.md",
+          "sha256": "c256ff760f42d905b19f97becd2c0caaf40a95b41b49770c973281374c9600cf",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/choreograph/SKILL.md",
+          "upstreamPath": "skills/choreograph/SKILL.md",
+          "sha256": "3e59090b754b2782e4a12d1f592f972b631d2c7718934e9b5ae27bb3a0276072",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/emil-design-eng/SKILL.md",
+          "upstreamPath": "skills/emil-design-eng/SKILL.md",
+          "sha256": "4227d85116f3aedbfaf59bead116ce21dbb7071d5134551ae8cca5dc2a52c6a8",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/emil-prototype/PICKER.md",
+          "upstreamPath": "skills/prototype/PICKER.md",
+          "sha256": "6c1d7a8d1f34dbc83a2e2068cd49f42107f1d02fb4e80369bb4e978d1e026b8d",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/emil-prototype/SKILL.md",
+          "upstreamPath": "skills/prototype/SKILL.md",
+          "sha256": "4d6e1e9490bb2ae9b1bd69d40ca518d0d703d46ec0a492fa67eee477e81587eb",
+          "mode": "100644",
+          "upstreamSha256": "2b70c6a84f7dea0edee9be47987684437ebc7aa7d999c0b889b146318bd549b4"
+        },
+        {
+          "path": ".agents/skills/find-animation-opportunities/SKILL.md",
+          "upstreamPath": "skills/find-animation-opportunities/SKILL.md",
+          "sha256": "ad03701cf21e0400f6f207ba30e4deed5258a77fb5f649e41bded6efdcdad3d4",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/fix-layout-shift/CATALOG.md",
+          "upstreamPath": "skills/fix-layout-shift/CATALOG.md",
+          "sha256": "f283431a0660940023155c79b1d09257567083a3ad64cc8be68e98d2972ffd05",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/fix-layout-shift/SKILL.md",
+          "upstreamPath": "skills/fix-layout-shift/SKILL.md",
+          "sha256": "b94972d62d55869c9ca6c69bcc24f5f00f5d8bd21051f6f76fab54cf46c39d87",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/gestures/SKILL.md",
+          "upstreamPath": "skills/gestures/SKILL.md",
+          "sha256": "7fc38441b4ee9b1cb23c19f57ea879c26c043a247d289979ac91368b1787a6ea",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/improve-animations/AUDIT.md",
+          "upstreamPath": "skills/improve-animations/AUDIT.md",
+          "sha256": "90312d201cd8ce7dc8add4147570cd47cdb6c901e9980951d9f7b4851b738524",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/improve-animations/PLAN-TEMPLATE.md",
+          "upstreamPath": "skills/improve-animations/PLAN-TEMPLATE.md",
+          "sha256": "971f98370af32932e93fac489e0b7a504dc7a95b82280c70c8327d7108485fbf",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/improve-animations/SKILL.md",
+          "upstreamPath": "skills/improve-animations/SKILL.md",
+          "sha256": "d85710d9046371d32fe11f7694ddea7f28d3af92bccf50dd0bb13f11626befb4",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/interrupt-ui/SKILL.md",
+          "upstreamPath": "skills/interrupt-ui/SKILL.md",
+          "sha256": "b59edeb59f36e892500a279f3cc51f5b5ef4ed227ebfc3e63b223ac97eecc906",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/learn-taste/SKILL.md",
+          "upstreamPath": "skills/learn-taste/SKILL.md",
+          "sha256": "adb601981b0b5da94fddff3138d8d3b65ba704a3c6f4a7058ac7c63aab32f1fd",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/mobile-native/SKILL.md",
+          "upstreamPath": "skills/mobile-native/SKILL.md",
+          "sha256": "153a52f33f1dbe992404a05139616fb9e1c227fee4e81d5a0513780a5caf0331",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/pick-ui-library/SKILL.md",
+          "upstreamPath": "skills/pick-ui-library/SKILL.md",
+          "sha256": "6a563113a951c2b06a2c67065070abab88e5ddc75ee1b44b75dec525c31308fc",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/remove-animations/SKILL.md",
+          "upstreamPath": "skills/remove-animations/SKILL.md",
+          "sha256": "92604ae1de1f390253b9ddf8287e761df2408d66b458cae3d7a1ecf7a6816792",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/review-animations/SKILL.md",
+          "upstreamPath": "skills/review-animations/SKILL.md",
+          "sha256": "1b883627bc5b1fc7ed0b37dd5277ca37195b678e0474429af91129a179235d2f",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/review-animations/STANDARDS.md",
+          "upstreamPath": "skills/review-animations/STANDARDS.md",
+          "sha256": "2d2c28e9fe98dd55a879bafa1684827c812eb31f6b63fe578141d3978ddc664e",
+          "mode": "100644"
+        },
+        {
+          "path": ".agents/skills/ui-research/SKILL.md",
+          "upstreamPath": "skills/ui-research/SKILL.md",
+          "sha256": "1b1694284005af7a90751904d1e2710964b83d8694d67c64b89e5eb13499bb89",
+          "mode": "100644"
+        }
+      ]
     }
   ]
 }

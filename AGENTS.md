@@ -20,6 +20,8 @@ Ponytail, Addy Osmani's Agent Skills, Impeccable, and Matt Pocock's published en
 
 See `docs/codex-skills.md` for macOS/VS Code setup, verification, scope, and pinned upstream sources. Do not overwrite these packs with a global/plugin installation or an unreviewed bulk skills update.
 
+For focused interface work, use the relevant `better-*` or Emil Kowalski skill alongside the CapCar design system. Use `$deslop` for a branch cleanup and `$thermo-nuclear-code-quality-review` for a strict maintainability review. For browser proof of a user journey, use `$verify-capcar` and its feature map.
+
 ## CapCar SEO suite
 
 For requests to run the 100 SEO roles, read `.agents/skills/capcar-seo-suite/SKILL.md`.
