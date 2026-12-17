@@ -1,8 +1,9 @@
 # CapCar agent skills
 
-Ponytail, Addy Osmani Agent Skills, Impeccable and Matt Pocock's published skills
-are installed in `.agents/skills/`. The 59 additions from PR #79 share this
-directory with CapCar's 61 existing skill folders.
+CapCar's project skills live in `.agents/skills/`. They include Ponytail, Addy
+Osmani Agent Skills, Impeccable, Matt Pocock's skills and the Cursor, Cloudflare,
+Jakub Krehel and Emil Kowalski workflows featured in The Coding Sloth's video.
+Use `$verify-capcar` for browser verification of CapCar journeys.
 
 See [the Codex setup guide](../docs/codex-skills.md) for verified official sources,
 pinned commits, macOS/VS Code setup, invocation examples and runtime requirements.
@@ -21,6 +22,3 @@ project paths, including skills Codex displays with a plugin namespace.
 
 This checkout uses one installation, one inventory
 (`skills-sources.lock.json`) and one verifier (`tools/verify-skills.mjs`).
-PR #80 was reconciled with the already merged PR #79; it does not install a
-second vendor tree, symlink layer or alternate lockfile. Application code is
-unchanged.

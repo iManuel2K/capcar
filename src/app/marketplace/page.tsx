@@ -3,6 +3,7 @@ import Image from "next/image";
 import {
   PackageSearch,
   Bookmark,
+  LibraryBig,
   Store,
   Download,
   ScanLine,
@@ -88,39 +89,51 @@ export default async function Page({
     }
   }
   const tabs = [
-    { id: "community", href: "/marketplace", icon: Store },
-    { id: "offers", href: "/marketplace?view=offers", icon: PackageSearch },
-    { id: "lens", href: "/marketplace?view=lens", icon: ScanLine },
-    { id: "saved", href: "/marketplace?view=saved", icon: Bookmark },
+    { id: "community", label: "community", href: "/marketplace", icon: Store },
+    {
+      id: "offers",
+      label: "offers",
+      href: "/marketplace?view=offers",
+      icon: PackageSearch,
+    },
+    {
+      id: "lens",
+      label: "lens",
+      href: "/marketplace?view=lens",
+      icon: ScanLine,
+    },
+    {
+      id: "saved",
+      label: "savedLabel",
+      href: "/marketplace?view=saved",
+      icon: Bookmark,
+    },
+    {
+      id: "research",
+      label: "researchLabel",
+      href: "/marketplace?view=research",
+      icon: LibraryBig,
+    },
   ] as const;
   return (
     <CommunityShell titleKey="marketplaceTitle">
       <div className="space-y-6">
         <nav
-          className="grid grid-cols-2 gap-2 sm:grid-cols-4"
+          className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5"
           aria-label={t("navigation")}
         >
-          {tabs.map(({ id, href, icon: Icon }) => (
+          {tabs.map(({ id, label, href, icon: Icon }) => (
             <Link
               key={id}
               href={href}
               aria-current={view === id ? "page" : undefined}
-              className="bg-card border-foreground/20 aria-[current=page]:bg-primary aria-[current=page]:text-primary-foreground flex min-h-12 items-center gap-2 rounded-xl border px-4 py-2 text-sm font-semibold"
+              className="bg-card border-foreground/20 focus-visible:outline-primary aria-[current=page]:bg-primary aria-[current=page]:text-primary-foreground flex min-h-12 min-w-0 items-center gap-2 rounded-xl border px-3 py-2 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2"
             >
-              <Icon size={18} aria-hidden="true" />
-              {t(id === "saved" ? "savedLabel" : id)}
+              <Icon size={18} className="shrink-0" aria-hidden="true" />
+              <span className="min-w-0 wrap-break-word">{t(label)}</span>
             </Link>
           ))}
         </nav>
-        <div className="flex justify-end">
-          <Link
-            className="inline-flex min-h-11 items-center gap-2 text-sm underline"
-            href="/marketplace?view=research"
-            aria-current={view === "research" ? "page" : undefined}
-          >
-            <Bookmark size={16} /> My research &amp; build drafts
-          </Link>
-        </div>
         {view === "research" ? (
           <ResearchLibrary
             key={user?.id ?? "guest"}
@@ -149,7 +162,9 @@ export default async function Page({
               <a
                 href="/extensions/capcar-offer-clipper.zip"
                 download
-                className="group border-primary/30 bg-card hover:border-primary focus-visible:outline-primary flex min-h-24 flex-wrap items-center gap-4 rounded-2xl border p-4 transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 sm:flex-nowrap sm:p-5"
+                aria-labelledby="offer-clipper-download"
+                aria-describedby="offer-clipper-summary"
+                className="border-primary/30 bg-card hover:border-primary focus-visible:outline-primary flex min-h-24 flex-wrap items-center gap-4 rounded-2xl border p-4 focus-visible:outline-2 focus-visible:outline-offset-4 motion-safe:transition-colors sm:flex-nowrap sm:p-5"
               >
                 <Image
                   src="/extensions/offer-clipper-icon.png"
@@ -165,28 +180,34 @@ export default async function Page({
                   <p className="text-foreground mt-1 text-lg font-semibold">
                     CapCar Offer Clipper · v2.0.0 RC
                   </p>
-                  <p className="text-muted-foreground mt-1 text-sm leading-relaxed">
+                  <p
+                    id="offer-clipper-summary"
+                    className="text-muted-foreground mt-1 text-sm leading-relaxed"
+                  >
                     {t("extensionTeaser")}
                   </p>
                 </div>
-                <span className="bg-primary text-primary-foreground flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold sm:w-auto">
+                <span
+                  id="offer-clipper-download"
+                  className="bg-primary text-primary-foreground flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold sm:w-auto"
+                >
                   <Download size={18} aria-hidden="true" />
                   {t("extensionDownload")}
                 </span>
               </a>
-              <a
-                href="/extensions/capcar-offer-clipper-v3-preview.zip"
-                download
-                className="inline-flex min-h-11 items-center gap-2 text-sm underline"
-              >
-                <Download size={16} /> Try 3.0 developer preview (requires
-                updated backend)
-              </a>
               <details className="text-muted-foreground rounded-xl px-2 text-sm">
-                <summary className="text-primary min-h-11 cursor-pointer py-3 font-medium">
+                <summary className="text-primary focus-visible:outline-primary min-h-11 cursor-pointer py-3 font-medium focus-visible:outline-2 focus-visible:outline-offset-2">
                   {t("extensionSetup")}
                 </summary>
-                <p className="max-w-3xl pb-3 leading-6">{t("extensionHelp")}</p>
+                <p className="max-w-3xl leading-6">{t("extensionHelp")}</p>
+                <a
+                  href="/extensions/capcar-offer-clipper-v3-preview.zip"
+                  download
+                  className="text-primary focus-visible:outline-primary inline-flex min-h-11 items-center gap-2 underline focus-visible:outline-2 focus-visible:outline-offset-2"
+                >
+                  <Download size={16} className="shrink-0" aria-hidden="true" />
+                  {t("extensionPreview")}
+                </a>
               </details>
             </section>
             <PartsBoardProvider
