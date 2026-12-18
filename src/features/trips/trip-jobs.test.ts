@@ -4,6 +4,7 @@ import {
   signTripJob,
   verifyTripJob,
   getTripJob,
+  deleteExpiredTripJobs,
   startTripJob,
 } from "./trip-jobs";
 import worker from "../../../netlify/functions/trip-plan-background";
@@ -199,4 +200,25 @@ describe("background dispatch acknowledgement", () => {
     expect(chain.eq).toHaveBeenCalledWith("id", jobId);
     expect(chain.eq).toHaveBeenCalledWith("status", "queued");
   });
+});
+
+it("limits scheduled cleanup to jobs past the expiration cutoff", async () => {
+  const cutoff = "2026-12-14T19:23:00.000Z";
+  const request = { delete: vi.fn(), lt: vi.fn(), abortSignal: vi.fn() };
+  request.delete.mockReturnValue(request);
+  request.lt.mockReturnValue(request);
+  request.abortSignal
+    .mockResolvedValueOnce({ error: null })
+    .mockResolvedValueOnce({ error: { code: "unavailable" } });
+  const from = vi.fn().mockReturnValue(request);
+  const admin = { from } as unknown as Parameters<
+    typeof deleteExpiredTripJobs
+  >[0];
+
+  await expect(deleteExpiredTripJobs(admin, cutoff)).resolves.toBeUndefined();
+  expect(from).toHaveBeenCalledWith("trip_planning_jobs");
+  expect(request.lt).toHaveBeenCalledWith("expires_at", cutoff);
+  await expect(deleteExpiredTripJobs(admin, cutoff)).rejects.toThrow(
+    "Expired trip jobs could not be cleaned up",
+  );
 });
