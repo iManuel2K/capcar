@@ -170,14 +170,24 @@ function readListingMetadata() {
   const fallback = singleQuote
     ? pairs.find(([price, currency]) => price && currency)
     : null;
-  const price = offer?.price ?? fallback?.[0] ?? "";
-  const currency =
-    offer?.price != null ? offer.priceCurrency : (fallback?.[1] ?? "");
+  const hasOfferPrice = offer?.price != null;
+  const structuredQuote = Boolean(hasOfferPrice && offer.priceCurrency);
+  const decimalPrice = (value) => {
+    const text = String(value).trim();
+    return /^\d{1,7}(?:[.,]\d{1,2})?$/.test(text)
+      ? Number(text.replace(",", "."))
+      : NaN;
+  };
+  const useFallback =
+    !hasOfferPrice ||
+    (!structuredQuote &&
+      fallback &&
+      decimalPrice(offer.price) === decimalPrice(fallback[0]));
+  const price = useFallback ? (fallback?.[0] ?? "") : offer.price;
+  const currency = useFallback ? (fallback?.[1] ?? "") : offer.priceCurrency;
   return {
     url: location.href,
-    structuredQuote: Boolean(
-      product && offer?.price != null && offer.priceCurrency,
-    ),
+    structuredQuote,
     partNumber:
       typeof product?.mpn === "string" ? product.mpn.slice(0, 32) : "",
     title:

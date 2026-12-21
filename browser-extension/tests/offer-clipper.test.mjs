@@ -185,6 +185,25 @@ test("reads nested car and structured meta fallback", () => {
   assert.equal(fallback.price, "170");
   assert.equal(fallback.currency, "EUR");
 });
+test("uses a complete metadata quote when its price matches the offer without a currency", () => {
+  const productWithoutCurrency = product({ "@type": "Offer", price: 250 });
+  const result = metadata([productWithoutCurrency], {
+    "product:price:amount": "250.00",
+    "product:price:currency": "EUR",
+  });
+  assert.equal(result.price, "250.00");
+  assert.equal(result.currency, "EUR");
+  assert.equal(result.structuredQuote, false);
+
+  for (const amount of ["260", "250,000"]) {
+    const conflicting = metadata([productWithoutCurrency], {
+      "product:price:amount": amount,
+      "product:price:currency": "EUR",
+    });
+    assert.equal(conflicting.currency, "");
+  }
+});
+
 test("does not accept multi-offer, aggregate or unrelated mixed metadata", () => {
   const meta = {
     "product:price:amount": "100",
