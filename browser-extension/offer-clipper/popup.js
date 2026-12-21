@@ -269,6 +269,7 @@ async function readCurrentListing(mode) {
       $("source").textContent = "No listing detected";
       for (const el of Object.values(fields)) el.value = "";
       $("search-query").value = "";
+      $("part-number").value = "";
       $("comparison-results").hidden = true;
       setListingAvailable(false);
       amountPreview();
@@ -277,6 +278,7 @@ async function readCurrentListing(mode) {
     if (active.id !== tabId || active.url !== initialUrl) {
       for (const el of Object.values(fields)) el.value = "";
       $("search-query").value = "";
+      $("part-number").value = "";
       $("comparison-results").hidden = true;
       exactQuote = false;
       detectedPartNumber = "";

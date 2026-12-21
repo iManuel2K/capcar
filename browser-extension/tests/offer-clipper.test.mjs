@@ -340,12 +340,14 @@ async function popupHarness(
       scripting: {
         executeScript: async () => {
           scriptCalls++;
-          if (data.fail) throw Error();
-          return [{ result: { url, ...data } }];
+          const result = typeof data === "function" ? data(activeUrl) : data;
+          if (result.fail) throw Error();
+          return [{ result: { url: activeUrl, ...result } }];
         },
       },
     },
     window: {
+      capcarShopping: account.shopping,
       close: () => {
         closed = true;
       },
@@ -523,6 +525,40 @@ test("exact eBay item is read on open and only explicitly saved by its cleaned U
       .query,
     "BMW 7 Series i7 X3 wheels",
   );
+});
+
+test("refreshing the side panel clears the previous listing's fitment part number", async () => {
+  const first = "https://www.ebay.de/itm/123456789012";
+  const second = "https://www.ebay.de/itm/234567890123";
+  const h = await popupHarness(
+    first,
+    (url) => ({
+      title: url === first ? "BMW E90 first part" : "BMW E90 second part",
+      price: "30",
+      currency: "EUR",
+      partNumber: url === first ? "FIRST-123" : "SECOND-456",
+    }),
+    {
+      shopping: {
+        partNumber: (value) => value,
+        directLinks() {},
+        maybeCompare() {},
+      },
+    },
+  );
+
+  assert.equal(h.el("part-number").value, "FIRST-123");
+  h.el("part-number").value = "MANUAL-789";
+  await h.read();
+  assert.equal(h.el("part-number").value, "MANUAL-789");
+
+  h.setUrl(second);
+  await h.read();
+  assert.equal(h.el("part-number").value, "SECOND-456");
+
+  h.setUrl("edge://newtab/");
+  await h.read();
+  assert.equal(h.el("part-number").value, "");
 });
 
 test("unsupported browser page has a compact empty state with no save action", async () => {
