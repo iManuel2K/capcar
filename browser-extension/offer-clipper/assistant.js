@@ -150,7 +150,9 @@ async function loadWorkspace(preferred) {
     const result = await api("workspace");
     if (!token || token !== credential) return;
     const oldVehicle = vehicle(),
-      oldOffer = preferred || $("saved-select").value;
+      oldOffer =
+        preferred ||
+        ($("workspace-content").hidden ? currentKey : $("saved-select").value);
     workspace = result;
     const select = $("saved-select");
     replaceOptions(select, "Select saved offer");

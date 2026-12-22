@@ -31,7 +31,8 @@ test("real popup DOM supports independent search, side panel and scoped saved wo
   });
   const w = dom.window,
     requests = [],
-    opened = [];
+    opened = [],
+    offers = [];
   w.chrome = {
     tabs: {
       query: async () => [
@@ -67,10 +68,14 @@ test("real popup DOM supports independent search, side panel and scoped saved wo
   w.fetch = async (url, opts) => {
     requests.push({ url, opts });
     let body = { connected: true };
+    if (url.endsWith("/save")) {
+      offers.push(clip);
+      body = { saved: true, key };
+    }
     if (url.endsWith("/workspace"))
       body = {
         scopes: { garageAccess: true, aiAccess: false },
-        offers: [clip],
+        offers,
         garage: {
           vehicles: [
             {
@@ -118,11 +123,14 @@ test("real popup DOM supports independent search, side panel and scoped saved wo
         JSON.parse(x.opts.body).query === "BMW brakes",
     ),
   ).toBe(true);
+  expect($("workspace-content").hidden).toBe(true);
+  $("review").click();
+  await tick();
+  expect($("status").textContent).toContain("Saved to your CapCar account");
   $("load-workspace").click();
   await tick();
   expect($("workspace-content").hidden).toBe(false);
-  $("saved-select").value = key;
-  $("saved-select").dispatchEvent(new w.Event("change"));
+  expect($("saved-select").value).toBe(key);
   expect($("saved-detail").textContent).toContain(
     "Recorded item-price history (2)",
   );
@@ -138,6 +146,11 @@ test("real popup DOM supports independent search, side panel and scoped saved wo
       (x) => x.url.endsWith("/watch") && JSON.parse(x.opts.body).target === 80,
     ),
   ).toBe(true);
+  $("saved-select").value = "";
+  $("saved-select").dispatchEvent(new w.Event("change"));
+  $("load-workspace").click();
+  await tick();
+  expect($("saved-select").value).toBe("");
   dom.window.close();
 });
 test("side panel markup has identical controls and no duplicate ids", () => {
