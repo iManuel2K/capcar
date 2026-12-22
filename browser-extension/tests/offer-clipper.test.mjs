@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { test } from "vitest";
 import assert from "node:assert/strict";
+import { createHash, webcrypto } from "node:crypto";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 const dir = new URL("../offer-clipper/", import.meta.url);
@@ -439,6 +440,89 @@ test("connects a scoped code and clears it only after revocation", async () => {
   await h.disconnect();
   assert.equal(h.storage.capcarClipperToken, undefined);
   assert.equal(h.requests.at(-1).options.method, "DELETE");
+});
+test("pairs through the CapCar approval tab and saves the reopened eBay listing", async () => {
+  const local = {};
+  const session = {};
+  const tabId = 12;
+  const id = "fixture-extension";
+  let listen, approvalUrl, approvedHash, savedOffer;
+  const storageArea = (state) => ({
+    get: async (key) => ({ [key]: state[key] }),
+    set: async (data) => Object.assign(state, data),
+    remove: async (key) => delete state[key],
+  });
+  const fetchAccount = async (url, { method, headers, body }) => {
+    const token = headers.Authorization.slice("Bearer ".length);
+    assert.ok(approvedHash);
+    assert.equal(
+      createHash("sha256").update(token).digest("hex"),
+      approvedHash,
+    );
+    if (url === "https://capcar.dev/api/clipper/session") {
+      return Response.json({ connected: true });
+    }
+    assert.equal(url, "https://capcar.dev/api/clipper/save");
+    assert.equal(method, "POST");
+    savedOffer = JSON.parse(body);
+    return Response.json({ saved: true, key: "fixture-saved-offer" });
+  };
+  vm.runInNewContext(readFileSync(new URL("pair-worker.js", dir), "utf8"), {
+    URL,
+    AbortSignal,
+    TextEncoder,
+    btoa,
+    crypto: webcrypto,
+    fetch: fetchAccount,
+    chrome: {
+      runtime: {
+        id,
+        getURL: (path) => `chrome-extension://${id}${path}`,
+        onMessage: { addListener: (handler) => (listen = handler) },
+      },
+      storage: { local: storageArea(local), session: storageArea(session) },
+      tabs: {
+        create: async () => ({ id: tabId }),
+        update: async (id, { url }) => {
+          assert.equal(id, tabId);
+          approvalUrl = new URL(url);
+        },
+      },
+    },
+  });
+  const send = (message, sender) =>
+    new Promise((resolve) =>
+      assert.equal(listen(message, sender, resolve), true),
+    );
+  const started = await send(
+    { type: "capcar-pair-start" },
+    { id, url: `chrome-extension://${id}/popup.html` },
+  );
+  assert.equal(started.ok, true);
+  assert.equal(approvalUrl.origin, "https://capcar.dev");
+  assert.equal(approvalUrl.pathname, "/marketplace/clipper-connect");
+  const sender = { id, url: approvalUrl.href, frameId: 0, tab: { id: tabId } };
+  const nonce = new URLSearchParams(approvalUrl.hash.slice(1)).get("pair");
+  const prepared = await send({ type: "capcar-pair-prepare", nonce }, sender);
+  assert.equal(prepared.ok, true);
+  approvedHash = prepared.hash;
+  const completed = await send({ type: "capcar-pair-complete", nonce }, sender);
+  assert.equal(completed.ok, true);
+  assert.ok(local.capcarClipperToken);
+  assert.deepEqual(session, {});
+
+  const listing = "https://www.ebay.de/itm/123456789012";
+  const h = await popupHarness(
+    listing + "?tracking=fixture",
+    { title: "BMW E90 wheels", price: "250.00", currency: "EUR" },
+    { token: local.capcarClipperToken, fetch: fetchAccount },
+  );
+  assert.equal(savedOffer, undefined);
+  await h.submit();
+  assert.match(h.el("status").textContent, /Saved to your CapCar account/);
+  assert.equal(savedOffer.url, listing);
+  assert.equal(savedOffer.price, "250.00");
+  assert.equal(savedOffer.currency, "EUR");
 });
 test("connected comparison renders live and private captured observations without redirect", async () => {
   const h = await popupHarness(undefined, {}, { token: accountToken });
