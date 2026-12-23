@@ -1,4 +1,4 @@
-/* global capcarOfferIdentity, capcarUnitCost, capcarResearch, capcarRememberCloud, $, api, token, listing, fields, cleanListingUrl, normalizeAmount, normalizeCurrency, loadWorkspace, capcarSearchLinks, capcarPartNumber, compare, readVisibleListings, textNode, initAccount, priceCompareQuery */
+/* global capcarOfferIdentity, capcarUnitCost, capcarResearch, capcarRememberCloud, $, api, token, listing, fields, cleanListingUrl, normalizeAmount, normalizeCurrency, loadWorkspace, capcarSearchLinks, capcarPartNumber, compare, readVisibleListings, textNode, priceCompareQuery */
 (() => {
   const local = chrome.storage.local;
   const compareSet = new Map();
@@ -533,10 +533,6 @@
       $("account-status").textContent =
         "Could not open CapCar. Use the connection code below instead.";
     }
-  });
-  chrome.storage.onChanged?.addListener((changes, area) => {
-    if (area === "local" && changes.capcarClipperToken?.newValue)
-      void initAccount();
   });
   window.capcarShopping = {
     details,
