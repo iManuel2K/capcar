@@ -151,6 +151,19 @@ async function initAccount() {
       : "Connect your CapCar account to save directly.";
   }
 }
+// The side panel can outlive a connection changed in another extension view.
+chrome.storage.onChanged?.addListener((changes, area) => {
+  const change = changes[tokenKey];
+  if (area !== "local" || !change) return;
+  const next = typeof change.newValue === "string" ? change.newValue : "";
+  if (next === token) return;
+  token = "";
+  setAccount();
+  if (next) void initAccount();
+  else
+    $("account-status").textContent =
+      "Connect your CapCar account to save directly.";
+});
 $("connect").addEventListener("click", async () => {
   const candidate = $("token").value.trim();
   if (!/^cc_[A-Za-z0-9_-]{43}$/.test(candidate)) {

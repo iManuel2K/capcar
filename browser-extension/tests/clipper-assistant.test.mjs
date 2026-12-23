@@ -33,6 +33,8 @@ test("real popup DOM supports independent search, side panel and scoped saved wo
     requests = [],
     opened = [],
     offers = [];
+  let storedToken = token;
+  const storageListeners = [];
   w.chrome = {
     tabs: {
       query: async () => [
@@ -41,8 +43,9 @@ test("real popup DOM supports independent search, side panel and scoped saved wo
       create: async (args) => opened.push(args),
     },
     storage: {
+      onChanged: { addListener: (listener) => storageListeners.push(listener) },
       local: {
-        get: async () => ({ capcarClipperToken: token }),
+        get: async () => ({ capcarClipperToken: storedToken }),
         setAccessLevel: async () => {},
         set: async () => {},
         remove: async () => {},
@@ -151,6 +154,28 @@ test("real popup DOM supports independent search, side panel and scoped saved wo
   $("load-workspace").click();
   await tick();
   expect($("saved-select").value).toBe("");
+  // Another extension view can disconnect while this panel stays open.
+  storedToken = undefined;
+  for (const listener of storageListeners)
+    listener({ capcarClipperToken: { oldValue: token } }, "local");
+  await tick();
+  expect($("account-badge").textContent).toBe("Connect");
+  expect($("workspace-content").hidden).toBe(true);
+  expect($("saved-select").options.length).toBe(1);
+  expect($("garage-select").options.length).toBe(1);
+  expect($("review").textContent).toContain("Review listing");
+  // Re-pairing from the other view restores the correct save action, not old data.
+  const replacement = "cc_" + "B".repeat(43);
+  storedToken = replacement;
+  for (const listener of storageListeners)
+    listener({ capcarClipperToken: { newValue: replacement } }, "local");
+  await tick();
+  expect($("account-badge").textContent).toBe("Connected");
+  expect($("review").textContent).toBe("Save listing");
+  expect($("workspace-content").hidden).toBe(true);
+  expect(requests.at(-1).opts.headers.Authorization).toBe(
+    "Bearer " + replacement,
+  );
   dom.window.close();
 });
 test("side panel markup has identical controls and no duplicate ids", () => {
