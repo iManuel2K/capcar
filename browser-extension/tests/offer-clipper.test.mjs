@@ -242,8 +242,10 @@ async function popupHarness(
   let opened,
     closed = false,
     activeUrl = url,
-    scriptCalls = 0;
-  const requests = [];
+    scriptCalls = 0,
+    storageListener;
+  const requests = [],
+    events = [];
   const storage = {
     ...(account.token ? { capcarClipperToken: account.token } : {}),
   };
@@ -270,6 +272,8 @@ async function popupHarness(
   }
   const ctx = context({
     AbortSignal,
+    Event,
+    CustomEvent,
     document: {
       getElementById: el,
       addEventListener() {},
@@ -323,6 +327,7 @@ async function popupHarness(
     },
     chrome: {
       storage: {
+        onChanged: { addListener: (listener) => (storageListener = listener) },
         local: {
           get: async () => ({ ...storage }),
           set: async (data) => Object.assign(storage, data),
@@ -349,6 +354,7 @@ async function popupHarness(
     },
     window: {
       capcarShopping: account.shopping,
+      dispatchEvent: (event) => events.push(event),
       close: () => {
         closed = true;
       },
@@ -359,7 +365,15 @@ async function popupHarness(
   return {
     el,
     requests,
+    events,
     storage,
+    changeToken: async (newValue) => {
+      const oldValue = storage.capcarClipperToken;
+      if (newValue) storage.capcarClipperToken = newValue;
+      else delete storage.capcarClipperToken;
+      storageListener({ capcarClipperToken: { oldValue, newValue } }, "local");
+      await new Promise(setImmediate);
+    },
     connect: () => el("connect").handler.click(),
     disconnect: () => el("disconnect").handler.click(),
     submit: () => el("offer-form").handler.submit({ preventDefault() {} }),
@@ -430,6 +444,46 @@ test("connected user saves directly without opening a tab", async () => {
   assert.equal(req.options.credentials, "omit");
   assert.equal(JSON.parse(req.options.body).price, "299.99");
   assert.match(h.el("status").textContent, /Saved to your CapCar account/);
+});
+test("a delayed listing save never reports success for a newly paired account", async () => {
+  let finishSave;
+  const response = new Promise((resolve) => (finishSave = resolve));
+  const replacement = "cc_" + "b".repeat(43);
+  const h = await popupHarness(
+    "https://www.ebay.de/itm/123456789012",
+    { title: "BMW wheels", price: "299.99", currency: "EUR" },
+    {
+      token: accountToken,
+      fetch: async (url) =>
+        url.endsWith("/save") ? response : Response.json({ connected: true }),
+    },
+  );
+  const saving = h.submit();
+  await new Promise(setImmediate);
+  assert.equal(
+    h.requests.at(-1).options.headers.Authorization,
+    "Bearer " + accountToken,
+  );
+  assert.match(h.el("status").textContent, /Saving to your account/);
+  await h.changeToken(replacement);
+  assert.equal(h.el("review").textContent, "Save listing");
+  finishSave(Response.json({ saved: true, key: "old-account-offer" }));
+  await saving;
+  assert.equal(h.el("review").textContent, "Save listing");
+  assert.match(h.el("status").textContent, /connection changed/i);
+  assert.ok(!h.events.some((event) => event.type === "clipper-saved"));
+  assert.equal(h.storage.capcarClipperToken, replacement);
+
+  // Switching during the async listing check must not start a new save either.
+  const saveCount = h.requests.filter((r) => r.url.endsWith("/save")).length;
+  const retry = h.submit();
+  await h.changeToken(accountToken);
+  await retry;
+  assert.equal(
+    h.requests.filter((r) => r.url.endsWith("/save")).length,
+    saveCount,
+  );
+  assert.match(h.el("status").textContent, /connection changed/i);
 });
 test("connects a scoped code and clears it only after revocation", async () => {
   const h = await popupHarness();

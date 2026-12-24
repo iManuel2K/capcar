@@ -399,12 +399,27 @@ async function draftValues(requireComplete = false) {
 }
 async function submit(forceWebsite = false) {
   review.disabled = true;
+  const credential = token;
   try {
-    const values = await draftValues(Boolean(token) && !forceWebsite);
-    if (token && !forceWebsite) {
+    const values = await draftValues(Boolean(credential) && !forceWebsite);
+    if (!forceWebsite && credential !== token)
+      throw Error(
+        "Account connection changed. Review the listing and try again.",
+      );
+    if (credential && !forceWebsite) {
       status.textContent = "Saving to your account…";
-      const result = await api("save", "POST", { url: listing, ...values });
+      const result = await api(
+        "save",
+        "POST",
+        { url: listing, ...values },
+        credential,
+      );
       if (result.saved !== true) throw Error("The offer was not saved.");
+      if (credential !== token) {
+        status.textContent =
+          "Account connection changed while saving. Check Saved Offers in the previous account.";
+        return;
+      }
       status.textContent =
         "Saved to your CapCar account. You can continue shopping or open Saved Offers.";
       review.textContent = "Saved ✓";
