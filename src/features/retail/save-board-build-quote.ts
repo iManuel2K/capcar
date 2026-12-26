@@ -67,6 +67,7 @@ export function saveBoardBuildQuote(
               partNumber: "",
               url: offer.url,
               origin: "owner-quote",
+              affiliate: offer.affiliate,
               market: offer.input.market,
               price: offer.price,
               shipping: offer.shipping,
