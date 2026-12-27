@@ -24,6 +24,14 @@ describe("route metadata", () => {
           0,
         ),
     );
+    for (const locale of locales) {
+      expect(urls).toContain(
+        locale === "en"
+          ? "https://capcar.dev/offer-clipper"
+          : `https://capcar.dev/${locale}/offer-clipper`,
+      );
+    }
+    expect(urls).not.toContain("https://capcar.dev/marketplace");
     expect(urls).toContain("https://capcar.dev/roadbook");
     expect(urls).toContain("https://capcar.dev/de/roadbook");
     expect(urls).toContain("https://capcar.dev/ja/roadbook");
@@ -49,6 +57,8 @@ describe("route metadata", () => {
         expect(entry.lastModified).toBe("2026-10-26");
       } else if (new URL(entry.url).pathname.endsWith("/connected-parts")) {
         expect(entry.lastModified).toBe("2026-11-29");
+      } else if (new URL(entry.url).pathname.endsWith("/offer-clipper")) {
+        expect(entry.lastModified).toBe("2026-12-27");
       } else if (isJournal) {
         expect(entry.lastModified).toMatch(/^2026-(10|11)-\d{2}$/);
       } else {
