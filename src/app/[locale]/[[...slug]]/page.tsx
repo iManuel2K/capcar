@@ -1,6 +1,9 @@
 import DrivingReviewIntro, {
   generateMetadata as drivingReviewMetadata,
 } from "@/app/driving-review/page";
+import OfferClipperPage, {
+  generateMetadata as offerClipperMetadata,
+} from "@/app/offer-clipper/page";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
@@ -97,6 +100,8 @@ async function routeMetadata(route: PublicIndexableRoute): Promise<Metadata> {
       return mechanicsLabMetadata();
     case "/movie-cars":
       return movieCarsMetadata();
+    case "/offer-clipper":
+      return offerClipperMetadata();
     case "/parts-search":
       return partsSearchMetadata();
     case "/platform":
@@ -161,6 +166,8 @@ export default async function LocalizedPublicPage({
       return <MechanicsLabPage searchParams={searchParams} />;
     case "/movie-cars":
       return <MovieCarsPage />;
+    case "/offer-clipper":
+      return <OfferClipperPage />;
     case "/parts-search":
       return <PartsSearchPage searchParams={query} />;
     case "/platform":
