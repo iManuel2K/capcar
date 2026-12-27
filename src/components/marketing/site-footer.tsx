@@ -26,6 +26,7 @@ export function SiteFooter() {
         [features.plannerLabel, "/project-car-planner"],
         [features.maintenanceLabel, "/car-maintenance-tracker"],
         [t("parts"), "/connected-parts"],
+        ["Offer Clipper", "/offer-clipper"],
         [t("conceptStudio"), "/studio"],
         [t("soundStudio"), "/sound-studio"],
         [t("movieCars"), "/movie-cars"],
