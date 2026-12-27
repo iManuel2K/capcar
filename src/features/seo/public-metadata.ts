@@ -21,6 +21,7 @@ export const PUBLIC_INDEXABLE_ROUTES = [
   "/imprint",
   "/mechanics-lab",
   "/movie-cars",
+  "/offer-clipper",
   "/parts-search",
   "/platform",
   "/pricing",
