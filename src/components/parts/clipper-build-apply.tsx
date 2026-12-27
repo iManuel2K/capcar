@@ -8,7 +8,7 @@ import {
   ACTIVE_GARAGE_USER_KEY,
 } from "@/components/account/garage-account-boundary";
 import { saveBoardBuildQuote } from "@/features/retail/save-board-build-quote";
-import { announceBuildChange } from "@/features/builds/build-storage";
+import { announceBuildChange, getBuild } from "@/features/builds/build-storage";
 import type { CloudClip } from "@/features/retail/clipper-account-contract";
 import { actionClass } from "@/components/community/community-shell";
 function ConfirmQuote({
@@ -30,6 +30,10 @@ function ConfirmQuote({
       )
         throw Error();
       const target = clip.build_target;
+      // Queue eligibility may have changed since the extension selected this build.
+      const build = getBuild(target.buildId, window.localStorage);
+      if (!build || build.status === "complete")
+        throw new Error("Choose an active build.");
       saveBoardBuildQuote(
         clip.entry,
         target.vehicleId,
