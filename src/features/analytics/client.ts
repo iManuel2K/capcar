@@ -1,4 +1,5 @@
 import { isJournalSlug } from "@/features/journal/routes";
+import { isPublicIndexableRoute } from "@/features/seo/public-metadata";
 import type { PostHog } from "posthog-js/dist/module.no-external";
 
 export const ANALYTICS_CONSENT_KEY = "capcar.analytics-consent.v1";
@@ -99,11 +100,15 @@ export function analyticsPath(pathname: string) {
     "specialists",
     "faq",
   ];
-  const root = safeRoots.includes(parts[0])
-    ? parts[0]
-    : parts.length
-      ? ":private"
-      : "";
+  // Distinguish exact, fixed public landing pages without exposing new detail paths.
+  const isPublicLanding =
+    parts.length === 1 && isPublicIndexableRoute(`/${parts[0]}`);
+  const root =
+    isPublicLanding || safeRoots.includes(parts[0])
+      ? parts[0]
+      : parts.length
+        ? ":private"
+        : "";
   const detail = parts.length > 1 ? "/:detail" : "";
   return `/${locale ? `${locale}/` : ""}${root}${detail}`;
 }

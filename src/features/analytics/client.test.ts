@@ -1,5 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { PostHogConfig } from "posthog-js/dist/module.no-external";
+import { locales } from "@/i18n/config";
+import {
+  localizedPublicPath,
+  PUBLIC_INDEXABLE_ROUTES,
+} from "@/features/seo/public-metadata";
 
 const sdk = vi.hoisted(() => ({
   init: vi.fn(),
@@ -90,6 +95,7 @@ describe("privacy-preserving analytics", () => {
     ).toEqual({});
   });
   it("does not load the SDK or send events before consent, after refusal, or with Do Not Track", async () => {
+    window.history.replaceState({}, "", "/de/project-car-planner");
     trackAnalytics("$pageview");
     setAnalyticsConsent(false);
     trackAnalytics("vehicle_added");
@@ -123,13 +129,41 @@ describe("privacy-preserving analytics", () => {
     expect(context.email).toBeUndefined();
   });
 
+  it("keeps each indexable landing page distinguishable in every supported locale", () => {
+    for (const route of PUBLIC_INDEXABLE_ROUTES) {
+      if (!route) continue; // Homepage normalization is unchanged.
+      for (const locale of locales) {
+        const path = localizedPublicPath(route, locale);
+        expect(analyticsPath(path), path).toBe(path);
+      }
+    }
+    expect(analyticsPath("/de/project-car-planner/private-id")).toBe(
+      "/de/:private/:detail",
+    );
+  });
+
   it("captures allowed actions after consent and filters sensitive SDK properties", async () => {
+    window.history.replaceState(
+      {},
+      "",
+      "/de/car-maintenance-tracker?utm_source=reddit&email=owner@example.com&utm_content=invalid%40personal#secret",
+    );
+    document.documentElement.lang = "de";
     setAnalyticsConsent(true);
+    trackAnalytics("$pageview");
     trackAnalytics("vehicle_added");
+    await vi.waitFor(() =>
+      expect(sdk.capture).toHaveBeenCalledWith("$pageview", {
+        $current_url: `${window.location.origin}/de/car-maintenance-tracker`,
+        $pathname: "/de/car-maintenance-tracker",
+        locale: "de",
+        utm_source: "reddit",
+      }),
+    );
     await vi.waitFor(() =>
       expect(sdk.capture).toHaveBeenCalledWith(
         "vehicle_added",
-        expect.objectContaining({ locale: "en" }),
+        expect.objectContaining({ locale: "de" }),
       ),
     );
     const config = sdk.init.mock.calls[0][1] as PostHogConfig;
