@@ -35,6 +35,8 @@ Revocation blocks future queued captures through `before_send` and opts the SDK 
 
 Events carry normalized page URL/path and selected UI locale. Journal events also carry the public article slug. No past activity is backfilled.
 
+Exact static landing paths use the shared public indexable-route registry. Group consented `$pageview` events by `$pathname` (for example `/project-car-planner` or `/de/car-maintenance-tracker`) and locale to compare discovery-page visits. Only validated UTMs on the current URL are available; they are not persisted across navigation. Compare onboarding and first useful actions in the same observed browser cohort, and do not treat pageviews as unique users or infer acquisition source for later events without evidence.
+
 ## Verification
 
 1. In a fresh browser, verify there are no PostHog requests before a choice or after declining.
