@@ -30,6 +30,35 @@ export function findJournalArticle(slug: string, locale: AppLocale = "de") {
   return getJournalArticles(locale).find((article) => article.slug === slug);
 }
 
+// Connect the ownership-record guides in both directions. The copyable service
+// record template is bilingual; the extra choices keep the other locales useful.
+const preferredRelatedSlugs = new Map<string, string[]>([
+  [
+    "guide-to-vehicle-history",
+    [
+      "bmw-diy-wartung-dokumentieren",
+      "wartungseintrag-auto-vorlage",
+      "bmw-wartung-ohne-garage",
+    ],
+  ],
+  [
+    "bmw-diy-wartung-dokumentieren",
+    [
+      "wartungseintrag-auto-vorlage",
+      "guide-to-vehicle-history",
+      "build-plan-first-job",
+    ],
+  ],
+  [
+    "wartungseintrag-auto-vorlage",
+    ["bmw-diy-wartung-dokumentieren", "guide-to-vehicle-history"],
+  ],
+  [
+    "build-plan-first-job",
+    ["bmw-wochenendprojekt-planen", "bmw-wartung-ohne-garage"],
+  ],
+]);
+
 export function relatedJournalArticles(slug: string, locale: AppLocale) {
   const articles = getJournalArticles(locale).filter(
     (item) => item.slug !== slug,
@@ -44,12 +73,10 @@ export function relatedJournalArticles(slug: string, locale: AppLocale) {
       ...originals.filter((item) => item.category !== category),
     ].slice(0, 2);
   }
-  const preferred =
-    slug === "guide-to-vehicle-history"
-      ? ["bmw-diy-wartung-dokumentieren", "bmw-wartung-ohne-garage"]
-      : slug === "build-plan-first-job"
-        ? ["bmw-wochenendprojekt-planen", "bmw-wartung-ohne-garage"]
-        : ["build-plan-first-job", "guide-to-vehicle-history"];
+  const preferred = preferredRelatedSlugs.get(slug) ?? [
+    "build-plan-first-job",
+    "guide-to-vehicle-history",
+  ];
   return preferred
     .flatMap((id) => {
       const article = articles.find((item) => item.slug === id);
