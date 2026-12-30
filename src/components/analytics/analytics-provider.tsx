@@ -61,6 +61,11 @@ export function AnalyticsProvider() {
       const props = { article_slug: current.split("/").at(-1)! };
       if (url.pathname === "/register")
         trackAnalytics("journal_signup_clicked", props);
+      else if (
+        url.pathname === "/garage/journal" &&
+        url.searchParams.get("article") === props.article_slug
+      )
+        trackAnalytics("journal_action_clicked", props);
     }
     const open = () => setSettingsOpen(true);
     document.addEventListener("click", onClick);
