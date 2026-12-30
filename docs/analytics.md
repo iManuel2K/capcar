@@ -23,7 +23,7 @@ Revocation blocks future queued captures through `before_send` and opts the SDK 
 | ------------------------- | ------------------------------------------------------------------------------------ |
 | `$pageview`               | Initial consented view and App Router navigation                                     |
 | `journal_article_viewed`  | Known Journal article; includes public article slug                                  |
-| `journal_action_clicked`  | Continue from an inline checklist into the vehicle workspace                         |
+| `journal_action_clicked`  | Continue from an inline checklist or matching article link to the vehicle workspace  |
 | `journal_checklist_saved` | Checklist explicitly attached to an owned vehicle                                    |
 | `journal_signup_clicked`  | Click from a Journal article to registration                                         |
 | `signup_submitted`        | Supabase accepts registration request; not proof of confirmed/new account            |
@@ -32,6 +32,8 @@ Revocation blocks future queued captures through `before_send` and opts the SDK 
 | `build_item_added`        | User form successfully creates a build item                                          |
 | `guide_opened`            | Navigation to an individual vehicle guide path; library/review pages excluded        |
 | `trip_plan_created`       | Trip planner receives a successful plan response; not a saved trip or verified route |
+
+`journal_action_clicked` measures intent to open the checklist workspace, not a saved checklist or completed onboarding. Direct article links use only the source article's public slug and the existing normalized context; destination query parameters are not captured. Compare article views, action clicks, and checklist saves in matching consented browser cohorts. The broader action-click definition starts with this change, so earlier counts are not directly comparable.
 
 Events carry normalized page URL/path and selected UI locale. Journal events also carry the public article slug. No past activity is backfilled.
 
