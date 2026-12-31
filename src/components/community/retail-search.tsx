@@ -33,6 +33,11 @@ const germanJournalGuides = [
   ],
 ] as const;
 
+const englishJournalGuides = [
+  ["autoteile-passform-check-vor-dem-kauf", "Check part fitment before buying"],
+  ["umbaukosten-auto-gesamtbudget", "Compare the full upgrade cost"],
+] as const;
+
 type SaveSelection = {
   item: RetailItem;
   checkedAt: string;
@@ -61,6 +66,12 @@ export function RetailSearch({
   const search = useTranslations("PartsSearch");
   const labels = useTranslations("Hardening.Search");
   const locale = useLocale();
+  const journalGuides =
+    locale === "de"
+      ? germanJournalGuides
+      : locale === "en" && !marketplace
+        ? englishJournalGuides
+        : [];
   const money = (value: number, currency: string) =>
     new Intl.NumberFormat(locale, { style: "currency", currency }).format(
       value,
@@ -130,16 +141,18 @@ export function RetailSearch({
                 >
                   {t("openComparison")} ↓
                 </a>
-                {locale === "de" &&
-                  germanJournalGuides.map(([slug, label]) => (
-                    <Link
-                      key={slug}
-                      href={journalArticlePath(slug, "de")}
-                      className="inline-flex min-h-11 items-center text-sm underline underline-offset-4"
-                    >
-                      {label}
-                    </Link>
-                  ))}
+                {journalGuides.map(([slug, label]) => (
+                  <Link
+                    key={slug}
+                    href={journalArticlePath(
+                      slug,
+                      locale === "de" ? "de" : "en",
+                    )}
+                    className="inline-flex min-h-11 items-center text-sm underline underline-offset-4"
+                  >
+                    {label}
+                  </Link>
+                ))}
               </div>
             </div>
           }
