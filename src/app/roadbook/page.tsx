@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 
 import { RoadbookMapLoader } from "@/components/roadbook/roadbook-map-loader";
-import { canonicalMetadata } from "@/features/seo/public-metadata";
+import { pageMetadata } from "@/features/seo/public-metadata";
+import { publicTitle } from "@/features/seo/public-titles";
 import Link from "@/components/i18n/public-link";
-import { getLocale } from "next-intl/server";
 import {
   resolveJournalLocale,
   journalArticlePath,
@@ -16,12 +16,15 @@ import "./roadbook.css";
 import editorial from "@/components/marketing/public-editorial.module.css";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations("Roadbook");
-  return {
-    ...canonicalMetadata("/roadbook"),
-    title: t("title"),
-    description: t("description"),
-  };
+  const [locale, t] = await Promise.all([
+    getLocale(),
+    getTranslations("Roadbook"),
+  ]);
+  return pageMetadata(
+    "/roadbook",
+    publicTitle(resolveJournalLocale(locale), "roadbook"),
+    t("description"),
+  );
 }
 
 export default async function RoadbookPage() {
