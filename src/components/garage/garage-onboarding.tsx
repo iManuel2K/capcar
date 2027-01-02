@@ -104,7 +104,10 @@ function OnboardingFlow({
     validationCopy[isAppLocale(requestedLocale) ? requestedLocale : "en"];
   const { configured, userId } = useGarageAccount();
   const { vehicles } = useVehicles();
-  const [draft, setDraft] = useState<OnboardingDraft>(() => {
+  const [setup, setSetup] = useState<{
+    draft: OnboardingDraft;
+    resumed: boolean;
+  }>(() => {
     try {
       // Explicit handoff only: never import another signed-in account's draft.
       if (
@@ -113,10 +116,10 @@ function OnboardingFlow({
         localStorage.getItem("capcar.onboarding-auth-handoff") === resumeId
       ) {
         const guest = readOnboardingDraft(localStorage, null);
-        if (guest?.id === resumeId) return guest;
+        if (guest?.id === resumeId) return { draft: guest, resumed: true };
       }
       const own = readOnboardingDraft(localStorage, userId || null);
-      if (own) return own;
+      if (own) return { draft: own, resumed: true };
     } catch {
       /* Storage errors are shown when saving. */
     }
@@ -125,19 +128,23 @@ function OnboardingFlow({
     const vehicle =
       (userId || !configured) &&
       vehicles.find((entry) => entry.id === initialVehicleId);
-    return vehicle
-      ? {
-          ...initial,
-          existingVehicleId: vehicle.id,
-          make: vehicle.make,
-          model: vehicle.model,
-          productionYear: String(vehicle.productionYear),
-          platform: vehicle.platform,
-          goal: vehicle.garageGoal,
-          step: "goal",
-        }
-      : initial;
+    return {
+      draft: vehicle
+        ? {
+            ...initial,
+            existingVehicleId: vehicle.id,
+            make: vehicle.make,
+            model: vehicle.model,
+            productionYear: String(vehicle.productionYear),
+            platform: vehicle.platform,
+            goal: vehicle.garageGoal,
+            step: "goal",
+          }
+        : initial,
+      resumed: false,
+    };
   });
+  const { draft, resumed } = setup;
   const [query, setQuery] = useState("");
   const [error, setError] = useState("");
   const [fieldErrors, setFieldErrors] = useState<
@@ -176,9 +183,8 @@ function OnboardingFlow({
   const [busy, setBusy] = useState(false);
   const [example, setExample] = useState(false);
   const [savedPath, setSavedPath] = useState("");
-  const [resumed] = useState(() =>
-    Boolean(readOnboardingDraft(localStorage, userId || null)),
-  );
+  // A restored draft was already started; the ID remains local and is never sent.
+  const countedStart = useRef<string | null>(resumed ? draft.id : null);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const leaving = useRef(false);
   const draftRef = useRef(draft);
@@ -202,8 +208,10 @@ function OnboardingFlow({
     }
   }, [draft, userId, c.error, resumeId]);
   useEffect(() => {
+    if (countedStart.current === draft.id) return;
+    countedStart.current = draft.id;
     trackAnalytics("onboarding_started");
-  }, []);
+  }, [draft.id]);
   useEffect(() => {
     if (savedPath) return;
     const goal = draftRef.current.goal;
@@ -246,7 +254,7 @@ function OnboardingFlow({
 
   function update(values: Partial<OnboardingDraft>) {
     const next = { ...draft, ...values };
-    setDraft(next);
+    setSetup({ draft: next, resumed });
     setError("");
     setFieldErrors((current) =>
       "step" in values || "existingVehicleId" in values
@@ -945,7 +953,7 @@ function OnboardingFlow({
                   type="button"
                   className="min-h-11 px-2 text-xs text-white/60 underline"
                   onClick={() => {
-                    setDraft(emptyOnboardingDraft());
+                    setSetup({ draft: emptyOnboardingDraft(), resumed: false });
                     setQuery("");
                     setError("");
                     setFieldErrors({});
