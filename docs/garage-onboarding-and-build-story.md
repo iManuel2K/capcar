@@ -41,7 +41,8 @@ Photos remain bounded embedded images in the existing private snapshot architect
 
 All measurements reuse `trackAnalytics`; the SDK remains unloaded before analytics consent, and refusal/Do Not Track remain respected. Session replay, autocapture and personal profiles stay disabled.
 
-- `onboarding_started`, `onboarding_step_viewed`, `onboarding_step_completed`, `onboarding_skipped`
+- `onboarding_started`: a fresh draft or explicit restart, not the re-opening of a saved draft or an authentication handoff. The existing local draft ID suppresses duplicate calls during a mount; it is never sent. Starts before consent are not replayed later. Use consented, unique-browser cohorts rather than raw event totals to measure qualified visitors.
+- `onboarding_step_viewed`, `onboarding_step_completed`, `onboarding_skipped`
 - `onboarding_interrupted` on hiding/leaving an unfinished flow (a drop-off signal, **not proof of permanent abandonment**)
 - `onboarding_auth_requested`
 - `first_useful_action_completed` and `onboarding_activated`: the car exists and a useful plan/idea is saved. Completion here means the **onboarding action** is saved, not that physical vehicle work has happened. If setup was skipped, saving a first build task or maintenance record later can activate it.
