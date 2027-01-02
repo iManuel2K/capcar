@@ -145,6 +145,44 @@ describe("garage onboarding UI", () => {
       "modify",
     );
   });
+  it("counts a new onboarding draft once under Strict Mode and not again on resume", () => {
+    const view = render(
+      <StrictMode>
+        <GarageOnboarding />
+      </StrictMode>,
+    );
+    expect(
+      mocks.track.mock.calls.filter(
+        ([event]) => event === "onboarding_started",
+      ),
+    ).toEqual([["onboarding_started"]]);
+    const savedDraft = localStorage.getItem(draftKey(null));
+    view.unmount();
+
+    render(<GarageOnboarding />);
+    expect(localStorage.getItem(draftKey(null))).toBe(savedDraft);
+    expect(
+      mocks.track.mock.calls.filter(
+        ([event]) => event === "onboarding_started",
+      ),
+    ).toEqual([["onboarding_started"]]);
+  });
+  it("counts an explicit restart as a new draft rather than its restored predecessor", () => {
+    const draft = emptyOnboardingDraft();
+    localStorage.setItem(draftKey(null), JSON.stringify(draft));
+    render(<GarageOnboarding />);
+    expect(mocks.track).not.toHaveBeenCalledWith("onboarding_started");
+
+    fireEvent.click(screen.getByRole("button", { name: "Start again" }));
+    expect(JSON.parse(localStorage.getItem(draftKey(null))!).id).not.toBe(
+      draft.id,
+    );
+    expect(
+      mocks.track.mock.calls.filter(
+        ([event]) => event === "onboarding_started",
+      ),
+    ).toEqual([["onboarding_started"]]);
+  });
   it("shows an example before asking for personal information without adding sample vehicles", () => {
     render(<GarageOnboarding />);
     fireEvent.click(
@@ -180,6 +218,7 @@ describe("garage onboarding UI", () => {
       screen.getByRole("heading", { name: "Ready to save your garage." }),
     ).toBeInTheDocument();
     expect(screen.getByText("PRIVATE PERSONAL TASK")).toBeInTheDocument();
+    expect(mocks.track).not.toHaveBeenCalledWith("onboarding_started");
     fireEvent.click(screen.getByRole("button", { name: "Save my garage" }));
     expect(
       screen.getByRole("heading", { name: "Saved to your private garage." }),
